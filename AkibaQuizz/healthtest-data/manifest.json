@@ -1,0 +1,143 @@
+{
+    "generatorVersion": "1.0.0",
+    "generatedAtUtc": "2026-11-30T00:11:33.254412+00:00",
+    "sqliteVersion": "3.50.4",
+    "source": "C:\\Users\\Utilisateur\\source\\repos\\MTerance\\Satsuki\\AkibaQuizz\\data\\Quizz.db",
+    "sourceSha256Before": "0fbab3c89e238dbbadc0dc875d454367f4a0a1a5f27bec0519022f262df037a2",
+    "sourceSha256After": "0fbab3c89e238dbbadc0dc875d454367f4a0a1a5f27bec0519022f262df037a2",
+    "sourceUnchanged": true,
+    "requiredTableCount": 14,
+    "requiredColumnCount": 60,
+    "total": 8,
+    "passed": 8,
+    "failed": 0,
+    "scenarios": [
+        {
+            "file": "Quizz.Valid.db",
+            "exists": true,
+            "sizeBytes": 122880,
+            "tableCount": 15,
+            "columnCount": 66,
+            "anomalies": [],
+            "schemaHealthy": true,
+            "id": "HT-01",
+            "expectedSchemaHealthy": true,
+            "expectedReadinessHttp": 200,
+            "passed": true
+        },
+        {
+            "file": "Quizz.Empty.db",
+            "exists": true,
+            "sizeBytes": 4096,
+            "tableCount": 0,
+            "columnCount": 0,
+            "anomalies": [
+                "Missing table: AuditEvents",
+                "Missing table: Categories",
+                "Missing table: GameRounds",
+                "Missing table: Games",
+                "Missing table: MediaQuizz",
+                "Missing table: Medias",
+                "Missing table: QCMAnswer",
+                "Missing table: QCMQuestion",
+                "Missing table: QCMQuizz",
+                "Missing table: QuestionsAnswers",
+                "Missing table: RoundQuestions",
+                "Missing table: TagQuizz",
+                "Missing table: Tags",
+                "Missing table: TypeMedia"
+            ],
+            "schemaHealthy": false,
+            "id": "HT-02",
+            "expectedSchemaHealthy": false,
+            "expectedReadinessHttp": 503,
+            "passed": true
+        },
+        {
+            "file": "Quizz.MissingTable.db",
+            "exists": true,
+            "sizeBytes": 122880,
+            "tableCount": 14,
+            "columnCount": 57,
+            "anomalies": [
+                "Missing table: AuditEvents"
+            ],
+            "schemaHealthy": false,
+            "id": "HT-03",
+            "expectedSchemaHealthy": false,
+            "expectedReadinessHttp": 503,
+            "passed": true
+        },
+        {
+            "file": "Quizz.MissingColumn.db",
+            "exists": true,
+            "sizeBytes": 122880,
+            "tableCount": 15,
+            "columnCount": 65,
+            "anomalies": [
+                "Missing column: Tags.Color"
+            ],
+            "schemaHealthy": false,
+            "id": "HT-04",
+            "expectedSchemaHealthy": false,
+            "expectedReadinessHttp": 503,
+            "passed": true
+        },
+        {
+            "file": "Quizz.Corrupted.db",
+            "exists": true,
+            "sizeBytes": 5504,
+            "tableCount": null,
+            "columnCount": null,
+            "anomalies": [
+                "file is not a database"
+            ],
+            "schemaHealthy": false,
+            "id": "HT-05",
+            "expectedSchemaHealthy": false,
+            "expectedReadinessHttp": 503,
+            "passed": true
+        },
+        {
+            "file": "Quizz.Missing.db",
+            "exists": false,
+            "sizeBytes": null,
+            "tableCount": null,
+            "columnCount": null,
+            "anomalies": [
+                "Database file does not exist."
+            ],
+            "schemaHealthy": false,
+            "id": "HT-06",
+            "expectedSchemaHealthy": false,
+            "expectedReadinessHttp": null,
+            "passed": true
+        },
+        {
+            "file": "Quizz.ExtraTable.db",
+            "exists": true,
+            "sizeBytes": 126976,
+            "tableCount": 16,
+            "columnCount": 68,
+            "anomalies": [],
+            "schemaHealthy": true,
+            "id": "HT-07",
+            "expectedSchemaHealthy": true,
+            "expectedReadinessHttp": 200,
+            "passed": true
+        },
+        {
+            "file": "Quizz.ExtraColumn.db",
+            "exists": true,
+            "sizeBytes": 122880,
+            "tableCount": 15,
+            "columnCount": 67,
+            "anomalies": [],
+            "schemaHealthy": true,
+            "id": "HT-08",
+            "expectedSchemaHealthy": true,
+            "expectedReadinessHttp": 200,
+            "passed": true
+        }
+    ]
+}

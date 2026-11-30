@@ -1,0 +1,51 @@
+
+name: akiba-quiz-healthtest
+
+services:
+  web:
+    image: akibaquiz-web:0.4.3
+
+    pull_policy: never
+
+    container_name: akiba-quiz-healthtest-web
+
+    ports:
+      - "127.0.0.1:8093:8080"
+
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+
+      AKIBA_DB_PATH: /app/QuizData/${AKIBA_HEALTHTEST_DB:-Quizz.Valid.db}
+
+      AKIBA_ADMIN_API_KEY: ${AKIBA_ADMIN_API_KEY:?API key required}
+
+      AKIBA_CIEL_READ_API_KEY: ${AKIBA_CIEL_READ_API_KEY:?Ciel read key required}
+
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+
+      AKIBA_PUBLIC_BASE_URL: http://localhost:8093
+
+    volumes:
+      - orchard-data:/app/App_Data
+
+      - ./healthtest-data:/app/QuizData
+
+    restart: "no"
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          test "$$(curl --silent --show-error
+          --max-time 4
+          --output /dev/null
+          --write-out '%{http_code}'
+          http://127.0.0.1:8080/api/health/ready)" = "200"
+
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+volumes:
+  orchard-data:

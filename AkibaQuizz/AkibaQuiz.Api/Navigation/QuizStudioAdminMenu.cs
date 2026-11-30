@@ -9,7 +9,7 @@ namespace AkibaQuiz.Api.Navigation
 {
     public sealed class QuizStudioAdminMenu : INavigationProvider
     {
-        private readonly IStringLocalizer _localizer;
+        private readonly IStringLocalizer<QuizStudioAdminMenu> _localizer;
 
         public QuizStudioAdminMenu(IStringLocalizer<QuizStudioAdminMenu> localizer)
         {
@@ -28,11 +28,16 @@ namespace AkibaQuiz.Api.Navigation
                 menu
                     .Add(_localizer["Banque de contenu"], "1", item => item
                         .Action("Index", "QuizStudio", new { area = "AkibaQuiz.Api" })
-                        .Permission(QuizPermissions.ViewQuizCatalog))
-                    .Add(
-                        _localizer["Journal d'audit"], "2", item => item
-                        .Action("Index", "QuizAudit", new { area = "AkibaQuiz.Api" })
-                        .Permission(QuizPermissions.ViewQuizAudit));
+                        .Permission(QuizPermissions.ViewQuizCatalog));
+                menu
+                    .Add(_localizer["Références"], "2", item => item
+                        .Action("Index", "QuizReferences", new { area = "AkibaQuiz.Api" })
+                        .Permission(QuizPermissions.ManageQuizReferences));
+                menu
+                    .Add(_localizer["Journal d'audit"], "3", item => item
+                    .Action("Index", "QuizAudit", new { area = "AkibaQuiz.Api" })
+                    .Permission(QuizPermissions.ViewQuizAudit));
+
             });
             return ValueTask.CompletedTask;
         }

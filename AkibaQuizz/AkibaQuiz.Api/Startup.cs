@@ -4,6 +4,9 @@ using AkibaQuiz.Application.Interfaces;
 using AkibaQuiz.Application.Services;
 using AkibaQuiz.Infrastructure.Repositories;
 using AkibaQuiz.Infrastructure.Database;
+using AkibaQuiz.Infrastructure.Auditing;
+using AkibaQuiz.Api.Health;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Data.Sqlite;
@@ -11,7 +14,7 @@ using Microsoft.Extensions.DependencyInjection;
 using OrchardCore.Modules;
 using OrchardCore.Navigation;
 using OrchardCore.Security.Permissions;
-using AkibaQuiz.Infrastructure.Auditing;
+
 namespace AkibaQuiz.Api;
 
 public sealed class Startup : StartupBase
@@ -26,6 +29,11 @@ public sealed class Startup : StartupBase
 
         services.AddSingleton(
             new SqliteConnectionFactory(connectionString));
+
+        services.AddHealthChecks().AddCheck<SqliteReadinessHealthCheck>(name: "akibaquiz-sqlite",
+    failureStatus: HealthStatus.Unhealthy,
+    tags: ["ready"],
+    timeout: TimeSpan.FromSeconds(3));
         services.AddHttpContextAccessor();
         services.AddScoped<CielCatalogApiKeyFilter>();
         services.AddScoped<AuditTrail>();
