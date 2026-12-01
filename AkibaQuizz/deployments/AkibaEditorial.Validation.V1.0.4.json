@@ -1,0 +1,1214 @@
+﻿[
+    {
+        "Target":  "/le-jeu",
+        "Check":  "HTTP",
+        "Result":  "OK",
+        "Detail":  "2 083,0 ms"
+    },
+    {
+        "Target":  "/le-jeu",
+        "Check":  "MIME",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/le-jeu",
+        "Check":  "EditorialRenderer",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/le-jeu",
+        "Check":  "H1",
+        "Result":  "OK",
+        "Detail":  "Le concept"
+    },
+    {
+        "Target":  "/le-jeu",
+        "Check":  "CSS",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/le-jeu",
+        "Check":  "NoVisibleLiquidError",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/le-jeu",
+        "Check":  "NoMojibakeInHeading",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/le-jeu",
+        "Check":  "Navigation-header",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/le-jeu",
+        "Check":  "Navigation-footer",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/le-jeu",
+        "Check":  "Text:Anime \u0026 manga",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/le-jeu",
+        "Check":  "Text:Des classiques aux séries contemporaines.",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/le-jeu",
+        "Check":  "Text:Jeux vidéo",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/le-jeu",
+        "Check":  "Text:Des bornes d’arcade aux consoles modernes.",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/le-jeu",
+        "Check":  "Text:Musique",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/le-jeu",
+        "Check":  "Text:Génériques et pop japonaise.",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/le-jeu",
+        "Check":  "Text:Multijoueur",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/le-jeu",
+        "Check":  "Text:2 à 8 joueurs, animés par un maître du jeu.",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/le-jeu",
+        "Check":  "PageLink:/comment-jouer",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/",
+        "Check":  "HTTP",
+        "Result":  "OK",
+        "Detail":  "30,4 ms"
+    },
+    {
+        "Target":  "/",
+        "Check":  "MIME",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/",
+        "Check":  "EditorialRenderer",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/",
+        "Check":  "H1",
+        "Result":  "OK",
+        "Detail":  "La culture japonaise entre en jeu."
+    },
+    {
+        "Target":  "/",
+        "Check":  "CSS",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/",
+        "Check":  "NoVisibleLiquidError",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/",
+        "Check":  "NoMojibakeInHeading",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/",
+        "Check":  "Navigation-header",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/",
+        "Check":  "Navigation-footer",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/",
+        "Check":  "Text:JAPAN POP CULTURE",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/",
+        "Check":  "Text:Anime, manga, jeux vidéo et musique. Un quiz multijoueur dans un univers 3D inspiré d’Akihabara.",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/",
+        "Check":  "Text:Arcade",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/",
+        "Check":  "Text:Questions et défis.",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/",
+        "Check":  "Text:Sugoroku",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/",
+        "Check":  "Text:Parcours et mini-jeux.",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/",
+        "Check":  "Text:Les mascottes",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/",
+        "Check":  "Text:Rencontrez le trio.",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/",
+        "Check":  "PageLink:/modes",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/",
+        "Check":  "PageLink:/sessions",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/",
+        "Check":  "PageLink:/modes/arcade",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/",
+        "Check":  "PageLink:/modes/sugoroku",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/",
+        "Check":  "PageLink:/mascottes",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/",
+        "Check":  "MediaReference:akiba-portal/editorial-v1/trio.jpg",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/modes",
+        "Check":  "HTTP",
+        "Result":  "OK",
+        "Detail":  "33,3 ms"
+    },
+    {
+        "Target":  "/modes",
+        "Check":  "MIME",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/modes",
+        "Check":  "EditorialRenderer",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/modes",
+        "Check":  "H1",
+        "Result":  "OK",
+        "Detail":  "Modes de jeu"
+    },
+    {
+        "Target":  "/modes",
+        "Check":  "CSS",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/modes",
+        "Check":  "NoVisibleLiquidError",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/modes",
+        "Check":  "NoMojibakeInHeading",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/modes",
+        "Check":  "Navigation-header",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/modes",
+        "Check":  "Navigation-footer",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/modes",
+        "Check":  "Text:Arcade",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/modes",
+        "Check":  "Text:Compilation de différentes épreuves de quiz.",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/modes",
+        "Check":  "Text:Sugoroku",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/modes",
+        "Check":  "Text:Nom provisoire : plateau, quiz et party game.",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/modes",
+        "Check":  "PageLink:/modes/arcade",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/modes",
+        "Check":  "PageLink:/modes/sugoroku",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/modes/arcade",
+        "Check":  "HTTP",
+        "Result":  "OK",
+        "Detail":  "35,9 ms"
+    },
+    {
+        "Target":  "/modes/arcade",
+        "Check":  "MIME",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/modes/arcade",
+        "Check":  "EditorialRenderer",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/modes/arcade",
+        "Check":  "H1",
+        "Result":  "OK",
+        "Detail":  "Arcade"
+    },
+    {
+        "Target":  "/modes/arcade",
+        "Check":  "CSS",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/modes/arcade",
+        "Check":  "NoVisibleLiquidError",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/modes/arcade",
+        "Check":  "NoMojibakeInHeading",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/modes/arcade",
+        "Check":  "Navigation-header",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/modes/arcade",
+        "Check":  "Navigation-footer",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/modes/arcade",
+        "Check":  "Text:Arcade",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/modes/arcade",
+        "Check":  "Text:Compilation de quiz organisés en manches ; règles et scores selon les épreuves.",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/modes/arcade",
+        "Check":  "PageLink:/sessions",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/modes/sugoroku",
+        "Check":  "HTTP",
+        "Result":  "OK",
+        "Detail":  "37,8 ms"
+    },
+    {
+        "Target":  "/modes/sugoroku",
+        "Check":  "MIME",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/modes/sugoroku",
+        "Check":  "EditorialRenderer",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/modes/sugoroku",
+        "Check":  "H1",
+        "Result":  "OK",
+        "Detail":  "Sugoroku"
+    },
+    {
+        "Target":  "/modes/sugoroku",
+        "Check":  "CSS",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/modes/sugoroku",
+        "Check":  "NoVisibleLiquidError",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/modes/sugoroku",
+        "Check":  "NoMojibakeInHeading",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/modes/sugoroku",
+        "Check":  "Navigation-header",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/modes/sugoroku",
+        "Check":  "Navigation-footer",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/modes/sugoroku",
+        "Check":  "Text:Sugoroku",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/modes/sugoroku",
+        "Check":  "Text:Nom provisoire : jeu de plateau mêlant quiz, déplacements, bonus et mini-jeux.",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/modes/sugoroku",
+        "Check":  "PageLink:/sessions",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/mascottes",
+        "Check":  "HTTP",
+        "Result":  "OK",
+        "Detail":  "67,5 ms"
+    },
+    {
+        "Target":  "/mascottes",
+        "Check":  "MIME",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/mascottes",
+        "Check":  "EditorialRenderer",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/mascottes",
+        "Check":  "H1",
+        "Result":  "OK",
+        "Detail":  "Les mascottes"
+    },
+    {
+        "Target":  "/mascottes",
+        "Check":  "CSS",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/mascottes",
+        "Check":  "NoVisibleLiquidError",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/mascottes",
+        "Check":  "NoMojibakeInHeading",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/mascottes",
+        "Check":  "Navigation-header",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/mascottes",
+        "Check":  "Navigation-footer",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/mascottes",
+        "Check":  "Text:Satsuki",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/mascottes",
+        "Check":  "Text:Accueil et animation.",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/mascottes",
+        "Check":  "Text:Reika",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/mascottes",
+        "Check":  "Text:Organisation et rigueur.",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/mascottes",
+        "Check":  "Text:Momo",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/mascottes",
+        "Check":  "Text:Énergie et bonne humeur.",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/mascottes",
+        "Check":  "MediaReference:akiba-portal/editorial-v1/mascots.jpg",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/evenements",
+        "Check":  "HTTP",
+        "Result":  "OK",
+        "Detail":  "47,9 ms"
+    },
+    {
+        "Target":  "/evenements",
+        "Check":  "MIME",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/evenements",
+        "Check":  "EditorialRenderer",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/evenements",
+        "Check":  "H1",
+        "Result":  "OK",
+        "Detail":  "Événements"
+    },
+    {
+        "Target":  "/evenements",
+        "Check":  "CSS",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/evenements",
+        "Check":  "NoVisibleLiquidError",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/evenements",
+        "Check":  "NoMojibakeInHeading",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/evenements",
+        "Check":  "Navigation-header",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/evenements",
+        "Check":  "Navigation-footer",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/evenements",
+        "Check":  "Text:Événements",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/evenements",
+        "Check":  "Text:Aucun événement publié dans cette démonstration.",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/sessions",
+        "Check":  "HTTP",
+        "Result":  "OK",
+        "Detail":  "50,6 ms"
+    },
+    {
+        "Target":  "/sessions",
+        "Check":  "MIME",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/sessions",
+        "Check":  "EditorialRenderer",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/sessions",
+        "Check":  "H1",
+        "Result":  "OK",
+        "Detail":  "Sessions"
+    },
+    {
+        "Target":  "/sessions",
+        "Check":  "CSS",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/sessions",
+        "Check":  "NoVisibleLiquidError",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/sessions",
+        "Check":  "NoMojibakeInHeading",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/sessions",
+        "Check":  "Navigation-header",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/sessions",
+        "Check":  "Navigation-footer",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/sessions",
+        "Check":  "Text:Sessions",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/sessions",
+        "Check":  "Text:Les sessions seront chargées depuis le module métier.",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/classements",
+        "Check":  "HTTP",
+        "Result":  "OK",
+        "Detail":  "47,4 ms"
+    },
+    {
+        "Target":  "/classements",
+        "Check":  "MIME",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/classements",
+        "Check":  "EditorialRenderer",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/classements",
+        "Check":  "H1",
+        "Result":  "OK",
+        "Detail":  "Classements"
+    },
+    {
+        "Target":  "/classements",
+        "Check":  "CSS",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/classements",
+        "Check":  "NoVisibleLiquidError",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/classements",
+        "Check":  "NoMojibakeInHeading",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/classements",
+        "Check":  "Navigation-header",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/classements",
+        "Check":  "Navigation-footer",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/classements",
+        "Check":  "Text:Classements",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/classements",
+        "Check":  "Text:Aucun résultat publié.",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/actualites",
+        "Check":  "HTTP",
+        "Result":  "OK",
+        "Detail":  "40,8 ms"
+    },
+    {
+        "Target":  "/actualites",
+        "Check":  "MIME",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/actualites",
+        "Check":  "EditorialRenderer",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/actualites",
+        "Check":  "H1",
+        "Result":  "OK",
+        "Detail":  "Actualités"
+    },
+    {
+        "Target":  "/actualites",
+        "Check":  "CSS",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/actualites",
+        "Check":  "NoVisibleLiquidError",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/actualites",
+        "Check":  "NoMojibakeInHeading",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/actualites",
+        "Check":  "Navigation-header",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/actualites",
+        "Check":  "Navigation-footer",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/actualites",
+        "Check":  "Text:Actualités",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/actualites",
+        "Check":  "Text:Les articles seront gérés dans Orchard.",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/galerie",
+        "Check":  "HTTP",
+        "Result":  "OK",
+        "Detail":  "46,8 ms"
+    },
+    {
+        "Target":  "/galerie",
+        "Check":  "MIME",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/galerie",
+        "Check":  "EditorialRenderer",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/galerie",
+        "Check":  "H1",
+        "Result":  "OK",
+        "Detail":  "Galerie"
+    },
+    {
+        "Target":  "/galerie",
+        "Check":  "CSS",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/galerie",
+        "Check":  "NoVisibleLiquidError",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/galerie",
+        "Check":  "NoMojibakeInHeading",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/galerie",
+        "Check":  "Navigation-header",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/galerie",
+        "Check":  "Navigation-footer",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/galerie",
+        "Check":  "Text:Galerie",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/galerie",
+        "Check":  "Text:Illustrations originales du projet.",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/galerie",
+        "Check":  "MediaReference:akiba-portal/editorial-v1/trio.jpg",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/comment-jouer",
+        "Check":  "HTTP",
+        "Result":  "OK",
+        "Detail":  "51,4 ms"
+    },
+    {
+        "Target":  "/comment-jouer",
+        "Check":  "MIME",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/comment-jouer",
+        "Check":  "EditorialRenderer",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/comment-jouer",
+        "Check":  "H1",
+        "Result":  "OK",
+        "Detail":  "Comment jouer"
+    },
+    {
+        "Target":  "/comment-jouer",
+        "Check":  "CSS",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/comment-jouer",
+        "Check":  "NoVisibleLiquidError",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/comment-jouer",
+        "Check":  "NoMojibakeInHeading",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/comment-jouer",
+        "Check":  "Navigation-header",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/comment-jouer",
+        "Check":  "Navigation-footer",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/comment-jouer",
+        "Check":  "Text:Comment jouer",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/comment-jouer",
+        "Check":  "Text:Rejoignez une session, associez votre avatar et utilisez la manette USB à cinq boutons.",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/faq",
+        "Check":  "HTTP",
+        "Result":  "OK",
+        "Detail":  "66,9 ms"
+    },
+    {
+        "Target":  "/faq",
+        "Check":  "MIME",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/faq",
+        "Check":  "EditorialRenderer",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/faq",
+        "Check":  "H1",
+        "Result":  "OK",
+        "Detail":  "FAQ"
+    },
+    {
+        "Target":  "/faq",
+        "Check":  "CSS",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/faq",
+        "Check":  "NoVisibleLiquidError",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/faq",
+        "Check":  "NoMojibakeInHeading",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/faq",
+        "Check":  "Navigation-header",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/faq",
+        "Check":  "Navigation-footer",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/faq",
+        "Check":  "Text:FAQ",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/faq",
+        "Check":  "Text:Les modalités de participation seront précisées par les organisateurs.",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/contact",
+        "Check":  "HTTP",
+        "Result":  "OK",
+        "Detail":  "57,3 ms"
+    },
+    {
+        "Target":  "/contact",
+        "Check":  "MIME",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/contact",
+        "Check":  "EditorialRenderer",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/contact",
+        "Check":  "H1",
+        "Result":  "OK",
+        "Detail":  "Contact"
+    },
+    {
+        "Target":  "/contact",
+        "Check":  "CSS",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/contact",
+        "Check":  "NoVisibleLiquidError",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/contact",
+        "Check":  "NoMojibakeInHeading",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/contact",
+        "Check":  "Navigation-header",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/contact",
+        "Check":  "Navigation-footer",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/contact",
+        "Check":  "Text:Contact",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/contact",
+        "Check":  "Text:Coordonnées à configurer avant publication.",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/mentions-legales",
+        "Check":  "HTTP",
+        "Result":  "OK",
+        "Detail":  "46,1 ms"
+    },
+    {
+        "Target":  "/mentions-legales",
+        "Check":  "MIME",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/mentions-legales",
+        "Check":  "EditorialRenderer",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/mentions-legales",
+        "Check":  "H1",
+        "Result":  "OK",
+        "Detail":  "Mentions légales"
+    },
+    {
+        "Target":  "/mentions-legales",
+        "Check":  "CSS",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/mentions-legales",
+        "Check":  "NoVisibleLiquidError",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/mentions-legales",
+        "Check":  "NoMojibakeInHeading",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/mentions-legales",
+        "Check":  "Navigation-header",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/mentions-legales",
+        "Check":  "Navigation-footer",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/mentions-legales",
+        "Check":  "Text:Mentions légales",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/mentions-legales",
+        "Check":  "Text:Contenu juridique à renseigner avant publication.",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/Vanilla.OrchardCore/css/akiba-multipage.css",
+        "Check":  "Asset",
+        "Result":  "OK",
+        "Detail":  "text/css"
+    },
+    {
+        "Target":  "/media/akiba-portal/editorial-v1/trio.jpg",
+        "Check":  "Asset",
+        "Result":  "OK",
+        "Detail":  "image/jpeg"
+    },
+    {
+        "Target":  "/media/akiba-portal/editorial-v1/mascots.jpg",
+        "Check":  "Asset",
+        "Result":  "OK",
+        "Detail":  "image/jpeg"
+    },
+    {
+        "Target":  "/api/health",
+        "Check":  "Health",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/api/health/live",
+        "Check":  "Health",
+        "Result":  "OK",
+        "Detail":  ""
+    },
+    {
+        "Target":  "/api/health/ready",
+        "Check":  "Health",
+        "Result":  "OK",
+        "Detail":  ""
+    }
+]

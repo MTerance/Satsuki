@@ -1,0 +1,46 @@
+﻿[
+    {
+        "Title":  "Arcade",
+        "Id":  "7a4c2d8k5w3h9n6x2c8q4r5tz",
+        "VersionId":  "8b5d3e9m6x4j2p7y3d9r5s6vw",
+        "PageKey":  "arcade",
+        "Alias":  "akiba-arcade",
+        "Path":  "modes/arcade",
+        "Published":  true,
+        "Latest":  true,
+        "Disabled":  false
+    },
+    {
+        "Title":  "Accueil",
+        "Id":  "4m7j3hwxr3s3z7dh6g7x6d3znf",
+        "VersionId":  "4kw5wy94wry716znndxxqcbf4v",
+        "PageKey":  "home",
+        "Alias":  "akiba-accueil",
+        "Path":  "accueil",
+        "Published":  true,
+        "Latest":  true,
+        "Disabled":  false
+    },
+    {
+        "Title":  "Le jeu",
+        "Id":  "4qdbhrz7am7pby6a87dpggnqm3",
+        "VersionId":  "4fjdms8skk9gqr0qacc4pyb65s",
+        "PageKey":  "le-jeu",
+        "Alias":  "akiba-le-jeu",
+        "Path":  "le-jeu",
+        "Published":  true,
+        "Latest":  true,
+        "Disabled":  false
+    },
+    {
+        "Title":  "Modes de jeu",
+        "Id":  "7m4d2s8k5w3h9n6x2c8q4r5tz",
+        "VersionId":  "8n5e3t9m6x4j2p7y3d9r5s6vw",
+        "PageKey":  "modes",
+        "Alias":  "akiba-modes",
+        "Path":  "modes",
+        "Published":  true,
+        "Latest":  true,
+        "Disabled":  false
+    }
+]

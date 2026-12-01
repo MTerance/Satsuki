@@ -1,0 +1,81 @@
+
+{% comment %}
+    Akiba Quiz Show
+    Content-AkibaPage.liquid
+
+    Version : 1.0.0
+    Orchard Core : 3.0.1
+
+    Public page shape dispatcher.
+    Only explicitly authorized public shapes
+    can be rendered by this template.
+{% endcomment %}
+
+{% assign pageKey = Model.ContentItem.Content.AkibaPage.PageKey.Text | default: "" | strip | downcase %}
+
+{% case pageKey %}
+
+    {% when "home" %}
+        {% shape "AkibaPageHome" %}
+
+    {% when "le-jeu" %}
+        {% shape "AkibaPageLeJeu" %}
+
+    {% when "modes" %}
+        {% shape "AkibaPageModes" %}
+
+    {% when "arcade" %}
+        {% shape "AkibaPageModesArcade" %}
+
+    {% when "sugoroku" %}
+        {% shape "AkibaPageModesSugoroku" %}
+
+    {% when "mascottes" %}
+        {% shape "AkibaPageMascottes" %}
+
+    {% when "evenements" %}
+        {% shape "AkibaPageEvenements" %}
+
+    {% when "sessions" %}
+        {% shape "AkibaPageSessions" %}
+
+    {% when "classements" %}
+        {% shape "AkibaPageClassements" %}
+
+    {% when "actualites" %}
+        {% shape "AkibaPageActualites" %}
+
+    {% when "galerie" %}
+        {% shape "AkibaPageGalerie" %}
+
+    {% when "comment-jouer" %}
+        {% shape "AkibaPageCommentJouer" %}
+
+    {% when "faq" %}
+        {% shape "AkibaPageFaq" %}
+
+    {% when "contact" %}
+        {% shape "AkibaPageContact" %}
+
+    {% when "mentions-legales" %}
+        {% shape "AkibaPageMentionsLegales" %}
+
+    {% else %}
+
+        <main>
+            <section class="panel">
+                <h1>Page indisponible</h1>
+
+                <p class="notice">
+                    Cette page est actuellement
+                    indisponible.
+                </p>
+
+                <a class="btn"
+                   href='{{ "~/" | href }}'>
+                    Retour à l'accueil
+                </a>
+            </section>
+        </main>
+
+{% endcase %}

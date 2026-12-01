@@ -33,6 +33,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\AkibaQuiz.Api\AkibaQuiz.Api.csproj" />
+    <ProjectReference Include="..\Vanilla.OrchardCore\Vanilla.OrchardCore.csproj" />
   </ItemGroup>
 
 </Project>

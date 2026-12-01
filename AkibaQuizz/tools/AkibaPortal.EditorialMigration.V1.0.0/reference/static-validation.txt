@@ -1,0 +1,9 @@
+STATIC VALIDATION ONLY
+15 existing identities, aliases, routes, titles and owners preserved
+15 new page version identifiers
+2 editable navigation records
+76 unique item IDs and version IDs including embedded content
+35 top-level page blocks; 12 embedded cards; 12 navigation links
+2 media files byte-identical to source
+4 recipe steps; references to allowed block types checked
+Liquid runtime, PowerShell and Docker tests not executed

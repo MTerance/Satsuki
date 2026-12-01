@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <PropertyGroup>
+	  <TargetFramework>net10.0</TargetFramework>
+	  <AddRazorSupportForMvc>true</AddRazorSupportForMvc>
+  </PropertyGroup>
+  <ItemGroup>
+	  <PackageReference Include="OrchardCore.DisplayManagement" Version="3.0.1" />
+	  <PackageReference Include="OrchardCore.Theme.Targets" Version="3.0.1" />
+  </ItemGroup>
+</Project>

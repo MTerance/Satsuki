@@ -1,0 +1,311 @@
+[
+  {
+    "Key": "le-jeu",
+    "Route": "/le-jeu",
+    "Id": "4qdbhrz7am7pby6a87dpggnqm3",
+    "OldVersion": "4fjdms8skk9gqr0qacc4pyb65s",
+    "NewVersion": "bf750028b8dd57058ce78d3898",
+    "Title": "Le jeu",
+    "Heading": "Le concept",
+    "Alias": "akiba-le-jeu",
+    "Path": "le-jeu",
+    "Blocks": 3,
+    "Media": [],
+    "TextMarkers": [
+      "Anime & manga",
+      "Des classiques aux séries contemporaines.",
+      "Jeux vidéo",
+      "Des bornes d’arcade aux consoles modernes.",
+      "Musique",
+      "Génériques et pop japonaise.",
+      "Multijoueur",
+      "2 à 8 joueurs, animés par un maître du jeu."
+    ],
+    "Links": [
+      "/comment-jouer"
+    ]
+  },
+  {
+    "Key": "home",
+    "Route": "/",
+    "Id": "4m7j3hwxr3s3z7dh6g7x6d3znf",
+    "OldVersion": "4kw5wy94wry716znndxxqcbf4v",
+    "NewVersion": "d93796d1beff3381349b75ca4b",
+    "Title": "Accueil",
+    "Heading": "La culture japonaise entre en jeu.",
+    "Alias": "akiba-accueil",
+    "Path": "accueil",
+    "Blocks": 2,
+    "Media": [
+      "akiba-portal/editorial-v1/trio.jpg"
+    ],
+    "TextMarkers": [
+      "JAPAN POP CULTURE",
+      "Anime, manga, jeux vidéo et musique. Un quiz multijoueur dans un univers 3D inspiré d’Akihabara.",
+      "Arcade",
+      "Questions et défis.",
+      "Sugoroku",
+      "Parcours et mini-jeux.",
+      "Les mascottes",
+      "Rencontrez le trio."
+    ],
+    "Links": [
+      "/modes",
+      "/sessions",
+      "/modes/arcade",
+      "/modes/sugoroku",
+      "/mascottes"
+    ]
+  },
+  {
+    "Key": "modes",
+    "Route": "/modes",
+    "Id": "7m4d2s8k5w3h9n6x2c8q4r5tz",
+    "OldVersion": "8n5e3t9m6x4j2p7y3d9r5s6vw",
+    "NewVersion": "8f9d0420019bc6ebfae8923fa4",
+    "Title": "Modes de jeu",
+    "Heading": "Modes de jeu",
+    "Alias": "akiba-modes",
+    "Path": "modes",
+    "Blocks": 2,
+    "Media": [],
+    "TextMarkers": [
+      "Arcade",
+      "Compilation de différentes épreuves de quiz.",
+      "Sugoroku",
+      "Nom provisoire : plateau, quiz et party game."
+    ],
+    "Links": [
+      "/modes/arcade",
+      "/modes/sugoroku"
+    ]
+  },
+  {
+    "Key": "arcade",
+    "Route": "/modes/arcade",
+    "Id": "7a4c2d8k5w3h9n6x2c8q4r5tz",
+    "OldVersion": "8b5d3e9m6x4j2p7y3d9r5s6vw",
+    "NewVersion": "32da251dc325b8e02e49b2e38e",
+    "Title": "Arcade",
+    "Heading": "Arcade",
+    "Alias": "akiba-arcade",
+    "Path": "modes/arcade",
+    "Blocks": 3,
+    "Media": [],
+    "TextMarkers": [
+      "Arcade",
+      "Compilation de quiz organisés en manches ; règles et scores selon les épreuves."
+    ],
+    "Links": [
+      "/sessions"
+    ]
+  },
+  {
+    "Key": "sugoroku",
+    "Route": "/modes/sugoroku",
+    "Id": "c90f6ac2e5b07996696ebd693f",
+    "OldVersion": "ee6278fa31896259d5eb585922",
+    "NewVersion": "c92047ebc38467d276311b98ec",
+    "Title": "Sugoroku",
+    "Heading": "Sugoroku",
+    "Alias": "akiba-sugoroku",
+    "Path": "modes/sugoroku",
+    "Blocks": 3,
+    "Media": [],
+    "TextMarkers": [
+      "Sugoroku",
+      "Nom provisoire : jeu de plateau mêlant quiz, déplacements, bonus et mini-jeux."
+    ],
+    "Links": [
+      "/sessions"
+    ]
+  },
+  {
+    "Key": "mascottes",
+    "Route": "/mascottes",
+    "Id": "6223ead22838706efdbcb74305",
+    "OldVersion": "aaafd5352ed78abad15c7c7c14",
+    "NewVersion": "36de38fcb4ce099a39c94dcfc1",
+    "Title": "Les mascottes",
+    "Heading": "Les mascottes",
+    "Alias": "akiba-mascottes",
+    "Path": "mascottes",
+    "Blocks": 3,
+    "Media": [
+      "akiba-portal/editorial-v1/mascots.jpg"
+    ],
+    "TextMarkers": [
+      "Satsuki",
+      "Accueil et animation.",
+      "Reika",
+      "Organisation et rigueur.",
+      "Momo",
+      "Énergie et bonne humeur."
+    ],
+    "Links": []
+  },
+  {
+    "Key": "evenements",
+    "Route": "/evenements",
+    "Id": "8e456c1d99fdffa2eee508a375",
+    "OldVersion": "bb6051318ba51e69e25475be0c",
+    "NewVersion": "f2897ba3ab13a167170e404a61",
+    "Title": "Événements",
+    "Heading": "Événements",
+    "Alias": "akiba-evenements",
+    "Path": "evenements",
+    "Blocks": 2,
+    "Media": [],
+    "TextMarkers": [
+      "Événements",
+      "Aucun événement publié dans cette démonstration."
+    ],
+    "Links": []
+  },
+  {
+    "Key": "sessions",
+    "Route": "/sessions",
+    "Id": "110eb363c017fc69f7b08c85f3",
+    "OldVersion": "aba2bbd9267bf3a88bc97c90bf",
+    "NewVersion": "95582e79cbce8d7d7e23a43283",
+    "Title": "Sessions",
+    "Heading": "Sessions",
+    "Alias": "akiba-sessions",
+    "Path": "sessions",
+    "Blocks": 2,
+    "Media": [],
+    "TextMarkers": [
+      "Sessions",
+      "Les sessions seront chargées depuis le module métier."
+    ],
+    "Links": []
+  },
+  {
+    "Key": "classements",
+    "Route": "/classements",
+    "Id": "c94787f6753b4316e54ea8255a",
+    "OldVersion": "b2d40e50a945a6fc521fb47472",
+    "NewVersion": "90daef95a4d183759b275adb0a",
+    "Title": "Classements",
+    "Heading": "Classements",
+    "Alias": "akiba-classements",
+    "Path": "classements",
+    "Blocks": 2,
+    "Media": [],
+    "TextMarkers": [
+      "Classements",
+      "Aucun résultat publié."
+    ],
+    "Links": []
+  },
+  {
+    "Key": "actualites",
+    "Route": "/actualites",
+    "Id": "0f2287761020cffa5231692a15",
+    "OldVersion": "91fc898b10d37cb1c1b5a72e1c",
+    "NewVersion": "c864c9102f1f172f065b09bb56",
+    "Title": "Actualités",
+    "Heading": "Actualités",
+    "Alias": "akiba-actualites",
+    "Path": "actualites",
+    "Blocks": 2,
+    "Media": [],
+    "TextMarkers": [
+      "Actualités",
+      "Les articles seront gérés dans Orchard."
+    ],
+    "Links": []
+  },
+  {
+    "Key": "galerie",
+    "Route": "/galerie",
+    "Id": "95a7505f542fe2a20e65836393",
+    "OldVersion": "cb88c88de7c2434ada7ed9e744",
+    "NewVersion": "ce6e35a44824a184f0795c5334",
+    "Title": "Galerie",
+    "Heading": "Galerie",
+    "Alias": "akiba-galerie",
+    "Path": "galerie",
+    "Blocks": 3,
+    "Media": [
+      "akiba-portal/editorial-v1/trio.jpg"
+    ],
+    "TextMarkers": [
+      "Galerie",
+      "Illustrations originales du projet."
+    ],
+    "Links": []
+  },
+  {
+    "Key": "comment-jouer",
+    "Route": "/comment-jouer",
+    "Id": "e93276b522bd0ea9dc90a9126a",
+    "OldVersion": "7b7bd3b51cb2388e1da1d6a802",
+    "NewVersion": "bd2f4f8c6d3afc1e5314f55562",
+    "Title": "Comment jouer",
+    "Heading": "Comment jouer",
+    "Alias": "akiba-comment-jouer",
+    "Path": "comment-jouer",
+    "Blocks": 2,
+    "Media": [],
+    "TextMarkers": [
+      "Comment jouer",
+      "Rejoignez une session, associez votre avatar et utilisez la manette USB à cinq boutons."
+    ],
+    "Links": []
+  },
+  {
+    "Key": "faq",
+    "Route": "/faq",
+    "Id": "ef4a09a51c7d83798b64b1b736",
+    "OldVersion": "141b98b7b6a97b635d9bce3aff",
+    "NewVersion": "c3805d4fb156e1f4dbc5fa2947",
+    "Title": "FAQ",
+    "Heading": "FAQ",
+    "Alias": "akiba-faq",
+    "Path": "faq",
+    "Blocks": 2,
+    "Media": [],
+    "TextMarkers": [
+      "FAQ",
+      "Les modalités de participation seront précisées par les organisateurs."
+    ],
+    "Links": []
+  },
+  {
+    "Key": "contact",
+    "Route": "/contact",
+    "Id": "ceb0d679212c298d2962d65527",
+    "OldVersion": "590e6635d41a98a32bcb03fdef",
+    "NewVersion": "99cd872862093e4793fec08700",
+    "Title": "Contact",
+    "Heading": "Contact",
+    "Alias": "akiba-contact",
+    "Path": "contact",
+    "Blocks": 2,
+    "Media": [],
+    "TextMarkers": [
+      "Contact",
+      "Coordonnées à configurer avant publication."
+    ],
+    "Links": []
+  },
+  {
+    "Key": "mentions-legales",
+    "Route": "/mentions-legales",
+    "Id": "31fec4849287977c80af21c432",
+    "OldVersion": "a039956fd3f80fe0752df7233a",
+    "NewVersion": "9dfb205d1db14054459073a773",
+    "Title": "Mentions légales",
+    "Heading": "Mentions légales",
+    "Alias": "akiba-mentions-legales",
+    "Path": "mentions-legales",
+    "Blocks": 2,
+    "Media": [],
+    "TextMarkers": [
+      "Mentions légales",
+      "Contenu juridique à renseigner avant publication."
+    ],
+    "Links": []
+  }
+]
