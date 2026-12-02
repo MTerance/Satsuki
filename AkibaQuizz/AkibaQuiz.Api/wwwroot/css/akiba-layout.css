@@ -1,0 +1,111 @@
+/* CONTENEUR PRINCIPAL */
+
+.akiba-admin {
+    min-width: 0;
+    min-height: 100%;
+    padding: var(--akiba-space-5);
+    background: var(--akiba-bg);
+    color: var(--akiba-text);
+    font-family: var(--akiba-font-family);
+    font-size: var(--akiba-font-md);
+    border-radius: var(--akiba-radius-lg);
+    color-scheme: dark;
+}
+
+    .akiba-admin,
+    .akiba-admin *,
+    .akiba-admin *::before,
+    .akiba-admin *::after {
+        box-sizing: border-box;
+    }
+
+        /* ENTETE DE PAGE */
+
+        .akiba-admin .akiba-page-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: var(--akiba-space-4);
+            margin-bottom: var(--akiba-space-5);
+        }
+
+        .akiba-admin .akiba-page-title {
+            margin: 0;
+            font-size: var(--akiba-font-2xl);
+            font-weight: 700;
+            color: var(--akiba-text);
+        }
+
+        .akiba-admin .akiba-page-subtitle {
+            margin-top: var(--akiba-space-2);
+            color: var(--akiba-text-muted);
+            font-size: var(--akiba-font-sm);
+        }
+
+        /* SECTIONS */
+
+        .akiba-admin .akiba-section {
+            margin-bottom: var(--akiba-space-5);
+            min-width: 0;
+        }
+
+        .akiba-admin .akiba-section-title {
+            margin: 0 0 var(--akiba-space-4);
+            color: var(--akiba-primary);
+            font-size: var(--akiba-font-lg);
+            font-weight: 600;
+        }
+
+        /* GRILLES RESPONSIVES */
+
+        .akiba-admin .akiba-grid {
+            display: grid;
+            gap: var(--akiba-space-4);
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+        }
+
+        .akiba-admin .akiba-grid-2 {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: var(--akiba-space-4);
+        }
+
+        .akiba-admin .akiba-grid-4 {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: var(--akiba-space-4);
+        }
+
+        /* BARRE D'ACTIONS */
+
+        .akiba-admin .akiba-toolbar {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: var(--akiba-space-3);
+            margin-bottom: var(--akiba-space-4);
+        }
+
+/* RESPONSIVE */
+
+@media (max-width: 1200px) {
+    .akiba-admin .akiba-grid-4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 768px) {
+    .akiba-admin {
+        padding: var(--akiba-space-3);
+    }
+
+        .akiba-admin .akiba-grid-2,
+        .akiba-admin .akiba-grid-4 {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .akiba-admin .akiba-page-title {
+            font-size: var(--akiba-font-xl);
+        }
+}

@@ -1,0 +1,20 @@
+@model AkibaQuiz.Api.Admin.Shared.PageHeaderVm
+
+<header class="akiba-page-header mb-4">
+
+    <div>
+
+        <h1 class="akiba-page-title">
+            @Model.Title
+        </h1>
+
+        @if (!string.IsNullOrWhiteSpace(Model.Subtitle))
+        {
+            <p class="akiba-page-subtitle">
+                @Model.Subtitle
+            </p>
+        }
+
+    </div>
+
+</header>

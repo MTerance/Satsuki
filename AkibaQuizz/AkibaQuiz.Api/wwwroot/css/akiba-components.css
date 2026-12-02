@@ -1,0 +1,401 @@
+/* =====================================
+   CARTES ET PANNEAUX
+   ===================================== */
+
+.akiba-admin .akiba-card {
+    min-width: 0;
+    padding: var(--akiba-space-5);
+    background: var(--akiba-surface);
+    border: 1px solid var(--akiba-border);
+    border-radius: var(--akiba-radius-lg);
+    box-shadow: var(--akiba-shadow);
+}
+
+.akiba-admin .akiba-card-title {
+    margin: 0 0 var(--akiba-space-3);
+    color: var(--akiba-text);
+    font-size: var(--akiba-font-lg);
+    font-weight: 600;
+}
+
+.akiba-admin .akiba-muted {
+    color: var(--akiba-text-muted);
+}
+
+/* =====================================
+   BOUTONS
+   ===================================== */
+
+.akiba-admin .akiba-btn {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    gap: var(--akiba-space-2);
+    min-height: 40px;
+    padding: 8px 16px;
+    border: 1px solid transparent;
+    border-radius: var(--akiba-radius-md);
+    font: inherit;
+    font-size: var(--akiba-font-sm);
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background var(--akiba-transition), border-color var(--akiba-transition);
+}
+
+.akiba-admin .akiba-btn-primary {
+    background: var(--akiba-primary);
+    color: var(--akiba-bg);
+}
+
+    .akiba-admin .akiba-btn-primary:hover {
+        background: #75e6f2;
+        color: var(--akiba-bg);
+    }
+
+.akiba-admin .akiba-btn-secondary {
+    background: var(--akiba-surface);
+    color: var(--akiba-text);
+    border-color: var(--akiba-border);
+}
+
+    .akiba-admin .akiba-btn-secondary:hover {
+        background: var(--akiba-surface-hover);
+        color: var(--akiba-text);
+        border-color: var(--akiba-primary);
+    }
+
+.akiba-admin .akiba-btn-danger {
+    background: transparent;
+    color: var(--akiba-danger);
+    border-color: var(--akiba-danger);
+}
+
+    .akiba-admin .akiba-btn-danger:hover {
+        background: var(--akiba-danger);
+        color: var(--akiba-bg);
+    }
+
+.akiba-admin .akiba-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+/* =====================================
+   FORMULAIRES
+   ===================================== */
+
+.akiba-admin .akiba-field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--akiba-space-2);
+    margin-bottom: var(--akiba-space-4);
+}
+
+.akiba-admin .akiba-label {
+    color: var(--akiba-text);
+    font-size: var(--akiba-font-sm);
+    font-weight: 600;
+}
+
+.akiba-admin .akiba-input,
+.akiba-admin .akiba-select,
+.akiba-admin .akiba-textarea {
+    display: block;
+    width: 100%;
+    min-height: 42px;
+    padding: 10px 12px;
+    background: var(--akiba-surface-alt);
+    color: var(--akiba-text);
+    border: 1px solid var(--akiba-border);
+    border-radius: var(--akiba-radius-md);
+    font: inherit;
+}
+
+    .akiba-admin .akiba-input::placeholder,
+    .akiba-admin .akiba-textarea::placeholder {
+        color: var(--akiba-text-muted);
+    }
+
+.akiba-admin .akiba-textarea {
+    min-height: 120px;
+    resize: vertical;
+}
+
+.akiba-admin :is( .akiba-btn, .akiba-input, .akiba-select, .akiba-textarea, a ):focus-visible {
+    outline: 2px solid var(--akiba-primary);
+    outline-offset: 3px;
+}
+
+/* =====================================
+   TABLEAUX
+   ===================================== */
+
+.akiba-admin .akiba-table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+    border: 1px solid var(--akiba-border);
+    border-radius: var(--akiba-radius-md);
+}
+
+.akiba-admin .akiba-table {
+    width: 100%;
+    border-collapse: collapse;
+    color: var(--akiba-text);
+    font-size: var(--akiba-font-sm);
+}
+
+    .akiba-admin .akiba-table th {
+        padding: 12px 16px;
+        background: var(--akiba-surface-alt);
+        color: var(--akiba-primary);
+        text-align: left;
+        font-weight: 600;
+    }
+
+    .akiba-admin .akiba-table td {
+        padding: 12px 16px;
+        border-top: 1px solid var(--akiba-border);
+        vertical-align: middle;
+    }
+
+    .akiba-admin .akiba-table tbody tr:hover {
+        background: var(--akiba-surface-hover);
+    }
+
+    .akiba-admin .akiba-table .akiba-numeric {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+    }
+
+/* =====================================
+   STATUTS
+   ===================================== */
+
+.akiba-admin .akiba-status {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border: 1px solid currentColor;
+    border-radius: var(--akiba-radius-sm);
+    font-size: var(--akiba-font-xs);
+    font-weight: 600;
+}
+
+.akiba-admin .akiba-status-success {
+    color: var(--akiba-success);
+}
+
+.akiba-admin .akiba-status-warning {
+    color: var(--akiba-warning);
+}
+
+.akiba-admin .akiba-status-danger {
+    color: var(--akiba-danger);
+}
+
+.akiba-admin .akiba-status-info {
+    color: var(--akiba-info);
+}
+
+/* =====================================
+   NOTIFICATIONS
+   ===================================== */
+
+.akiba-admin .akiba-alert {
+    padding: var(--akiba-space-4);
+    margin-bottom: var(--akiba-space-4);
+    background: var(--akiba-surface);
+    border: 1px solid var(--akiba-border);
+    border-left: 4px solid currentColor;
+    border-radius: var(--akiba-radius-md);
+}
+
+.akiba-admin .akiba-alert-success {
+    color: var(--akiba-success);
+}
+
+.akiba-admin .akiba-alert-warning {
+    color: var(--akiba-warning);
+}
+
+.akiba-admin .akiba-alert-danger {
+    color: var(--akiba-danger);
+}
+
+.akiba-admin .akiba-alert-info {
+    color: var(--akiba-info);
+}
+
+/* =====================================
+   ACCESSIBILITE
+   ===================================== */
+
+@media (prefers-reduced-motion: reduce) {
+    .akiba-admin .akiba-btn {
+        transition: none;
+    }
+}
+
+/* =====================================
+   PAGINATION
+   ===================================== */
+
+.akiba-admin .akiba-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--akiba-space-3);
+    padding-top: var(--akiba-space-4);
+    border-top: 1px solid var(--akiba-border);
+}
+
+.akiba-admin .akiba-pagination-current {
+    padding: var(--akiba-space-2);
+    color: var(--akiba-primary);
+    font-size: var(--akiba-font-sm);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.akiba-admin .akiba-pagination .akiba-btn {
+    min-height: 36px;
+    padding: 6px 12px;
+}
+/* =====================================
+   FILTRES
+   ===================================== */
+
+.akiba-admin .akiba-filter-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+    align-items: start;
+    gap: var(--akiba-space-4);
+}
+
+    .akiba-admin .akiba-filter-grid .akiba-field {
+        min-width: 0;
+        margin-bottom: 0;
+    }
+
+.akiba-admin .akiba-filter-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--akiba-space-3);
+    margin-top: var(--akiba-space-4);
+}
+
+/* =====================================
+   RESULTATS
+   ===================================== */
+
+.akiba-admin .akiba-result-summary {
+    color: var(--akiba-text-muted);
+    font-size: var(--akiba-font-sm);
+    font-variant-numeric: tabular-nums;
+}
+
+.akiba-admin .akiba-results-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--akiba-space-3);
+    margin-bottom: var(--akiba-space-4);
+}
+
+/* =====================================
+   TABLEAUX
+   ===================================== */
+
+.akiba-admin .akiba-table-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--akiba-space-2);
+}
+
+    .akiba-admin .akiba-table-actions .akiba-btn {
+        min-height: 32px;
+        padding: 5px 12px;
+    }
+
+.akiba-admin .akiba-table .akiba-cell-id {
+    white-space: nowrap;
+    color: var(--akiba-text-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.akiba-admin .akiba-table .akiba-cell-text {
+    min-width: 180px;
+    overflow-wrap: anywhere;
+}
+
+.akiba-admin .akiba-table .akiba-cell-nowrap {
+    white-space: nowrap;
+}
+
+/* =====================================
+   ETATS VIDES
+   ===================================== */
+
+.akiba-admin .akiba-empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 150px;
+    padding: var(--akiba-space-6);
+    gap: var(--akiba-space-3);
+    text-align: center;
+}
+
+.akiba-admin .akiba-empty-title {
+    margin: 0;
+    color: var(--akiba-text);
+    font-size: var(--akiba-font-lg);
+    font-weight: 600;
+}
+
+.akiba-admin .akiba-empty-description {
+    max-width: 420px;
+    margin: 0;
+    color: var(--akiba-text-muted);
+    font-size: var(--akiba-font-sm);
+}
+
+/* =====================================
+   TYPES DE QUESTIONS
+   ===================================== */
+
+.akiba-admin .akiba-type-qa {
+    color: var(--akiba-primary);
+}
+
+.akiba-admin .akiba-type-qcm {
+    color: var(--akiba-accent);
+}
+
+/* =====================================
+   RESPONSIVE
+   ===================================== */
+
+@media (max-width: 768px) {
+
+    .akiba-admin .akiba-filter-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .akiba-admin .akiba-filter-actions {
+        align-items: stretch;
+    }
+
+        .akiba-admin .akiba-filter-actions .akiba-btn {
+            flex: 1;
+        }
+
+    .akiba-admin .akiba-empty-state {
+        padding: var(--akiba-space-4);
+    }
+}

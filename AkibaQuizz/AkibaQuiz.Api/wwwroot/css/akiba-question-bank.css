@@ -1,0 +1,256 @@
+/*
+    AkibaQuizz - Question Bank
+    Version: 1.0.0
+*/
+
+/* INDICATEURS */
+
+.akiba-question-bank .akiba-bank-statistics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--akiba-space-4);
+    margin-bottom: var(--akiba-space-5);
+}
+
+.akiba-question-bank .akiba-bank-stat {
+    display: flex;
+    flex-direction: column;
+    gap: var(--akiba-space-2);
+    min-width: 0;
+    border-top: 3px solid var(--akiba-bank-stat-color);
+}
+
+.akiba-question-bank .akiba-bank-stat-total {
+    --akiba-bank-stat-color: var(--akiba-success);
+}
+
+.akiba-question-bank .akiba-bank-stat-qa {
+    --akiba-bank-stat-color: var(--akiba-primary);
+}
+
+.akiba-question-bank .akiba-bank-stat-qcm {
+    --akiba-bank-stat-color: var(--akiba-accent);
+}
+
+.akiba-question-bank .akiba-bank-stat-value {
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+    color: var(--akiba-bank-stat-color);
+}
+
+.akiba-question-bank .akiba-bank-stat-label {
+    color: var(--akiba-text);
+    font-size: var(--akiba-font-sm);
+}
+
+.akiba-question-bank .akiba-bank-stat-detail {
+    color: var(--akiba-text-muted, #b8c5dc);
+    font-size: var(--akiba-font-xs);
+}
+
+/* BARRE D'ACTIONS */
+
+.akiba-question-bank .akiba-bank-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--akiba-space-3);
+    margin-bottom: var(--akiba-space-5);
+}
+
+.akiba-question-bank .akiba-btn-qcm {
+    background: var(--akiba-accent);
+    border: 1px solid var(--akiba-accent);
+    color: var(--akiba-bg);
+}
+
+    .akiba-question-bank .akiba-btn-qcm:hover {
+        filter: brightness(1.12);
+        color: var(--akiba-bg);
+    }
+
+/* FILTRES */
+
+.akiba-question-bank .akiba-bank-filter-grid {
+    display: grid;
+    grid-template-columns: minmax(220px, 2fr) repeat(4, minmax(110px, 1fr));
+    gap: var(--akiba-space-4);
+    align-items: start;
+}
+
+    .akiba-question-bank .akiba-bank-filter-grid > div {
+        min-width: 0;
+    }
+
+    .akiba-question-bank .akiba-bank-filter-grid .akiba-field {
+        min-width: 0;
+        margin: 0;
+    }
+
+.akiba-question-bank .akiba-input,
+.akiba-question-bank .akiba-select {
+    width: 100%;
+    min-width: 0;
+}
+
+/* FILTRES ACTIFS */
+
+.akiba-question-bank .akiba-bank-filter-status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--akiba-space-2);
+    margin-top: var(--akiba-space-4);
+    font-size: var(--akiba-font-sm);
+}
+
+.akiba-question-bank .akiba-bank-filter-chip {
+    display: inline-block;
+    max-width: 100%;
+    padding: 4px 10px;
+    background: var(--akiba-bg);
+    color: var(--akiba-text);
+    border: 1px solid var(--akiba-border);
+    border-radius: var(--akiba-radius-sm);
+    overflow-wrap: anywhere;
+}
+
+/* TABLEAU */
+
+.akiba-question-bank .akiba-table-wrapper {
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+.akiba-question-bank .akiba-bank-table {
+    width: 100%;
+}
+
+    .akiba-question-bank .akiba-bank-table th {
+        white-space: nowrap;
+    }
+
+    .akiba-question-bank .akiba-bank-table td {
+        vertical-align: middle;
+    }
+
+.akiba-question-bank .akiba-bank-id {
+    width: 65px;
+    white-space: nowrap;
+    color: var(--akiba-text-muted, #b8c5dc);
+    font-variant-numeric: tabular-nums;
+}
+
+.akiba-question-bank .akiba-bank-question {
+    min-width: 220px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.akiba-question-bank .akiba-bank-category {
+    min-width: 120px;
+    color: var(--akiba-text-muted, #b8c5dc);
+    font-size: var(--akiba-font-sm);
+    overflow-wrap: anywhere;
+}
+
+.akiba-question-bank .akiba-bank-answer-count {
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
+.akiba-question-bank .akiba-bank-action-column {
+    width: 110px;
+    text-align: right;
+}
+
+/* TYPES DE QUESTIONS */
+
+.akiba-question-bank .akiba-bank-type {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 56px;
+    padding: 4px 8px;
+    border: 1px solid currentColor;
+    border-radius: var(--akiba-radius-sm);
+    font-size: var(--akiba-font-xs);
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.akiba-question-bank .akiba-bank-type-qa {
+    color: var(--akiba-primary);
+    background: rgba(53, 214, 232, 0.08);
+}
+
+.akiba-question-bank .akiba-bank-type-qcm {
+    color: var(--akiba-accent);
+    background: rgba(169, 149, 255, 0.08);
+}
+
+/* ACCESSIBILITE */
+
+.akiba-question-bank a:focus-visible,
+.akiba-question-bank button:focus-visible,
+.akiba-question-bank .akiba-table-wrapper:focus-visible {
+    outline: 2px solid var(--akiba-primary);
+    outline-offset: 3px;
+}
+
+.akiba-question-bank .text-muted {
+    color: var(--akiba-text-muted, #b8c5dc) !important;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 1350px) {
+
+    .akiba-question-bank .akiba-bank-filter-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .akiba-question-bank .akiba-bank-search-field {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 768px) {
+
+    .akiba-question-bank .akiba-bank-filter-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .akiba-question-bank .akiba-bank-statistics {
+        gap: var(--akiba-space-2);
+    }
+
+    .akiba-question-bank .akiba-bank-stat {
+        padding: var(--akiba-space-3);
+    }
+
+    .akiba-question-bank .akiba-bank-stat-value {
+        font-size: 1.5rem;
+    }
+
+    .akiba-question-bank .akiba-bank-actions .akiba-btn {
+        flex: 1 1 180px;
+    }
+}
+
+@media (max-width: 480px) {
+
+    .akiba-question-bank .akiba-bank-statistics {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .akiba-question-bank .akiba-bank-stat-total {
+        grid-column: 1 / -1;
+    }
+
+    .akiba-question-bank .akiba-bank-actions .akiba-btn {
+        flex-basis: 100%;
+    }
+}

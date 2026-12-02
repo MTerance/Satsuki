@@ -55,72 +55,33 @@ namespace AkibaQuiz.Api.Controllers
             CancellationToken ct)
         {
             if (!await _authorizationService.AuthorizeAsync(
-                User, QuizPermissions.ViewQuizCatalog))
+                    User,
+                    QuizPermissions.ViewQuizCatalog))
             {
                 return Forbid();
             }
 
+            ct.ThrowIfCancellationRequested();
 
             if (!ModelState.IsValid)
-                return BadRequest(ModelState);
-
-            QuestionCatalogPage catalog;
-
-            try
             {
-                // 1. Recherche paginée en base SQLite.
-                catalog = await _questionCatalogService
-                    .SearchAsync(query, ct);
-
-                // 2. Si une suppression a rendu la page
-                // demandée inexistante, revenir à la dernière
-                // page disponible.
-                if (catalog.TotalPages > 0 &&
-                    query.Page > catalog.TotalPages)
-                {
-                    query.Page = checked((int)catalog.TotalPages);
-
-                    catalog = await _questionCatalogService
-                        .SearchAsync(query, ct);
-                }
-            }
-            catch (ApiValidationException ex)
-            {
-                ModelState.AddModelError("", ex.Message);
                 return BadRequest(ModelState);
             }
 
-            // 3. Références pour les filtres.
-            var categories = await _referenceService
-                .GetCategoriesAsync(ct);
-
-            var tags = await _referenceService
-                .GetTagsAsync(ct);
-
-            // 4. Résumés des Games :
-            // ne pas utiliser GetAllAsync().
-            var gameSummaries = await _gameService
-                .GetSummariesAsync(ct);
-
-            // 5. Construire le modèle d'affichage.
-            var model = new QuizStudioIndexVm
-            {
-                Filters = query,
-                Catalog = catalog,
-
-                Categories = categories,
-                Tags = tags,
-
-                Games = gameSummaries.Select(g => new GameRowVm
+            return RedirectToAction(
+                "Index",
+                "QuestionBank",
+                new
                 {
-                    Id = g.Id,
-                    Name = g.Name,
-                    RoundCount = g.RoundCount,
-                    QuestionCount = g.QuestionCount
-                }).ToList()
-            };
+                    area = "AkibaQuiz.Api",
 
-            return View(model);
+                    Text = query.Text,
+                    Kind = query.Kind,
+                    CategoryId = query.CategoryId,
+                    TagId = query.TagId,
+                    Page = query.Page,
+                    PageSize = query.PageSize
+                });
         }
 
         #region Question Editor
@@ -267,10 +228,15 @@ namespace AkibaQuiz.Api.Controllers
                     request,
                     GetAuditActor(),
                     ct);
-
                 TempData["Notice"] = "Question enregistrée.";
 
-                return RedirectToAction(nameof(Index));
+                return RedirectToAction(
+                    "Index",
+                    "QuestionBank",
+                    new
+                    {
+                        area = "AkibaQuiz.Api"
+                    });
             }
             catch (ApiValidationException ex)
             {
@@ -455,7 +421,13 @@ namespace AkibaQuiz.Api.Controllers
 
                 TempData["Notice"] = "QCM enregistré.";
 
-                return RedirectToAction(nameof(Index));
+                return RedirectToAction(
+                   "Index",
+                   "QuestionBank",
+                   new
+                   {
+                       area = "AkibaQuiz.Api"
+                   });
             }
             catch (ApiValidationException ex)
             {

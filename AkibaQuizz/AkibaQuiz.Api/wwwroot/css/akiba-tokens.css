@@ -1,0 +1,54 @@
+.akiba-admin {
+    /* =====================================
+       COULEURS
+       ===================================== */
+
+    --akiba-bg: #10182f;
+    --akiba-surface: #1c2946;
+    --akiba-surface-alt: #141e35;
+    --akiba-surface-hover: #263757;
+    --akiba-border: #405477;
+    --akiba-primary: #35d6e8;
+    --akiba-secondary: #f27eac;
+    --akiba-accent: #a995ff;
+    --akiba-text: #f4f7fc;
+    --akiba-text-muted: #b8c5dc;
+    --akiba-success: #4ade80;
+    --akiba-warning: #fbbf24;
+    --akiba-danger: #fb7185;
+    --akiba-info: #60a5fa;
+    /* =====================================
+       TYPOGRAPHIE
+       ===================================== */
+
+    --akiba-font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    --akiba-font-xs: 0.75rem;
+    --akiba-font-sm: 0.875rem;
+    --akiba-font-md: 1rem;
+    --akiba-font-lg: 1.25rem;
+    --akiba-font-xl: 1.5rem;
+    --akiba-font-2xl: 2rem;
+    /* =====================================
+       ESPACEMENTS
+       ===================================== */
+
+    --akiba-space-1: 0.25rem;
+    --akiba-space-2: 0.5rem;
+    --akiba-space-3: 0.75rem;
+    --akiba-space-4: 1rem;
+    --akiba-space-5: 1.5rem;
+    --akiba-space-6: 2rem;
+    /* =====================================
+       BORDURES ET OMBRES
+       ===================================== */
+
+    --akiba-radius-sm: 4px;
+    --akiba-radius-md: 8px;
+    --akiba-radius-lg: 12px;
+    --akiba-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
+    /* =====================================
+       TRANSITIONS
+       ===================================== */
+
+    --akiba-transition: 150ms ease;
+}

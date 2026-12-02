@@ -1,0 +1,122 @@
+/* =====================================
+   DIALOGUE
+   ===================================== */
+
+.akiba-admin .akiba-confirm-dialog {
+    width: min(460px, calc(100vw - 32px));
+    max-height: calc(100vh - 32px);
+    margin: auto;
+    padding: 0;
+    overflow: auto;
+    background: var(--akiba-surface);
+    color: var(--akiba-text);
+    border: 1px solid var(--akiba-border);
+    border-radius: var(--akiba-radius-lg);
+    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.45);
+}
+
+
+    /* =====================================
+   ARRIERE-PLAN MODAL
+   ===================================== */
+
+    .akiba-admin .akiba-confirm-dialog::backdrop {
+        background: rgba(5, 10, 25, 0.72);
+        backdrop-filter: blur(3px);
+    }
+
+
+/* =====================================
+   CONTENU
+   ===================================== */
+
+.akiba-admin .akiba-confirm-content {
+    margin: 0;
+    padding: var(--akiba-space-5);
+}
+
+.akiba-admin .akiba-confirm-header {
+    margin-bottom: var(--akiba-space-4);
+}
+
+.akiba-admin .akiba-confirm-title {
+    margin: 0;
+    color: var(--akiba-primary);
+    font-size: var(--akiba-font-xl);
+    font-weight: 600;
+}
+
+.akiba-admin .akiba-confirm-body {
+    color: var(--akiba-text-muted);
+    font-size: var(--akiba-font-md);
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+    .akiba-admin .akiba-confirm-body p {
+        margin: 0;
+    }
+
+
+/* =====================================
+   ACTIONS
+   ===================================== */
+
+.akiba-admin .akiba-confirm-footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--akiba-space-3);
+    margin-top: var(--akiba-space-5);
+    padding-top: var(--akiba-space-4);
+    border-top: 1px solid var(--akiba-border);
+}
+
+
+/* =====================================
+   VARIANTE DESTRUCTIVE
+   ===================================== */
+
+.akiba-admin
+.akiba-confirm-dialog[data-variant="danger"] {
+    border-color: var(--akiba-danger);
+}
+
+    .akiba-admin
+    .akiba-confirm-dialog[data-variant="danger"]
+    .akiba-confirm-title {
+        color: var(--akiba-danger);
+    }
+
+
+/* =====================================
+   FORMULAIRE EN COURS DE SOUMISSION
+   ===================================== */
+
+.akiba-admin
+form[data-akiba-submitting="true"]
+button[type="submit"] {
+    opacity: 0.55;
+    cursor: progress;
+}
+
+
+/* =====================================
+   RESPONSIVE
+   ===================================== */
+
+@media (max-width: 480px) {
+
+    .akiba-admin .akiba-confirm-content {
+        padding: var(--akiba-space-4);
+    }
+
+    .akiba-admin .akiba-confirm-footer {
+        flex-direction: column-reverse;
+    }
+
+        .akiba-admin .akiba-confirm-footer
+        .akiba-btn {
+            width: 100%;
+        }
+}

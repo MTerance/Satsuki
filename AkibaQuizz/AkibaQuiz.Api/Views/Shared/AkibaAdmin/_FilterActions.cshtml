@@ -1,0 +1,22 @@
+@model AkibaQuiz.Api.Admin.Shared.FilterActionsVm
+
+<div class="d-flex flex-wrap gap-2 mt-3
+    akiba-filter-actions">
+
+    <button type="submit"
+            class="btn btn-primary
+        akiba-btn akiba-btn-primary">
+
+        @Model.SubmitLabel
+
+    </button>
+
+    <a href="@Model.ResetUrl"
+       class="btn btn-outline-secondary
+        akiba-btn akiba-btn-secondary">
+
+        @Model.ResetLabel
+
+    </a>
+
+</div>

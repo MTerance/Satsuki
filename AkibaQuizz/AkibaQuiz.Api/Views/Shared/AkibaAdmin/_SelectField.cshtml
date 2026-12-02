@@ -1,0 +1,43 @@
+@using System
+@model AkibaQuiz.Api.Admin.Shared.SelectFieldVm
+
+<div class="akiba-field">
+
+    <label for="@Model.Id"
+           class="form-label akiba-label">
+
+        @Model.Label
+
+    </label>
+
+    <select id="@Model.Id"
+            name="@Model.Name"
+            required="@Model.Required"
+            class="form-select akiba-select">
+
+        @if (Model.EmptyOptionLabel is not null)
+        {
+            <option value=""
+                    selected="@(string.IsNullOrEmpty(Model.SelectedValue))">
+
+                @Model.EmptyOptionLabel
+
+            </option>
+        }
+
+        @foreach (var option in Model.Options)
+        {
+            <option value="@option.Value"
+                    selected="@(string.Equals(
+                        option.Value,
+                        Model.SelectedValue,
+                        StringComparison.Ordinal))">
+
+                @option.Label
+
+            </option>
+        }
+
+    </select>
+
+</div>

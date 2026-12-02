@@ -1,0 +1,12 @@
+﻿@model string
+
+@if (!string.IsNullOrWhiteSpace(Model))
+{
+    <div class="alert alert-success
+        akiba-alert akiba-alert-success"
+         role="status">
+
+        @Model
+
+    </div>
+}

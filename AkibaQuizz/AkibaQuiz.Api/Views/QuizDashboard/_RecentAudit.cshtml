@@ -1,0 +1,123 @@
+﻿@using System.Linq
+@model AkibaQuiz.Api.Admin.Dashboard.QuizDashboardViewModel
+
+@if (Model.CanViewAudit && Model.RecentAudit is not null)
+{
+    <section class="akiba-section akiba-card"
+             id="akiba-dashboard-recent-audit">
+
+        <header class="akiba-audit-header">
+
+            <h2 class="akiba-section-title">
+                Activité éditoriale récente
+            </h2>
+
+            <a asp-area="AkibaQuiz.Api"
+               asp-controller="QuizAudit"
+               asp-action="Index"
+               class="akiba-btn akiba-btn-secondary">
+
+                Journal d'audit complet
+
+            </a>
+
+        </header>
+
+        @if (!Model.RecentAudit.Items.Any())
+        {
+            <div class="akiba-alert akiba-alert-info">
+
+                Aucun événement d'audit enregistré.
+
+            </div>
+        }
+        else
+        {
+            <div class="akiba-table-wrapper">
+
+                <table class="akiba-table">
+
+                    <thead>
+                        <tr>
+                            <th scope="col">Date UTC</th>
+                            <th scope="col">Action</th>
+                            <th scope="col">Entité</th>
+                            <th scope="col">Identifiant</th>
+                            <th scope="col">Auteur</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        @foreach (var entry in Model.RecentAudit.Items)
+                        {
+                            var actionLabel = entry.Action switch
+                            {
+                                "Create" => "Création",
+                                "Update" => "Modification",
+                                "Delete" => "Suppression",
+                                _ => entry.Action
+                            };
+
+                            var statusClass = entry.Action switch
+                            {
+                                "Create" => "akiba-status-success",
+                                "Update" => "akiba-status-info",
+                                "Delete" => "akiba-status-danger",
+                                _ => "akiba-status-warning"
+                            };
+
+                            var entityLabel = entry.EntityType switch
+                            {
+                                "QuestionAnswer" => "Question / Réponse",
+                                "QCM" => "QCM",
+                                "Game" => "Quiz",
+                                "Category" => "Catégorie",
+                                "Tag" => "Tag",
+                                _ => entry.EntityType
+                            };
+
+                            <tr>
+
+                                <td>
+                                    @entry.OccurredAtUtc
+                                </td>
+
+                                <td>
+                                    <span class="akiba-status @statusClass">
+                                        @actionLabel
+                                    </span>
+                                </td>
+
+                                <td>
+                                    @entityLabel
+                                </td>
+
+                                <td>
+                                    @entry.EntityId
+                                </td>
+
+                                <td class="akiba-audit-actor">
+
+                                    @entry.ActorId
+
+                                    <small class="akiba-audit-actor-type">
+
+                                        @entry.ActorType
+
+                                    </small>
+
+                                </td>
+
+                            </tr>
+                        }
+
+                    </tbody>
+
+                </table>
+
+            </div>
+        }
+
+    </section>
+}

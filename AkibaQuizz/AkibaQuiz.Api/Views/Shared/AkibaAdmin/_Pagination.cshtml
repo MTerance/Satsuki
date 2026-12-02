@@ -1,0 +1,75 @@
+@model AkibaQuiz.Api.Admin.Shared.PaginationVm
+
+<div class="akiba-pagination
+    d-flex flex-wrap
+    justify-content-between
+    align-items-center gap-3 mt-3">
+
+    <span class="akiba-muted small">
+
+        Affichage :
+        @Model.FirstResult - @Model.LastResult
+        sur @Model.TotalCount
+
+    </span>
+
+    <nav aria-label="Pagination des résultats">
+
+        <div class="d-flex flex-wrap
+            align-items-center gap-2">
+
+            @if (Model.HasPreviousPage)
+            {
+                <a class="btn btn-sm btn-outline-secondary
+                    akiba-btn akiba-btn-secondary"
+                   href="@Model.FirstPageUrl"
+                   aria-label="Première page">
+
+                    Première
+
+                </a>
+
+                <a class="btn btn-sm btn-outline-primary
+                    akiba-btn akiba-btn-secondary"
+                   href="@Model.PreviousPageUrl"
+                   rel="prev">
+
+                    Précédente
+
+                </a>
+            }
+
+            <span class="akiba-pagination-current">
+
+                Page @Model.CurrentPage
+                /
+                @Model.DisplayTotalPages
+
+            </span>
+
+            @if (Model.HasNextPage)
+            {
+                <a class="btn btn-sm btn-outline-primary
+                    akiba-btn akiba-btn-secondary"
+                   href="@Model.NextPageUrl"
+                   rel="next">
+
+                    Suivante
+
+                </a>
+
+                <a class="btn btn-sm btn-outline-secondary
+                    akiba-btn akiba-btn-secondary"
+                   href="@Model.LastPageUrl"
+                   aria-label="Dernière page">
+
+                    Dernière
+
+                </a>
+            }
+
+        </div>
+
+    </nav>
+
+</div>

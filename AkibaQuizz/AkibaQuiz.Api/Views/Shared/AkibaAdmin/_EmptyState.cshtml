@@ -1,0 +1,32 @@
+@model AkibaQuiz.Api.Admin.Shared.EmptyStateVm
+
+<div class="akiba-empty-state text-center py-4">
+
+    <h3 class="akiba-empty-title h6">
+
+        @Model.Title
+
+    </h3>
+
+    @if (!string.IsNullOrWhiteSpace(Model.Description))
+    {
+        <p class="akiba-empty-description text-muted">
+
+            @Model.Description
+
+        </p>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(Model.ActionUrl) &&
+         !string.IsNullOrWhiteSpace(Model.ActionLabel))
+    {
+        <a href="@Model.ActionUrl"
+           class="btn btn-outline-secondary
+            akiba-btn akiba-btn-secondary">
+
+            @Model.ActionLabel
+
+        </a>
+    }
+
+</div>

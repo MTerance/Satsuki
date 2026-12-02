@@ -1,49 +1,132 @@
-﻿using Microsoft.Extensions.Localization;
+﻿using System;
+using System.Threading.Tasks;
 using AkibaQuiz.Api.Security;
+using Microsoft.Extensions.Localization;
 using OrchardCore.Navigation;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace AkibaQuiz.Api.Navigation
 {
-    public sealed class QuizStudioAdminMenu : INavigationProvider
+    public sealed class QuizStudioAdminMenu
+        : INavigationProvider
     {
-        private readonly IStringLocalizer<QuizStudioAdminMenu> _localizer;
+        private readonly
+            IStringLocalizer<QuizStudioAdminMenu> _localizer;
 
-        public QuizStudioAdminMenu(IStringLocalizer<QuizStudioAdminMenu> localizer)
+        public QuizStudioAdminMenu(
+            IStringLocalizer<QuizStudioAdminMenu> localizer)
         {
             _localizer = localizer;
         }
 
-        public ValueTask BuildNavigationAsync(string name, NavigationBuilder builder)
+        public ValueTask BuildNavigationAsync(
+            string name,
+            NavigationBuilder builder)
         {
-            if (!string.Equals(name, "admin", StringComparison.OrdinalIgnoreCase))
+            if (!string.Equals(
+                    name,
+                    "admin",
+                    StringComparison.OrdinalIgnoreCase))
             {
                 return ValueTask.CompletedTask;
             }
 
-            builder.Add(_localizer["Quiz Studio"], "5", menu =>
-            {
-                menu
-                    .Add(_localizer["Banque de contenu"], "1", item => item
-                        .Action("Index", "QuizStudio", new { area = "AkibaQuiz.Api" })
-                        .Permission(QuizPermissions.ViewQuizCatalog));
-                menu
-                    .Add(_localizer["Références"], "2", item => item
-                        .Action("Index", "QuizReferences", new { area = "AkibaQuiz.Api" })
-                        .Permission(QuizPermissions.ManageQuizReferences));
-                menu
-                    .Add(_localizer["Journal d'audit"], "3", item => item
-                    .Action("Index", "QuizAudit", new { area = "AkibaQuiz.Api" })
-                    .Permission(QuizPermissions.ViewQuizAudit));
+            builder.Add(
+                _localizer["AkibaQuizz"],
+                "5",
+                menu =>
+                {
+                    // ==================================
+                    // 1. DASHBOARD
+                    // ==================================
 
-            });
+                    menu.Add(
+                        _localizer["Dashboard"],
+                        "1",
+                        item => item
+                            .Action(
+                                "Index",
+                                "QuizDashboard",
+                                new
+                                {
+                                    area = "AkibaQuiz.Api"
+                                })
+                            .Permission(
+                                QuizPermissions.ViewQuizCatalog));
+
+                    // ==================================
+                    // 2. BANQUE DE QUESTIONS
+                    // ==================================
+
+                    menu.Add(
+                        _localizer["Banque de questions"],
+                        "2",
+                        item => item
+                            .Action(
+                                "Index",
+                                "QuestionBank",
+                                new
+                                {
+                                    area = "AkibaQuiz.Api"
+                                })
+                            .Permission(
+                                QuizPermissions.ViewQuizCatalog));
+
+                    // ==================================
+                    // 3. CATALOGUE DES QUIZ
+                    // ==================================
+
+                    menu.Add(
+                        _localizer["Catalogue des quiz"],
+                        "3",
+                        item => item
+                            .Action(
+                                "Index",
+                                "GameCatalog",
+                                new
+                                {
+                                    area = "AkibaQuiz.Api"
+                                })
+                            .Permission(
+                                QuizPermissions.ViewQuizCatalog));
+
+                    // ==================================
+                    // 4. CATEGORIES ET TAGS
+                    // ==================================
+
+                    menu.Add(
+                        _localizer["Catégories et tags"],
+                        "4",
+                        item => item
+                            .Action(
+                                "Index",
+                                "QuizReferences",
+                                new
+                                {
+                                    area = "AkibaQuiz.Api"
+                                })
+                            .Permission(
+                                QuizPermissions.ManageQuizReferences));
+
+                    // ==================================
+                    // 5. JOURNAL D'AUDIT
+                    // ==================================
+
+                    menu.Add(
+                        _localizer["Journal d'audit"],
+                        "5",
+                        item => item
+                            .Action(
+                                "Index",
+                                "QuizAudit",
+                                new
+                                {
+                                    area = "AkibaQuiz.Api"
+                                })
+                            .Permission(
+                                QuizPermissions.ViewQuizAudit));
+                });
+
             return ValueTask.CompletedTask;
         }
-
-
-
-
     }
 }

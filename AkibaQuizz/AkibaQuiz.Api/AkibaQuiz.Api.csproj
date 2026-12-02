@@ -27,4 +27,9 @@
     <ProjectReference Include="..\AkibaQuiz.Application\AkibaQuiz.Application.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Folder Include="Views\GameCatalog\" />
+    <Folder Include="Views\QuestionBank\" />
+  </ItemGroup>
+
 </Project>

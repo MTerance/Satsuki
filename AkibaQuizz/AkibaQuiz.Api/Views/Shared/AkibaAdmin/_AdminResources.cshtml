@@ -1,0 +1,14 @@
+@model AkibaQuiz.Api.Admin.Shared.AdminResourcesVm
+@addTagHelper *, OrchardCore.ResourceManagement
+
+<style asp-src="~/AkibaQuiz.Api/css/akiba-admin.css"
+       asp-append-version="true"
+       at="Head">
+</style>
+
+@if (Model.LoadJavaScript)
+{
+    <script type="module"
+            src="@Url.Content("~/AkibaQuiz.Api/js/akiba-admin.js")">
+    </script>
+}

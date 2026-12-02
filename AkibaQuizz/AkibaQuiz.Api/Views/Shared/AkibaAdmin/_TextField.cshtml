@@ -1,0 +1,38 @@
+@model AkibaQuiz.Api.Admin.Shared.TextFieldVm
+
+@{
+    var helpId = string.IsNullOrWhiteSpace(Model.HelpText)
+        ? null
+        : Model.Id + "-help";
+}
+
+<div class="akiba-field">
+
+    <label for="@Model.Id"
+           class="form-label akiba-label">
+
+        @Model.Label
+
+    </label>
+
+    <input id="@Model.Id"
+           name="@Model.Name"
+           type="@Model.InputType"
+           value="@Model.Value"
+           placeholder="@Model.Placeholder"
+           maxlength="@Model.MaxLength"
+           required="@Model.Required"
+           aria-describedby="@helpId"
+           class="form-control akiba-input" />
+
+    @if (helpId is not null)
+    {
+        <small id="@helpId"
+               class="form-text akiba-muted">
+
+            @Model.HelpText
+
+        </small>
+    }
+
+</div>

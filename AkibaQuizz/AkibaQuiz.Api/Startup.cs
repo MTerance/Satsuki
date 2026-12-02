@@ -1,8 +1,11 @@
 using AkibaQuiz.Api.Security;
 using AkibaQuiz.Api.Navigation;
 using AkibaQuiz.Application.Interfaces;
+using AkibaQuiz.Application.Interfaces.Dashboard;
 using AkibaQuiz.Application.Services;
+using AkibaQuiz.Application.Services.Dashboard;
 using AkibaQuiz.Infrastructure.Repositories;
+using AkibaQuiz.Infrastructure.Repositories.Dashboard;
 using AkibaQuiz.Infrastructure.Database;
 using AkibaQuiz.Infrastructure.Auditing;
 using AkibaQuiz.Api.Health;
@@ -52,6 +55,8 @@ public sealed class Startup : StartupBase
         services.AddScoped<IQcmService, QcmService>();
         services.AddScoped<IGameService, GameService>();
         services.AddScoped<IReferenceService, ReferenceService>();
+        services.AddScoped<IQuizDashboardRepository, QuizDashboardRepository>();
+        services.AddScoped<IQuizDashboardService, QuizDashboardService>();
         services.AddNavigationProvider<QuizStudioAdminMenu>();
         services.AddScoped<AdminApiKeyFilter>();
         services.AddScoped<ApiExceptionFilter>();

@@ -1,0 +1,224 @@
+/*
+    AkibaQuizz Admin
+    Dashboard V1.0.0
+*/
+
+/* CARTES STATISTIQUES */
+
+.akiba-admin .akiba-stat-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--akiba-space-2);
+    border-top: 3px solid var(--akiba-stat-color);
+}
+
+.akiba-admin .akiba-stat-qa {
+    --akiba-stat-color: var(--akiba-primary);
+}
+
+.akiba-admin .akiba-stat-qcm {
+    --akiba-stat-color: var(--akiba-secondary);
+}
+
+.akiba-admin .akiba-stat-games {
+    --akiba-stat-color: var(--akiba-accent);
+}
+
+.akiba-admin .akiba-stat-total {
+    --akiba-stat-color: var(--akiba-success);
+}
+
+.akiba-admin .akiba-stat-label {
+    color: var(--akiba-text-muted);
+    font-size: var(--akiba-font-sm);
+}
+
+.akiba-admin .akiba-stat-value {
+    color: var(--akiba-stat-color);
+    font-size: 2.25rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+}
+
+/* INDICATEURS SECONDAIRES */
+
+.akiba-admin .akiba-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+    gap: var(--akiba-space-4);
+}
+
+.akiba-admin .akiba-summary-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--akiba-space-1);
+    padding: var(--akiba-space-2);
+}
+
+.akiba-admin .akiba-summary-value {
+    color: var(--akiba-text);
+    font-size: var(--akiba-font-xl);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.akiba-admin .akiba-summary-label {
+    color: var(--akiba-text-muted);
+    font-size: var(--akiba-font-sm);
+    text-align: center;
+}
+
+/* GRAPHIQUE DES CATEGORIES */
+
+.akiba-admin .akiba-chart-row {
+    margin-bottom: var(--akiba-space-4);
+}
+
+.akiba-admin .akiba-chart-caption {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--akiba-space-2);
+    margin-bottom: var(--akiba-space-2);
+    font-size: var(--akiba-font-sm);
+}
+
+.akiba-admin .akiba-chart-track {
+    display: flex;
+    height: 10px;
+    width: 100%;
+    overflow: hidden;
+    background: var(--akiba-surface-hover);
+    border-radius: var(--akiba-radius-sm);
+}
+
+.akiba-admin .akiba-chart-qa {
+    background: var(--akiba-primary);
+}
+
+.akiba-admin .akiba-chart-qcm {
+    background: var(--akiba-accent);
+}
+
+.akiba-admin .akiba-chart-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--akiba-space-4);
+    margin-bottom: var(--akiba-space-5);
+    font-size: var(--akiba-font-sm);
+    color: var(--akiba-text-muted);
+}
+
+.akiba-admin .akiba-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--akiba-space-2);
+}
+
+.akiba-admin .akiba-legend-color {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+}
+
+/* QUALITE EDITORIALE */
+
+.akiba-admin .akiba-quality-group {
+    margin-bottom: var(--akiba-space-5);
+}
+
+.akiba-admin .akiba-quality-heading {
+    font-size: var(--akiba-font-sm);
+    font-weight: 600;
+    color: var(--akiba-text-muted);
+    margin-bottom: var(--akiba-space-3);
+}
+
+.akiba-admin .akiba-quality-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--akiba-space-3);
+    padding: 10px 0;
+    border-bottom: 1px solid var(--akiba-border);
+    font-size: var(--akiba-font-sm);
+}
+
+.akiba-admin .akiba-quality-value {
+    flex-shrink: 0;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.akiba-admin .akiba-value-success {
+    color: var(--akiba-success);
+}
+
+.akiba-admin .akiba-value-danger {
+    color: var(--akiba-danger);
+}
+
+.akiba-admin .akiba-value-warning {
+    color: var(--akiba-warning);
+}
+
+.akiba-admin .akiba-value-info {
+    color: var(--akiba-info);
+}
+
+/* ACCES RAPIDES */
+
+.akiba-admin .akiba-quick-actions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+    gap: var(--akiba-space-3);
+}
+
+.akiba-admin .akiba-quick-action {
+    min-height: 52px;
+    justify-content: flex-start;
+}
+
+/* ACTIVITE RECENTE */
+
+.akiba-admin .akiba-audit-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--akiba-space-3);
+    margin-bottom: var(--akiba-space-4);
+}
+
+.akiba-admin .akiba-audit-actor {
+    overflow-wrap: anywhere;
+}
+
+.akiba-admin .akiba-audit-actor-type {
+    display: block;
+    color: var(--akiba-text-muted);
+    font-size: var(--akiba-font-xs);
+}
+
+/* INFORMATIONS DE BAS DE CARTE */
+
+.akiba-admin .akiba-card-footer {
+    margin-top: var(--akiba-space-4);
+    padding-top: var(--akiba-space-4);
+    border-top: 1px solid var(--akiba-border);
+    color: var(--akiba-text-muted);
+    font-size: var(--akiba-font-sm);
+}
+
+@media (max-width: 768px) {
+    .akiba-admin .akiba-stat-value {
+        font-size: 1.75rem;
+    }
+
+    .akiba-admin .akiba-card {
+        padding: var(--akiba-space-4);
+    }
+}

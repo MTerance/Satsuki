@@ -141,10 +141,17 @@
                 Enregistrer
             </button>
 
-            <a class="btn btn-secondary"
-               href="@Url.Action("Index", "QuizStudio",
-                   new { area = "AkibaQuiz.Api" })">
-                Annuler
+            <a class="btn btn-outline-secondary"
+               href="@Url.Action(
+                   "Index",
+                   "QuestionBank",
+                   new
+                   {
+                       area = "AkibaQuiz.Api"
+                   })">
+
+                Retour à la banque de questions
+
             </a>
         </div>
     </form>

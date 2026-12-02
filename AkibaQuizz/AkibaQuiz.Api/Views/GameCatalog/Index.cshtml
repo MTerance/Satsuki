@@ -1,0 +1,178 @@
+@using AkibaQuiz.Api.Admin.Shared
+@model AkibaQuiz.Api.Admin.GameCatalog.GameCatalogIndexVm
+
+@{
+    ViewData["Title"] = "Catalogue des quiz";
+
+    var area = "AkibaQuiz.Api";
+}
+
+@await Html.PartialAsync(
+    "../Shared/AkibaAdmin/_AdminResources.cshtml",
+    new AdminResourcesVm
+    {
+        LoadJavaScript = false
+    })
+<div class="container-fluid">
+
+    @await Html.PartialAsync(
+        "../Shared/AkibaAdmin/_PageHeader.cshtml",
+        new PageHeaderVm
+        {
+            Title = "Catalogue des quiz",
+            Subtitle = "Administration des quiz et de leur composition."
+        })
+
+    @if (TempData["Notice"] is string notice)
+    {
+        <div class="alert alert-success" role="status">
+            @notice
+        </div>
+    }
+
+    <section class="card mb-4">
+
+        <div class="card-body">
+
+            <div class="d-flex flex-wrap
+                justify-content-between
+                align-items-center gap-2 mb-3">
+
+                <h2 class="h5 mb-0">
+                    Quiz (@Model.Games.Count)
+                </h2>
+
+                @if (Model.CanManageGames)
+                {
+                    <a class="btn btn-primary"
+                       href="@Url.Action(
+                           "GameEditor",
+                           "QuizStudio",
+                           new { area })">
+
+                        Nouveau quiz
+
+                    </a>
+                }
+
+            </div>
+
+            <div class="table-responsive">
+
+                <table class="table table-striped
+                    table-hover align-middle">
+
+                    <thead>
+
+                        <tr>
+
+                            <th scope="col">ID</th>
+
+                            <th scope="col">Nom</th>
+
+                            <th scope="col" class="text-end">
+                                Manches
+                            </th>
+
+                            <th scope="col" class="text-end">
+                                Questions
+                            </th>
+
+                            @if (Model.CanManageGames)
+                            {
+                                <th scope="col">
+                                    Action
+                                </th>
+                            }
+
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        @foreach (var game in Model.Games)
+                        {
+                            <tr>
+
+                                <td>@game.Id</td>
+
+                                <td>@game.Name</td>
+
+                                <td class="text-end">
+                                    @game.RoundCount
+                                </td>
+
+                                <td class="text-end">
+                                    @game.QuestionCount
+                                </td>
+
+                                @if (Model.CanManageGames)
+                                {
+                                    <td>
+
+                                        <a class="btn btn-sm
+                                            btn-outline-primary"
+                                           href="@Url.Action(
+                                               "GameEditor",
+                                               "QuizStudio",
+                                               new
+                                               {
+                                                   area,
+                                                   id = game.Id
+                                               })">
+
+                                            Modifier
+
+                                        </a>
+
+                                    </td>
+                                }
+
+                            </tr>
+                        }
+
+                        @if (Model.Games.Count == 0)
+                        {
+                            <tr>
+
+                                <td colspan="@(Model.CanManageGames ? 5 : 4)">
+
+                                    @await Html.PartialAsync(
+                                        "../Shared/AkibaAdmin/_EmptyState.cshtml",
+                                        new EmptyStateVm
+                                        {
+                                            Title = "Aucun quiz disponible",
+
+                                            Description =
+                                                "Le catalogue ne contient " +
+                                                "actuellement aucun quiz.",
+
+                                            ActionLabel = Model.CanManageGames
+                                                ? "Créer un quiz"
+                                                : null,
+
+                                            ActionUrl = Model.CanManageGames
+                                                ? Url.Action(
+                                                    "GameEditor",
+                                                    "QuizStudio",
+                                                    new { area })
+                                                : null
+                                        })
+
+                                </td>
+
+                            </tr>
+                        }
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+    </section>
+
+</div>

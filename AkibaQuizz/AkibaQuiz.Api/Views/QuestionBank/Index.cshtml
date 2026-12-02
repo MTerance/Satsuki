@@ -1,0 +1,631 @@
+@using System
+@using System.Linq
+@using System.Globalization
+@using System.Collections.Generic
+@using AkibaQuiz.Api.Admin.Shared
+
+@model AkibaQuiz.Api.Admin.QuestionBank.QuestionBankIndexVm
+
+@addTagHelper *, OrchardCore.ResourceManagement
+
+@{
+    ViewData["Title"] = "Banque de questions";
+
+    var culture = CultureInfo.GetCultureInfo("fr-FR");
+    var filters = Model.Filters;
+    var catalog = Model.Catalog;
+
+    var currentPage = catalog.Page;
+    var totalPages = catalog.TotalPages;
+    var area = "AkibaQuiz.Api";
+
+    // ========================================
+    // ROUTES
+    // ========================================
+
+    var indexUrl = Url.Action(
+        "Index",
+        "QuestionBank",
+        new { area })
+        ?? throw new InvalidOperationException(
+            "Route QuestionBank introuvable.");
+
+    Func<int, string> pageUrl = page =>
+        Url.Action(
+            "Index",
+            "QuestionBank",
+            new
+            {
+                area,
+                Text = filters.Text,
+                Kind = filters.Kind,
+                CategoryId = filters.CategoryId,
+                TagId = filters.TagId,
+                Page = page,
+                PageSize = filters.PageSize
+            })
+        ?? throw new InvalidOperationException(
+            "Route de pagination introuvable.");
+
+    // ========================================
+    // STATISTIQUES
+    // ========================================
+
+    var pageQaCount = catalog.Items.Count(
+        q => q.Type == "QuestionAnswer");
+
+    var pageQcmCount = catalog.Items.Count(
+        q => q.Type == "QCM");
+
+    // ========================================
+    // PAGINATION
+    // ========================================
+
+    long firstResult = catalog.Items.Count == 0
+        ? 0
+        : ((long)currentPage - 1) * catalog.PageSize + 1;
+
+    long lastResult = catalog.Items.Count == 0
+        ? 0
+        : firstResult + catalog.Items.Count - 1;
+
+    var pagination = new PaginationVm
+    {
+        CurrentPage = currentPage,
+        TotalPages = totalPages,
+        TotalCount = catalog.TotalCount,
+
+        FirstResult = firstResult,
+        LastResult = lastResult,
+
+        FirstPageUrl = currentPage > 1
+            ? pageUrl(1)
+            : null,
+
+        PreviousPageUrl = currentPage > 1
+            ? pageUrl(currentPage - 1)
+            : null,
+
+        NextPageUrl = currentPage < totalPages
+            ? pageUrl(currentPage + 1)
+            : null,
+
+        LastPageUrl = currentPage < totalPages
+            ? pageUrl(checked((int)totalPages))
+            : null
+    };
+
+    // ========================================
+    // COMPOSANTS DE FILTRAGE
+    // ========================================
+
+    var searchField = new TextFieldVm
+    {
+        Id = "catalogText",
+        Name = "Text",
+        Label = "Recherche",
+        Value = filters.Text,
+        Placeholder = "Rechercher dans les énoncés...",
+        InputType = "search",
+        MaxLength = 160
+    };
+
+    var kindField = new SelectFieldVm
+    {
+        Id = "catalogKind",
+        Name = "Kind",
+        Label = "Type",
+        SelectedValue = filters.Kind,
+
+        Options = new SelectOptionVm[]
+        {
+            new("All", "Tous les types"),
+            new("QuestionAnswer", "Question / Réponse"),
+            new("QCM", "QCM")
+        }
+    };
+
+    var categoryField = new SelectFieldVm
+    {
+        Id = "catalogCategory",
+        Name = "CategoryId",
+        Label = "Catégorie",
+
+        SelectedValue = filters.CategoryId?.ToString(
+            CultureInfo.InvariantCulture),
+
+        EmptyOptionLabel = "Toutes les catégories",
+
+        Options = Model.Categories
+            .Select(c => new SelectOptionVm(
+                c.Id.ToString(CultureInfo.InvariantCulture),
+                c.Name))
+            .ToList()
+    };
+
+    var tagField = new SelectFieldVm
+    {
+        Id = "catalogTag",
+        Name = "TagId",
+        Label = "Tag",
+
+        SelectedValue = filters.TagId?.ToString(
+            CultureInfo.InvariantCulture),
+
+        EmptyOptionLabel = "Tous les tags",
+
+        Options = Model.Tags
+            .Select(t => new SelectOptionVm(
+                t.Id.ToString(CultureInfo.InvariantCulture),
+                t.Name))
+            .ToList()
+    };
+
+    var pageSizeField = new SelectFieldVm
+    {
+        Id = "catalogPageSize",
+        Name = "PageSize",
+        Label = "Par page",
+
+        SelectedValue = filters.PageSize.ToString(
+            CultureInfo.InvariantCulture),
+
+        Options = new[] { 10, 25, 50, 100 }
+            .Select(size => new SelectOptionVm(
+                size.ToString(CultureInfo.InvariantCulture),
+                size.ToString(CultureInfo.InvariantCulture)))
+            .ToList()
+    };
+
+    var filterActions = new FilterActionsVm
+    {
+        ResetUrl = indexUrl
+    };
+
+    // ========================================
+    // FILTRES ACTIFS
+    // ========================================
+
+    var activeFilters = new List<string>();
+
+    if (!string.IsNullOrWhiteSpace(filters.Text))
+    {
+        activeFilters.Add(
+            $"Recherche : {filters.Text}");
+    }
+
+    if (filters.Kind == "QuestionAnswer")
+    {
+        activeFilters.Add(
+            "Type : Question / Réponse");
+    }
+    else if (filters.Kind == "QCM")
+    {
+        activeFilters.Add("Type : QCM");
+    }
+
+    if (filters.CategoryId.HasValue)
+    {
+        var category = Model.Categories.FirstOrDefault(
+            c => c.Id == filters.CategoryId.Value);
+
+        activeFilters.Add(
+            category is null
+                ? $"Catégorie #{filters.CategoryId}"
+                : $"Catégorie : {category.Name}");
+    }
+
+    if (filters.TagId.HasValue)
+    {
+        var tag = Model.Tags.FirstOrDefault(
+            t => t.Id == filters.TagId.Value);
+
+        activeFilters.Add(
+            tag is null
+                ? $"Tag #{filters.TagId}"
+                : $"Tag : {tag.Name}");
+    }
+}
+
+@await Html.PartialAsync(
+    "../Shared/AkibaAdmin/_AdminResources.cshtml",
+    new AdminResourcesVm
+    {
+        LoadJavaScript = false
+    })
+
+<style asp-src="~/AkibaQuiz.Api/css/akiba-question-bank.css"
+       asp-append-version="true"
+       at="Head">
+</style>
+
+<div class="akiba-admin akiba-question-bank"
+     id="akiba-question-bank">
+
+    <!-- 1. EN-TETE -->
+    @await Html.PartialAsync(
+            "../Shared/AkibaAdmin/_PageHeader.cshtml",
+            new PageHeaderVm
+            {
+                Title = "Banque de questions",
+
+                Subtitle =
+                    "Rechercher, créer et administrer " +
+                    "les questions du catalogue."
+            })
+
+    <!-- 2. NOTIFICATIONS -->
+    @if (TempData["Notice"] is string notice)
+    {
+        @await Html.PartialAsync(
+            "../Shared/AkibaAdmin/_Notification.cshtml",
+            notice)
+    }
+
+    <!-- 3. INDICATEURS -->
+
+    <section class="akiba-bank-statistics"
+             aria-label="Indicateurs du catalogue">
+
+        <div class="akiba-card akiba-bank-stat
+            akiba-bank-stat-total">
+
+            <span class="akiba-bank-stat-label">
+                Résultats
+            </span>
+
+            <strong class="akiba-bank-stat-value">
+                @catalog.TotalCount.ToString("N0", culture)
+            </strong>
+
+            <span class="akiba-bank-stat-detail">
+                @(activeFilters.Count == 0
+                    ? "Catalogue sans filtre"
+                    : "Recherche filtrée")
+            </span>
+
+        </div>
+
+        <div class="akiba-card akiba-bank-stat
+            akiba-bank-stat-qa">
+
+            <span class="akiba-bank-stat-label">
+                Question / Réponse
+            </span>
+
+            <strong class="akiba-bank-stat-value">
+                @pageQaCount.ToString("N0", culture)
+            </strong>
+
+            <span class="akiba-bank-stat-detail">
+                Sur cette page
+            </span>
+
+        </div>
+
+        <div class="akiba-card akiba-bank-stat
+            akiba-bank-stat-qcm">
+
+            <span class="akiba-bank-stat-label">
+                QCM
+            </span>
+
+            <strong class="akiba-bank-stat-value">
+                @pageQcmCount.ToString("N0", culture)
+            </strong>
+
+            <span class="akiba-bank-stat-detail">
+                Sur cette page
+            </span>
+
+        </div>
+
+    </section>
+
+    <!-- 4. ACTIONS RAPIDES -->
+
+    <div class="akiba-bank-actions">
+
+        @if (Model.CanManageQuestions)
+        {
+            <a class="akiba-btn akiba-btn-primary"
+               href="@Url.Action(
+                   "QuestionEditor",
+                   "QuizStudio",
+                   new { area })">
+
+                + Nouvelle question
+
+            </a>
+
+            <a class="akiba-btn akiba-btn-qcm"
+               href="@Url.Action(
+                   "QcmEditor",
+                   "QuizStudio",
+                   new { area })">
+
+                + Nouveau QCM
+
+            </a>
+        }
+
+        @if (Model.CanManageReferences)
+        {
+            <a class="akiba-btn akiba-btn-secondary"
+               href="@Url.Action(
+                   "Index",
+                   "QuizReferences",
+                   new { area })">
+
+                Catégories et tags
+
+            </a>
+        }
+
+        <a class="akiba-btn akiba-btn-secondary"
+           href="@Url.Action(
+               "Index",
+               "QuizDashboard",
+               new { area })">
+
+            Dashboard
+
+        </a>
+
+    </div>
+
+    <!-- 5. RECHERCHE ET FILTRAGE -->
+
+    <section class="akiba-section akiba-card">
+
+        <h2 class="akiba-section-title">
+            Filtres de recherche
+        </h2>
+
+        <form method="get" action="@indexUrl">
+
+            <input type="hidden"
+                   name="Page"
+                   value="1" />
+
+            <div class="akiba-bank-filter-grid">
+
+                <div class="akiba-bank-search-field">
+
+                    @await Html.PartialAsync(
+                        "../Shared/AkibaAdmin/_TextField.cshtml",
+                        searchField)
+
+                </div>
+
+                <div>
+
+                    @await Html.PartialAsync(
+                        "../Shared/AkibaAdmin/_SelectField.cshtml",
+                        kindField)
+
+                </div>
+
+                <div>
+
+                    @await Html.PartialAsync(
+                        "../Shared/AkibaAdmin/_SelectField.cshtml",
+                        categoryField)
+
+                </div>
+
+                <div>
+
+                    @await Html.PartialAsync(
+                        "../Shared/AkibaAdmin/_SelectField.cshtml",
+                        tagField)
+
+                </div>
+
+                <div>
+
+                    @await Html.PartialAsync(
+                        "../Shared/AkibaAdmin/_SelectField.cshtml",
+                        pageSizeField)
+
+                </div>
+
+            </div>
+
+            @await Html.PartialAsync(
+                "../Shared/AkibaAdmin/_FilterActions.cshtml",
+                filterActions)
+
+        </form>
+
+        @if (activeFilters.Count > 0)
+        {
+            <div class="akiba-bank-filter-status">
+
+                <span class="akiba-muted">
+                    Filtres actifs :
+                </span>
+
+                @foreach (var activeFilter in activeFilters)
+                {
+                    <span class="akiba-bank-filter-chip">
+                        @activeFilter
+                    </span>
+                }
+
+            </div>
+        }
+
+    </section>
+
+    <!-- 6. CATALOGUE -->
+
+    <section class="akiba-section akiba-card">
+
+        <div class="akiba-results-header">
+
+            <h2 class="akiba-section-title">
+                Catalogue des questions
+            </h2>
+
+            @await Html.PartialAsync(
+                "../Shared/AkibaAdmin/_ResultSummary.cshtml",
+                (long)catalog.TotalCount)
+
+        </div>
+
+        @if (catalog.Items.Count == 0)
+        {
+            @await Html.PartialAsync(
+                "../Shared/AkibaAdmin/_EmptyState.cshtml",
+                new EmptyStateVm
+                {
+                    Title = activeFilters.Count > 0
+                        ? "Aucune question trouvée"
+                        : "Aucune question disponible",
+
+                    Description = activeFilters.Count > 0
+                        ? "Aucune question ne correspond aux critères de recherche."
+                        : "Le catalogue ne contient actuellement aucune question.",
+
+                    ActionLabel = activeFilters.Count > 0
+                        ? "Réinitialiser les filtres"
+                        : null,
+
+                    ActionUrl = activeFilters.Count > 0
+                        ? indexUrl
+                        : null
+                })
+        }
+        else
+        {
+            <div class="akiba-table-wrapper"
+                 role="region"
+                 aria-label="Liste des questions"
+                 tabindex="0">
+
+                <table class="akiba-table akiba-bank-table">
+
+                    <thead>
+                        <tr>
+
+                            <th scope="col">ID</th>
+
+                            <th scope="col">Type</th>
+
+                            <th scope="col">Énoncé</th>
+
+                            <th scope="col">Catégorie</th>
+
+                            <th scope="col"
+                                class="akiba-bank-answer-count">
+                                Propositions
+                            </th>
+
+                            @if (Model.CanManageQuestions)
+                            {
+                                <th scope="col"
+                                    class="akiba-bank-action-column">
+                                    Action
+                                </th>
+                            }
+
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        @foreach (var item in catalog.Items)
+                        {
+                            var isQcm = item.Type == "QCM";
+
+                            var editorAction = isQcm
+                                ? "QcmEditor"
+                                : "QuestionEditor";
+
+                            var typeClass = isQcm
+                                ? "akiba-bank-type-qcm"
+                                : "akiba-bank-type-qa";
+
+                            var typeLabel = isQcm
+                                ? "QCM"
+                                : "QA";
+
+                            var typeDescription = isQcm
+                                ? "Question à choix multiples"
+                                : "Question / Réponse";
+
+                            <tr>
+
+                                <td class="akiba-bank-id">
+                                    @item.Id
+                                </td>
+
+                                <td>
+
+                                    <span class="akiba-bank-type @typeClass"
+                                          title="@typeDescription"
+                                          aria-label="@typeDescription">
+                                        @typeLabel
+                                    </span>
+
+                                </td>
+
+                                <td class="akiba-bank-question">
+                                    @item.Question
+                                </td>
+
+                                <td class="akiba-bank-category">
+                                    @item.CategoryName
+                                </td>
+
+                                <td class="akiba-bank-answer-count">
+                                    @(isQcm
+                                        ? item.AnswerCount.ToString()
+                                        : "—")
+                                </td>
+
+                                @if (Model.CanManageQuestions)
+                                {
+                                    <td class="akiba-bank-action-column">
+
+                                        <div class="akiba-table-actions">
+
+                                            <a class="akiba-btn akiba-btn-secondary"
+                                               href="@Url.Action(
+                                                   editorAction,
+                                                   "QuizStudio",
+                                                   new
+                                                   {
+                                                       area,
+                                                       id = item.Id
+                                                   })"
+                                               aria-label="@($"Modifier {typeLabel} #{item.Id}")">
+
+                                                Modifier
+
+                                            </a>
+
+                                        </div>
+
+                                    </td>
+                                }
+
+                            </tr>
+                        }
+
+                    </tbody>
+
+                </table>
+
+            </div>
+        }
+
+        <!-- 7. PAGINATION -->
+        @await Html.PartialAsync(
+                    "../Shared/AkibaAdmin/_Pagination.cshtml",
+                    pagination)
+
+    </section>
+
+</div>

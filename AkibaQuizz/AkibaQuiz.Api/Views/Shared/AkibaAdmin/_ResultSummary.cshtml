@@ -1,0 +1,13 @@
+@using System.Globalization
+@model long
+
+@{
+    var culture = CultureInfo.GetCultureInfo("fr-FR");
+}
+
+<span class="text-muted akiba-muted akiba-result-summary">
+
+    @Model.ToString("N0", culture)
+    @(Model == 1 ? "résultat" : "résultats")
+
+</span>

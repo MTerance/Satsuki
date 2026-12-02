@@ -1,0 +1,547 @@
+﻿@using System.Linq
+@using System.Globalization
+@using AkibaQuiz.Api.Admin.Shared
+@model AkibaQuiz.Api.Admin.Dashboard.QuizDashboardViewModel
+@addTagHelper *, OrchardCore.ResourceManagement
+
+@{
+    ViewData["Title"] = "Dashboard AkibaQuizz";
+
+    var statistics = Model.Statistics;
+    var quality = Model.Quality;
+
+    var culture = CultureInfo.GetCultureInfo("fr-FR");
+
+    var maxCategoryCount = Model.Categories
+        .Select(c => c.TotalQuestionCount)
+        .DefaultIfEmpty(0)
+        .Max();
+
+    var mainStatistics = new[]
+    {
+        (
+            Label: "Questions / Réponses",
+            Value: statistics.QuestionAnswerCount,
+            Css: "akiba-stat-qa"
+        ),
+        (
+            Label: "QCM",
+            Value: statistics.QcmCount,
+            Css: "akiba-stat-qcm"
+        ),
+        (
+            Label: "Quiz",
+            Value: statistics.GameCount,
+            Css: "akiba-stat-games"
+        ),
+        (
+            Label: "Total des questions",
+            Value: statistics.TotalQuestionCount,
+            Css: "akiba-stat-total"
+        )
+    };
+
+    var secondaryStatistics = new[]
+    {
+        ("Manches", statistics.RoundCount),
+        ("Catégories", statistics.CategoryCount),
+        ("Tags", statistics.TagCount),
+        ("Médias", statistics.MediaCount),
+        ("Associations de médias",
+            statistics.MediaAssociationCount)
+    };
+
+    var criticalIndicators = new[]
+    {
+        ("QCM sans réponse correcte",
+            quality.QcmWithoutCorrectAnswer),
+
+        ("QCM sans proposition",
+            quality.QcmWithoutAnswers)
+    };
+
+    var warningIndicators = new[]
+    {
+        ("QCM avec une seule proposition",
+            quality.QcmWithSingleAnswer),
+
+        ("Questions / Réponses sans tags",
+            quality.QuestionAnswersWithoutTags),
+
+        ("QCM sans tags",
+            quality.QcmWithoutTags)
+    };
+
+    var informationIndicators = new[]
+    {
+        ("Questions / Réponses inutilisées",
+            quality.UnusedQuestionAnswers),
+
+        ("QCM inutilisés",
+            quality.UnusedQcm),
+
+        ("Questions / Réponses sans média",
+            quality.QuestionAnswersWithoutMedia),
+
+        ("QCM sans média",
+            quality.QcmWithoutMedia),
+
+        ("Catégories inutilisées",
+            quality.UnusedCategories),
+
+        ("Tags inutilisés",
+            quality.UnusedTags)
+    };
+}
+
+<style asp-src="~/AkibaQuiz.Api/css/akiba-admin.css"
+       asp-append-version="true"
+       at="Head">
+</style>
+
+@await Html.PartialAsync(
+    "../Shared/AkibaAdmin/_AdminResources.cshtml",
+    new AdminResourcesVm
+    {
+        LoadJavaScript = false
+    })
+<style asp-src="~/AkibaQuiz.Api/css/akiba-dashboard.css"
+       asp-append-version="true"
+       at="Head">
+</style>
+<div class="akiba-admin" id="akiba-dashboard">
+
+    @* ========================================
+       1. ENTETE
+       ======================================== *@
+
+    <header class="akiba-page-header">
+
+        <div>
+            <h1 class="akiba-page-title">
+                Dashboard AkibaQuizz
+            </h1>
+
+            <p class="akiba-page-subtitle">
+                Pilotage et administration
+                de la banque de contenus.
+            </p>
+        </div>
+
+        <div>
+            <a asp-area="AkibaQuiz.Api"
+               asp-controller="QuizDashboard"
+               asp-action="Index"
+               class="akiba-btn akiba-btn-secondary">
+                Actualiser
+            </a>
+        </div>
+
+    </header>
+
+    @* ========================================
+       2. ALERTES
+       ======================================== *@
+
+    @if (Model.HasCategoryIntegrityIssue)
+    {
+        <div class="akiba-alert akiba-alert-danger"
+             role="alert">
+
+            Incohérence détectée dans les catégories.
+
+            Questions non catégorisées :
+            @Model.UncategorizedQuestionCount
+
+        </div>
+    }
+
+    @if (Model.HasCriticalQualityIssues)
+    {
+        <div class="akiba-alert akiba-alert-warning"
+             role="alert">
+
+            La banque de QCM contient des anomalies
+            nécessitant une intervention.
+
+        </div>
+    }
+
+    @* ========================================
+       3. STATISTIQUES PRINCIPALES
+       ======================================== *@
+
+    <section class="akiba-section">
+
+        <div class="akiba-grid-4">
+
+            @foreach (var stat in mainStatistics)
+            {
+                <article class="akiba-card akiba-stat-card @stat.Css">
+
+                    <span class="akiba-stat-label">
+                        @stat.Label
+                    </span>
+
+                    <strong class="akiba-stat-value">
+                        @stat.Value.ToString("N0", culture)
+                    </strong>
+
+                </article>
+            }
+
+        </div>
+
+    </section>
+
+    @* ========================================
+       4. STATISTIQUES SECONDAIRES
+       ======================================== *@
+
+    <section class="akiba-section akiba-card">
+
+        <h2 class="akiba-card-title">
+            Ressources et référentiels
+        </h2>
+
+        <div class="akiba-summary-grid">
+
+            @foreach (var stat in secondaryStatistics)
+            {
+                <div class="akiba-summary-item">
+
+                    <strong class="akiba-summary-value">
+                        @stat.Item2.ToString("N0", culture)
+                    </strong>
+
+                    <span class="akiba-summary-label">
+                        @stat.Item1
+                    </span>
+
+                </div>
+            }
+
+        </div>
+
+    </section>
+
+    @* ========================================
+       5. REPARTITION ET QUALITE
+       ======================================== *@
+
+    <div class="akiba-grid-2 akiba-section">
+
+        @* REPARTITION PAR CATEGORIE *@
+
+        <section class="akiba-card">
+
+            <h2 class="akiba-section-title">
+                Répartition par catégorie
+            </h2>
+
+            <div class="akiba-chart-legend">
+
+                <span class="akiba-legend-item">
+                    <span class="akiba-legend-color
+                    akiba-chart-qa"></span>
+                    Questions / Réponses
+                </span>
+
+                <span class="akiba-legend-item">
+                    <span class="akiba-legend-color
+                    akiba-chart-qcm"></span>
+                    QCM
+                </span>
+
+            </div>
+
+            @if (Model.Categories.Count == 0)
+            {
+                <p class="akiba-muted">
+                    Aucune catégorie disponible.
+                </p>
+            }
+
+            @foreach (var category in Model.Categories)
+            {
+                var qaPercent = maxCategoryCount > 0
+                    ? 100.0 * category.QuestionAnswerCount
+                        / maxCategoryCount
+                    : 0;
+
+                var qcmPercent = maxCategoryCount > 0
+                    ? 100.0 * category.QcmCount
+                        / maxCategoryCount
+                    : 0;
+
+                var qaWidth = qaPercent.ToString(
+                    "0.####",
+                    CultureInfo.InvariantCulture) + "%";
+
+                var qcmWidth = qcmPercent.ToString(
+                    "0.####",
+                    CultureInfo.InvariantCulture) + "%";
+
+                <div class="akiba-chart-row">
+
+                    <div class="akiba-chart-caption">
+
+                        <span>
+                            @category.CategoryName
+                        </span>
+
+                        <span class="akiba-muted">
+                            @category.TotalQuestionCount
+                            .ToString("N0", culture)
+                        </span>
+
+                    </div>
+
+                    <div class="akiba-chart-track"
+                         role="img"
+                         aria-label="@($"{category.CategoryName} : {category.QuestionAnswerCount} QA, {category.QcmCount} QCM")">
+
+                        <div class="akiba-chart-qa"
+                             style="width: @qaWidth"
+                             title="@($"{category.QuestionAnswerCount} QA")">
+                        </div>
+
+                        <div class="akiba-chart-qcm"
+                             style="width: @qcmWidth"
+                             title="@($"{category.QcmCount} QCM")">
+                        </div>
+
+                    </div>
+
+                </div>
+            }
+
+            <footer class="akiba-card-footer">
+
+                Questions catégorisées :
+
+                <strong>
+                    @Model.CategorizedQuestionCount
+                    /
+                    @statistics.TotalQuestionCount
+                </strong>
+
+            </footer>
+
+        </section>
+
+        @* QUALITE EDITORIALE *@
+
+        <section class="akiba-card">
+
+            <h2 class="akiba-section-title">
+                Qualité éditoriale
+            </h2>
+
+            <div class="akiba-quality-group">
+
+                <h3 class="akiba-quality-heading">
+                    Anomalies critiques
+                </h3>
+
+                @foreach (var indicator in criticalIndicators)
+                {
+                    var valueClass = indicator.Item2 > 0
+                        ? "akiba-value-danger"
+                        : "akiba-value-success";
+
+                    <div class="akiba-quality-row">
+
+                        <span>@indicator.Item1</span>
+
+                        <strong class="akiba-quality-value @valueClass">
+                            @indicator.Item2.ToString("N0", culture)
+                        </strong>
+
+                    </div>
+                }
+
+            </div>
+
+            <div class="akiba-quality-group">
+
+                <h3 class="akiba-quality-heading">
+                    Points de vigilance
+                </h3>
+
+                @foreach (var indicator in warningIndicators)
+                {
+                    var valueClass = indicator.Item2 > 0
+                        ? "akiba-value-warning"
+                        : "akiba-value-success";
+
+                    <div class="akiba-quality-row">
+
+                        <span>@indicator.Item1</span>
+
+                        <strong class="akiba-quality-value @valueClass">
+                            @indicator.Item2.ToString("N0", culture)
+                        </strong>
+
+                    </div>
+                }
+
+            </div>
+
+            <div class="akiba-quality-group">
+
+                <h3 class="akiba-quality-heading">
+                    Informations éditoriales
+                </h3>
+
+                @foreach (var indicator in informationIndicators)
+                {
+                    <div class="akiba-quality-row">
+
+                        <span>@indicator.Item1</span>
+
+                        <strong class="akiba-quality-value
+                            akiba-value-info">
+
+                            @indicator.Item2.ToString("N0", culture)
+
+                        </strong>
+
+                    </div>
+                }
+
+            </div>
+
+            <footer class="akiba-card-footer">
+                Les indicateurs peuvent se recouper.
+                L'absence de média n'est pas une anomalie.
+            </footer>
+
+        </section>
+
+    </div>
+
+    @* ========================================
+       6. ACCES RAPIDES
+       ======================================== *@
+
+    <section class="akiba-section akiba-card">
+
+        <h2 class="akiba-section-title">
+            Accès rapides
+        </h2>
+
+        <div class="akiba-quick-actions">
+
+            <a asp-area="AkibaQuiz.Api"
+               asp-controller="QuestionBank"
+               asp-action="Index"
+               class="akiba-btn akiba-btn-primary
+                akiba-quick-action">
+
+                Banque de questions
+
+            </a>
+
+            <a asp-area="AkibaQuiz.Api"
+               asp-controller="GameCatalog"
+               asp-action="Index"
+               class="akiba-btn akiba-btn-primary
+                akiba-quick-action">
+
+                Catalogue des quiz
+
+            </a>
+
+            @if (Model.CanManageQuestions)
+            {
+                <a asp-area="AkibaQuiz.Api"
+                   asp-controller="QuizStudio"
+                   asp-action="QuestionEditor"
+                   class="akiba-btn akiba-btn-secondary
+                    akiba-quick-action">
+
+                    Nouvelle question
+
+                </a>
+
+                <a asp-area="AkibaQuiz.Api"
+                   asp-controller="QuizStudio"
+                   asp-action="QcmEditor"
+                   class="akiba-btn akiba-btn-secondary
+                    akiba-quick-action">
+
+                    Nouveau QCM
+
+                </a>
+            }
+
+            @if (Model.CanManageGames)
+            {
+                <a asp-area="AkibaQuiz.Api"
+                   asp-controller="QuizStudio"
+                   asp-action="GameEditor"
+                   class="akiba-btn akiba-btn-secondary
+                    akiba-quick-action">
+
+                    Nouveau quiz
+
+                </a>
+            }
+
+            @if (Model.CanManageReferences)
+            {
+                <a asp-area="AkibaQuiz.Api"
+                   asp-controller="QuizReferences"
+                   asp-action="Index"
+                   class="akiba-btn akiba-btn-secondary
+                    akiba-quick-action">
+
+                    Catégories et tags
+
+                </a>
+            }
+
+            @if (Model.CanViewAudit)
+            {
+                <a asp-area="AkibaQuiz.Api"
+                   asp-controller="QuizAudit"
+                   asp-action="Index"
+                   class="akiba-btn akiba-btn-secondary
+                    akiba-quick-action">
+
+                    Journal d'audit
+
+                </a>
+            }
+
+        </div>
+
+    </section>
+    @* ========================================
+       7. ACTIVITE EDITORIALE
+       ======================================== *@
+
+    @if (Model.CanViewAudit)
+    {
+        @await Html.PartialAsync("_RecentAudit", Model)
+    }
+
+    @* ========================================
+       8. PIED DE PAGE
+       ======================================== *@
+
+    <footer class="akiba-card-footer">
+
+        Dernière actualisation des statistiques :
+
+        <time datetime="@Model.GeneratedAtUtc.ToString("O")">
+
+            @Model.GeneratedAtUtc.ToString(
+                "dd/MM/yyyy HH:mm:ss", culture) UTC
+
+        </time>
+
+    </footer>
+
+</div>
