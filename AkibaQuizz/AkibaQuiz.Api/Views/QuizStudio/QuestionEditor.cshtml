@@ -1,159 +1,521 @@
-﻿@using AkibaQuiz.Api.Admin
+﻿@using System
+@using System.Linq
 @using System.Text.Json
+@using AkibaQuiz.Api.Admin
+@using AkibaQuiz.Api.Admin.Shared
+
 @model AkibaQuiz.Api.Admin.QuestionEditorVm
+
+@addTagHelper *, OrchardCore.ResourceManagement
+
 @{
-    ViewData["Title"] = Model.Id.HasValue ? "Edit Question" : "Create Question";
+    var isEditing = Model.Id.HasValue;
+
+    ViewData["Title"] = isEditing
+        ? "Modifier une question"
+        : "Créer une question";
+
+    var area = "AkibaQuiz.Api";
+
+    var saveUrl = Url.Action(
+        "SaveQuestion",
+        "QuizStudio",
+        new { area })
+        ?? throw new InvalidOperationException(
+            "Route SaveQuestion introuvable.");
+
+    var backUrl = Url.Action(
+        "Index",
+        "QuestionBank",
+        new { area })
+        ?? throw new InvalidOperationException(
+            "Route QuestionBank introuvable.");
+
+
+    // ========================================
+    // CONSERVATION DES ASSOCIATIONS DE MEDIAS
+    // ========================================
 
     var mediaJson =
-        !string.IsNullOrWhiteSpace(Model.MediaAssociationsJson)
+        !string.IsNullOrWhiteSpace(
+            Model.MediaAssociationsJson)
+
         ? Model.MediaAssociationsJson
+
         : JsonSerializer.Serialize(
             Model.ExistingMedia.Select(m => new
             {
                 idMedia = m.IdMedia,
+
                 filename = m.Filename,
+
                 typeDisplay = m.TypeDisplay
             }));
+
+
+    // ========================================
+    // IDENTIFICATION DU CONTENU
+    // ========================================
+
+    var identityLabel = isEditing
+        ? $"QA #{Model.Id}"
+        : "Nouvelle QA";
+
+    var modeLabel = isEditing
+        ? "Mode modification"
+        : "Mode création";
 }
 
-<div class="container-fluid">
-    <h1>@ViewData["Title"]</h1>
 
-    <form method="post" action="@Url.Action("SaveQuestion", "QuizStudio")">
+@* ========================================
+   RESSOURCES COMMUNES
+   ======================================== *@
+
+@await Html.PartialAsync(
+    "../Shared/AkibaAdmin/_AdminResources.cshtml",
+    new AdminResourcesVm
+    {
+        LoadJavaScript = true
+    })
+
+
+<style asp-src="~/AkibaQuiz.Api/css/akiba-editor.css"
+       asp-append-version="true"
+       at="Head">
+</style>
+
+
+<div class="akiba-admin akiba-editor akiba-question-editor"
+     id="akiba-question-editor">
+
+
+    @* ========================================
+       1. EN-TETE
+       ======================================== *@
+
+    @await Html.PartialAsync(
+        "../Shared/AkibaAdmin/_PageHeader.cshtml",
+        new PageHeaderVm
+        {
+            Title = isEditing
+                ? "Modifier une question"
+                : "Créer une question",
+
+            Subtitle =
+                "Éditeur de question ouverte — " +
+                "Question / Réponse."
+        })
+
+
+    @* ========================================
+       2. IDENTIFICATION
+       ======================================== *@
+
+    <div class="akiba-editor-identity">
+
+        <span class="akiba-editor-type">
+
+            @identityLabel
+
+        </span>
+
+        <span class="akiba-editor-mode">
+
+            @modeLabel
+
+        </span>
+
+    </div>
+
+
+    @* ========================================
+       3. FORMULAIRE PRINCIPAL
+       ======================================== *@
+
+    <form method="post"
+          action="@saveUrl"
+          id="akiba-question-editor-form"
+          class="akiba-editor-form"
+          data-akiba-submit-once>
+
+
         @Html.AntiForgeryToken()
+
+
         <input type="hidden"
                name="Id"
                value="@Model.Id" />
 
-        <div class="text-danger">
-            @Html.ValidationSummary(false)
+
+        @Html.ValidationSummary(false)
+
+
+        @* ====================================
+           4. CONTENU ET CLASSIFICATION
+           ==================================== *@
+
+        <div class="akiba-editor-grid">
+
+
+            @* =================================
+               CONTENU DE LA QUESTION
+               ================================= *@
+
+            <section class="akiba-card
+                            akiba-editor-panel"
+                     aria-labelledby="question-content-title">
+
+                <h2 class="akiba-section-title"
+                    id="question-content-title">
+
+                    Contenu de la question
+
+                </h2>
+
+
+                <div class="akiba-editor-field">
+
+                    <label for="question"
+                           class="akiba-label">
+
+                        Énoncé
+
+                        <span class="akiba-editor-required"
+                              aria-hidden="true">*</span>
+
+                    </label>
+
+
+                    <textarea id="question"
+                              name="Question"
+                              class="form-control
+                                     akiba-textarea
+                                     akiba-editor-question"
+                              rows="5"
+                              required
+                              minlength="3"
+                              placeholder="Saisir l'énoncé de la question..."
+                              aria-describedby="question-help">@Model.Question</textarea>
+
+
+                    <p class="akiba-editor-help"
+                       id="question-help">
+
+                        Rédiger un énoncé clair,
+                        autonome et non ambigu.
+
+                    </p>
+
+
+                    @Html.ValidationMessageFor(
+                        m => m.Question)
+
+                </div>
+
+
+                <div class="akiba-editor-field">
+
+                    <label for="answer"
+                           class="akiba-label
+                                  akiba-editor-answer-label">
+
+                        Réponse attendue
+
+                        <span class="akiba-editor-required"
+                              aria-hidden="true">*</span>
+
+                    </label>
+
+
+                    <textarea id="answer"
+                              name="Answer"
+                              class="form-control
+                                     akiba-textarea
+                                     akiba-editor-answer"
+                              rows="3"
+                              required
+                              placeholder="Saisir la réponse correcte..."
+                              aria-describedby="answer-help">@Model.Answer</textarea>
+
+
+                    <p class="akiba-editor-help"
+                       id="answer-help">
+
+                        Indiquer la réponse de référence
+                        attendue pendant le quiz.
+
+                    </p>
+
+
+                    @Html.ValidationMessageFor(
+                        m => m.Answer)
+
+                </div>
+
+            </section>
+
+
+            @* =================================
+               CLASSIFICATION
+               ================================= *@
+
+            <section class="akiba-card
+                            akiba-editor-panel"
+                     aria-labelledby="question-classification-title">
+
+                <h2 class="akiba-section-title"
+                    id="question-classification-title">
+
+                    Classification
+
+                </h2>
+
+
+                @* CATEGORIE *@
+
+                <div class="akiba-editor-field">
+
+                    <label for="category"
+                           class="akiba-label">
+
+                        Catégorie
+
+                        <span class="akiba-editor-required"
+                              aria-hidden="true">*</span>
+
+                    </label>
+
+
+                    <select id="category"
+                            name="IdCategory"
+                            class="form-select akiba-select"
+                            required>
+
+                        <option value="0">
+                            Sélectionner une catégorie...
+                        </option>
+
+
+                        @foreach (var category in Model.Categories)
+                        {
+                            <option value="@category.Id"
+                                    selected="@(category.Id == Model.IdCategory)">
+
+                                @category.Name
+
+                            </option>
+                        }
+
+                    </select>
+
+
+                    @Html.ValidationMessageFor(
+                        m => m.IdCategory)
+
+                </div>
+
+
+                @* SELECTEUR DE TAGS EXISTANT *@
+
+                <div class="akiba-editor-tags">
+
+                    @await Html.PartialAsync(
+                        "_TagSelector",
+                        new TagSelectorVm
+                        {
+                            AvailableTags =
+                                Model.AvailablesTags,
+
+                            SelectedIds =
+                                Model.TagsIds,
+
+                            FieldName = "TagsIds",
+
+                            SearchId =
+                                "question-tag-search"
+                        })
+
+                </div>
+
+            </section>
+
         </div>
 
-        <div class="mb-3">
-            <label class="form-label"
-                   for="question">
-                Énoncé
-            </label>
 
-            <textarea id="question"
-                      name="Question"
-                      class="form-control"
-                      rows="3"
-                      required
-                      minlength="3">@Model.Question</textarea>
+        @* ====================================
+           5. MEDIAS ASSOCIES
+           ==================================== *@
 
-            @Html.ValidationMessageFor(m => m.Question)
-        </div>
+        <section class="akiba-card
+                        akiba-editor-panel"
+                 aria-labelledby="question-media-title">
 
-        <div class="mb-3">
-            <label class="form-label"
-                   for="answer">
-                Réponse attendue
-            </label>
 
-            <textarea id="answer"
-                      name="Answer"
-                      class="form-control"
-                      rows="3"
-                      required>@Model.Answer</textarea>
+            <div class="akiba-editor-media-header">
 
-            @Html.ValidationMessageFor(m => m.Answer)
-        </div>
+                <h2 class="akiba-section-title"
+                    id="question-media-title">
 
-        <div class="mb-3">
-            <label class="form-label"
-                   for="category">
-                Catégorie
-            </label>
+                    Médias associés
 
-            <select id="category"
-                    name="IdCategory"
-                    class="form-select"
-                    required>
+                </h2>
 
-                <option value="0">Sélectionner...</option>
+                <span class="akiba-muted">
 
-                @foreach (var category in Model.Categories)
-                {
-                    <option value="@category.Id"
-                            selected="@(category.Id == Model.IdCategory)">
-                        @category.Name
-                    </option>
-                }
-            </select>
+                    @Model.ExistingMedia.Count
+                    média(s) existant(s)
 
-            @Html.ValidationMessageFor(m => m.IdCategory)
-        </div>
+                </span>
 
-        @await Html.PartialAsync(
-            "_TagSelector",
-            new TagSelectorVm
+            </div>
+
+
+            <p class="akiba-editor-help">
+
+                Associations multimédias utilisées
+                pendant la présentation de la question.
+
+            </p>
+
+
+            @* =================================
+               CONSERVATION DU CONTRAT JSON
+               ================================= *@
+
+            <input type="hidden"
+                   id="akibaMediaAssociationsJson"
+                   name="MediaAssociationsJson"
+                   value="@mediaJson" />
+
+
+            @* =================================
+               MEDIAS DEJA ASSOCIES
+               ================================= *@
+
+            @if (Model.ExistingMedia.Count > 0)
             {
-                AvailableTags = Model.AvailablesTags,
-                SelectedIds = Model.TagsIds,
-                FieldName = "TagsIds",
-                SearchId = "question-tag-search"
-            })
+                <ul class="akiba-editor-media-list">
 
-        @if (Model.ExistingMedia.Count > 0)
-        {
-            <div class="alert alert-info">
-                Les médias associés seront conservés.
-                Leur modification sera ajoutée dans
-                un prochain TP.
+                    @foreach (var media in Model.ExistingMedia)
+                    {
+                        <li class="akiba-editor-media-item">
+
+                            <span class="akiba-editor-media-name">
+
+                                @media.Filename
+
+                            </span>
+
+                            <span class="akiba-editor-media-phase">
+
+                                @media.TypeDisplay
+
+                            </span>
+
+                        </li>
+                    }
+
+                </ul>
+
+
+                <div class="akiba-editor-media-notice">
+
+                    Les médias associés seront conservés
+                    lors de l'enregistrement.
+
+                </div>
+            }
+            else if (mediaJson?.Trim() == "[]")
+            {
+                @await Html.PartialAsync(
+                    "../Shared/AkibaAdmin/_EmptyState.cshtml",
+                    new EmptyStateVm
+                    {
+                        Title = "Aucun média associé",
+
+                        Description =
+                            "Cette question ne contient " +
+                            "actuellement aucune association multimédia."
+                    })
+            }
+
+
+            @* =================================
+               POINTS D'INTEGRATION EXISTANTS
+               ================================= *@
+
+            <div id="akibaMediaAssociationList"
+                 class="mt-3">
+
             </div>
 
-            <ul>
-                @foreach (var media in Model.ExistingMedia)
-                {
-                    <li>@media.Filename (@media.TypeDisplay)</li>
-                }
-            </ul>
-        }
-        
-        <section class="card mb-4">
-            <div class="card-body">
-                <h2 class="h5">Medias associes</h2>
 
-                <p class="text-muted">Sélectionnez les médias à associer à ce jeu.</p>
+            <button type="button"
+                    id="akibaOpenMedia"
+                    class="btn btn-outline-primary
+                           akiba-btn akiba-btn-secondary"
+                    disabled>
+
+                + Ajouter un média
+
+            </button>
 
 
-                <input type="hidden"
-                       id="akibaMediaAssociationsJson"
-                       name="MediaAssociationsJson"
-                       value="@mediaJson" />
+            <div id="akibaSelectedMediaPreview"
+                 class="mt-3">
 
-                <div id="akibaMediaAssociationList"
-                     class="mt-3">
-                </div>
-                <button type="button" id="akibaOpenMedia" class="btn btn-outline-primary" disabled>
-                    + Ajouter un média
-                </button>
-                <div id="akibaSelectedMediaPreview" class="mt-3">
-                </div>
             </div>
+
+
+            <p class="akiba-editor-help mt-3">
+
+                La gestion complète des associations
+                multimédias sera traitée dans le TP
+                dédié aux médias.
+
+            </p>
+
         </section>
 
 
-        <div class="mt-4">
-            <button type="submit"
-                    class="btn btn-primary">
-                Enregistrer
-            </button>
+        @* ====================================
+           6. ACTIONS
+           ==================================== *@
 
-            <a class="btn btn-outline-secondary"
-               href="@Url.Action(
-                   "Index",
-                   "QuestionBank",
-                   new
-                   {
-                       area = "AkibaQuiz.Api"
-                   })">
+        <footer class="akiba-editor-actions">
+
+            <a class="akiba-btn
+                      akiba-btn-secondary"
+               href="@backUrl">
 
                 Retour à la banque de questions
 
             </a>
-        </div>
+
+
+            <button type="submit"
+                    id="akiba-question-save"
+                    class="akiba-btn
+                           akiba-btn-primary
+                           akiba-editor-save">
+
+                Enregistrer
+
+            </button>
+
+        </footer>
+
     </form>
-    @await Html.PartialAsync("_AkibaMediaPicker")
+
+
+    @* ========================================
+       7. SELECTEUR DE MEDIAS EXISTANT
+
+       A conserver en dehors du formulaire
+       principal.
+       ======================================== *@
+
+    @await Html.PartialAsync(
+        "_AkibaMediaPicker")
+
 </div>

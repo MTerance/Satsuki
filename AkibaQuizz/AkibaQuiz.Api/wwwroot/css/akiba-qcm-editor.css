@@ -1,0 +1,329 @@
+/*
+    AkibaQuizz - QCM Editor
+    Version: 1.0.0
+*/
+
+/* =========================================
+   COULEURS SPECIFIQUES QCM
+   ========================================= */
+
+.akiba-qcm-editor {
+    --akiba-qcm-color: var(--akiba-accent, #a995ff);
+}
+
+    .akiba-qcm-editor .akiba-qcm-section-title {
+        color: var(--akiba-qcm-color);
+    }
+
+    .akiba-qcm-editor .akiba-btn-qcm {
+        background: var(--akiba-qcm-color);
+        border: 1px solid var(--akiba-qcm-color);
+        color: var(--akiba-bg, #10182f);
+    }
+
+        .akiba-qcm-editor .akiba-btn-qcm:hover {
+            filter: brightness(1.12);
+            color: var(--akiba-bg, #10182f);
+        }
+
+
+    /* =========================================
+   SECTION DES PROPOSITIONS
+   ========================================= */
+
+    .akiba-qcm-editor .akiba-qcm-header {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: var(--akiba-space-3);
+        margin-bottom: var(--akiba-space-3);
+    }
+
+        .akiba-qcm-editor .akiba-qcm-header h2 {
+            margin: 0;
+        }
+
+    .akiba-qcm-editor .akiba-qcm-capacity {
+        color: var(--akiba-qcm-color);
+        font-size: var(--akiba-font-sm);
+        font-variant-numeric: tabular-nums;
+    }
+
+
+    /* =========================================
+   INDICATEURS
+   ========================================= */
+
+    .akiba-qcm-editor .akiba-qcm-statistics {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--akiba-space-3);
+        margin: var(--akiba-space-4) 0;
+    }
+
+    .akiba-qcm-editor .akiba-qcm-stat {
+        display: flex;
+        flex-direction: column;
+        gap: var(--akiba-space-2);
+        padding: var(--akiba-space-4);
+        background: var(--akiba-bg, #10182f);
+        border: 1px solid var(--akiba-border);
+        border-radius: var(--akiba-radius-md);
+    }
+
+    .akiba-qcm-editor .akiba-qcm-stat-label {
+        color: var(--akiba-text-muted, #b8c5dc);
+        font-size: var(--akiba-font-sm);
+    }
+
+    .akiba-qcm-editor .akiba-qcm-stat-value {
+        color: var(--akiba-qcm-color);
+        font-size: 1.75rem;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .akiba-qcm-editor .akiba-qcm-stat-correct {
+        color: var(--akiba-success, #4ade80);
+    }
+
+
+    /* =========================================
+   LISTE DES PROPOSITIONS
+   ========================================= */
+
+    .akiba-qcm-editor .akiba-qcm-answer-list {
+        display: flex;
+        flex-direction: column;
+        gap: var(--akiba-space-3);
+    }
+
+    .akiba-qcm-editor .akiba-qcm-answer-row {
+        display: grid;
+        grid-template-columns: 42px minmax(0, 1fr) minmax(145px, auto) 90px;
+        align-items: center;
+        gap: var(--akiba-space-3);
+        padding: var(--akiba-space-3);
+        background: var(--akiba-bg, #10182f);
+        border: 1px solid var(--akiba-border);
+        border-radius: var(--akiba-radius-md);
+        transition: background-color 150ms ease, border-color 150ms ease;
+    }
+
+        .akiba-qcm-editor .akiba-qcm-answer-row[hidden] {
+            display: none !important;
+        }
+
+
+    /* =========================================
+   IDENTIFIANT DE PROPOSITION
+   ========================================= */
+
+    .akiba-qcm-editor .akiba-qcm-answer-letter {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        background: var(--akiba-surface, #1c2946);
+        color: var(--akiba-qcm-color);
+        border: 1px solid var(--akiba-border);
+        border-radius: var(--akiba-radius-sm);
+        font-weight: 700;
+    }
+
+
+    /* =========================================
+   CHAMP DE REPONSE
+   ========================================= */
+
+    .akiba-qcm-editor .akiba-qcm-answer-input {
+        width: 100%;
+        min-width: 0;
+        padding: 10px 12px;
+        background: var(--akiba-surface-alt, #141e35);
+        color: var(--akiba-text);
+        border: 1px solid var(--akiba-border);
+        border-radius: var(--akiba-radius-sm);
+    }
+
+        .akiba-qcm-editor .akiba-qcm-answer-input::placeholder {
+            color: var(--akiba-text-muted, #b8c5dc);
+        }
+
+        .akiba-qcm-editor .akiba-qcm-answer-input:focus {
+            background: var(--akiba-surface-alt, #141e35);
+            color: var(--akiba-text);
+            border-color: var(--akiba-qcm-color);
+            box-shadow: none;
+        }
+
+
+    /* =========================================
+   SELECTION DES BONNES REPONSES
+   ========================================= */
+
+    .akiba-qcm-editor .akiba-qcm-correct-option {
+        display: flex;
+        align-items: center;
+        gap: var(--akiba-space-2);
+        margin: 0;
+        color: var(--akiba-text-muted, #b8c5dc);
+        font-size: var(--akiba-font-sm);
+        cursor: pointer;
+    }
+
+        .akiba-qcm-editor .akiba-qcm-correct-option
+        input[type="checkbox"] {
+            flex-shrink: 0;
+            width: 18px;
+            height: 18px;
+            margin: 0;
+            accent-color: var(--akiba-success, #4ade80);
+            cursor: pointer;
+        }
+
+    .akiba-qcm-editor
+    .akiba-qcm-answer-row[data-correct="true"] {
+        border-color: var(--akiba-success, #4ade80);
+        background: rgba(74, 222, 128, 0.06);
+    }
+
+        .akiba-qcm-editor
+        .akiba-qcm-answer-row[data-correct="true"]
+        .akiba-qcm-answer-letter {
+            color: var(--akiba-success, #4ade80);
+            border-color: var(--akiba-success, #4ade80);
+        }
+
+        .akiba-qcm-editor
+        .akiba-qcm-answer-row[data-correct="true"]
+        .akiba-qcm-correct-option {
+            color: var(--akiba-success, #4ade80);
+        }
+
+
+    /* =========================================
+   PROPOSITIONS INVALIDES
+   ========================================= */
+
+    .akiba-qcm-editor
+    .akiba-qcm-answer-row[data-invalid="true"] {
+        border-color: var(--akiba-danger, #fb7185);
+        background: rgba(251, 113, 133, 0.06);
+    }
+
+
+    /* =========================================
+   BOUTONS
+   ========================================= */
+
+    .akiba-qcm-editor .akiba-qcm-remove {
+        padding: 6px 10px;
+        background: transparent;
+        color: var(--akiba-danger, #fb7185);
+        border: 1px solid var(--akiba-danger, #fb7185);
+        border-radius: var(--akiba-radius-sm);
+        font-size: var(--akiba-font-xs);
+    }
+
+        .akiba-qcm-editor .akiba-qcm-remove:hover {
+            background: rgba(251, 113, 133, 0.12);
+        }
+
+    .akiba-qcm-editor .akiba-qcm-add {
+        margin-top: var(--akiba-space-4);
+        color: var(--akiba-qcm-color);
+        border-color: var(--akiba-qcm-color);
+    }
+
+        .akiba-qcm-editor .akiba-qcm-add:hover:not(:disabled) {
+            background: rgba(169, 149, 255, 0.1);
+            color: var(--akiba-qcm-color);
+        }
+
+        .akiba-qcm-editor .akiba-qcm-add:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+
+    /* =========================================
+   ETAT DE VALIDATION
+   ========================================= */
+
+    .akiba-qcm-editor .akiba-qcm-validation {
+        display: flex;
+        flex-direction: column;
+        gap: var(--akiba-space-2);
+        margin-top: var(--akiba-space-4);
+        padding: var(--akiba-space-3);
+        background: var(--akiba-bg, #10182f);
+        border: 1px solid var(--akiba-border);
+        border-radius: var(--akiba-radius-md);
+        font-size: var(--akiba-font-sm);
+        line-height: 1.6;
+    }
+
+        .akiba-qcm-editor
+        .akiba-qcm-validation[data-state="valid"] {
+            color: var(--akiba-success, #4ade80);
+            border-color: var(--akiba-success, #4ade80);
+        }
+
+        .akiba-qcm-editor
+        .akiba-qcm-validation[data-state="invalid"] {
+            color: var(--akiba-danger, #fb7185);
+            border-color: var(--akiba-danger, #fb7185);
+        }
+
+        .akiba-qcm-editor
+        .akiba-qcm-validation[data-state="pending"] {
+            color: var(--akiba-text-muted, #b8c5dc);
+        }
+
+        .akiba-qcm-editor .akiba-qcm-validation ul {
+            margin: 0;
+            padding-left: 20px;
+        }
+
+
+/* =========================================
+   RESPONSIVE
+   ========================================= */
+
+@media (max-width: 1000px) {
+
+    .akiba-qcm-editor .akiba-qcm-answer-row {
+        grid-template-columns: 36px minmax(0, 1fr);
+    }
+
+    .akiba-qcm-editor .akiba-qcm-correct-option {
+        grid-column: 2;
+    }
+
+    .akiba-qcm-editor .akiba-qcm-remove {
+        grid-column: 2;
+        justify-self: end;
+    }
+}
+
+@media (max-width: 480px) {
+
+    .akiba-qcm-editor .akiba-qcm-stat {
+        padding: var(--akiba-space-3);
+    }
+
+    .akiba-qcm-editor .akiba-qcm-stat-value {
+        font-size: 1.5rem;
+    }
+
+    .akiba-qcm-editor .akiba-qcm-answer-row {
+        gap: var(--akiba-space-2);
+    }
+
+    .akiba-qcm-editor .akiba-qcm-add {
+        width: 100%;
+    }
+}

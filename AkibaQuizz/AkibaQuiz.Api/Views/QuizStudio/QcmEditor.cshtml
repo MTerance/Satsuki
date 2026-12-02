@@ -1,245 +1,726 @@
-﻿@using AkibaQuiz.Api.Admin
-@model AkibaQuiz.Api.Admin.QcmEditorVm
+﻿@using System
+@using System.Linq
 @using System.Text.Json
+@using AkibaQuiz.Api.Admin
+@using AkibaQuiz.Api.Admin.Shared
+
+@model AkibaQuiz.Api.Admin.QcmEditorVm
+
+@addTagHelper *, OrchardCore.ResourceManagement
 
 @{
-    ViewData["Title"] = Model.Id.HasValue ? "Edit QCM" : "Create QCM";
+    var isEditing = Model.Id.HasValue;
+
+    ViewData["Title"] = isEditing
+        ? "Modifier un QCM"
+        : "Créer un QCM";
+
+    var area = "AkibaQuiz.Api";
+
+    var saveUrl = Url.Action(
+        "SaveQcm",
+        "QuizStudio",
+        new { area })
+        ?? throw new InvalidOperationException(
+            "Route SaveQcm introuvable.");
+
+    var backUrl = Url.Action(
+        "Index",
+        "QuestionBank",
+        new { area })
+        ?? throw new InvalidOperationException(
+            "Route QuestionBank introuvable.");
+
+
+    // ========================================
+    // IDENTIFICATION DU QCM
+    // ========================================
+
+    var identityLabel = isEditing
+        ? $"QCM #{Model.Id}"
+        : "Nouveau QCM";
+
+    var modeLabel = isEditing
+        ? "Mode modification"
+        : "Mode création";
+
+
+    // ========================================
+    // PREPARATION DES PROPOSITIONS
+    // ========================================
+
+    // Copie locale pour ne pas modifier
+    // directement le ViewModel.
+
+    var answers = Model.Answers.ToList();
+
+    while (answers.Count < 8)
+    {
+        answers.Add(new QcmAnswerEditorVm());
+    }
+
+    var initialVisibleCount = answers
+        .Where((answer, index) =>
+            index < 2 ||
+            !string.IsNullOrWhiteSpace(answer.Answer) ||
+            answer.IsTrue)
+        .Count();
+
+    var initialFilledCount = answers.Count(
+        answer =>
+            !string.IsNullOrWhiteSpace(answer.Answer));
+
+    var initialCorrectCount = answers.Count(
+        answer =>
+            !string.IsNullOrWhiteSpace(answer.Answer) &&
+            answer.IsTrue);
+
+
+    // ========================================
+    // CONSERVATION DES MEDIAS
+    // ========================================
 
     var mediaJson =
-        !string.IsNullOrWhiteSpace(Model.MediaAssociationsJson)
+        !string.IsNullOrWhiteSpace(
+            Model.MediaAssociationsJson)
+
         ? Model.MediaAssociationsJson
+
         : JsonSerializer.Serialize(
             Model.ExistingMedias.Select(m => new
             {
                 idMedia = m.IdMedia,
+
                 filename = m.Filename,
+
                 typeDisplay = m.TypeDisplay
             }));
 }
 
-<div class="container-fluid">
-    <h1>@ViewData["Title"]</h1>
 
-    <form method="post" action="@Url.Action("SaveQcm", "QuizStudio", new { area = "AkibaQuiz.Api" })">
+@* ========================================
+   RESSOURCES COMMUNES
+   ======================================== *@
+
+@await Html.PartialAsync(
+    "../Shared/AkibaAdmin/_AdminResources.cshtml",
+    new AdminResourcesVm
+    {
+        LoadJavaScript = true
+    })
+
+
+<style asp-src="~/AkibaQuiz.Api/css/akiba-editor.css"
+       asp-append-version="true"
+       at="Head">
+</style>
+
+<style asp-src="~/AkibaQuiz.Api/css/akiba-qcm-editor.css"
+       asp-append-version="true"
+       at="Head">
+</style>
+
+
+<div class="akiba-admin akiba-editor akiba-qcm-editor"
+     id="akiba-qcm-editor">
+
+
+    @* ========================================
+       1. EN-TETE
+       ======================================== *@
+
+    @await Html.PartialAsync(
+        "../Shared/AkibaAdmin/_PageHeader.cshtml",
+        new PageHeaderVm
+        {
+            Title = isEditing
+                ? "Modifier un QCM"
+                : "Créer un QCM",
+
+            Subtitle =
+                "Éditeur de question à choix multiples."
+        })
+
+
+    @* ========================================
+       2. IDENTIFICATION
+       ======================================== *@
+
+    <div class="akiba-editor-identity">
+
+        <span class="akiba-editor-type
+            akiba-editor-type-qcm">
+
+            @identityLabel
+
+        </span>
+
+        <span class="akiba-editor-mode">
+
+            @modeLabel
+
+        </span>
+
+    </div>
+
+
+    @* ========================================
+       3. FORMULAIRE
+       ======================================== *@
+
+    <form method="post"
+          action="@saveUrl"
+          id="akiba-qcm-editor-form"
+          class="akiba-editor-form"
+          data-akiba-submit-once>
+
         @Html.AntiForgeryToken()
-        @Html.ValidationSummary(false, "", new { @class = "text-danger mb-3" })
+
         <input type="hidden"
                name="Id"
                value="@Model.Id" />
 
-        <div class="mb-3">
-            <label for="question" class="form-label">Enoncé du QCM</label>
-            <textarea id="question"
-                      name="Question"
-                      class="form-control"
-                      rows="3"
-                      required
-                      minlength="3">@Model.Question
-            </textarea>
-            <div class="mb-4">
-                <label for="category" class="form-label">
-                    Catégorie
-                </label>
+        @Html.ValidationSummary(false)
 
-                <select id="category"
-                        name="IdCategory"
-                        class="form-select"
-                        required>
 
-                    <option value="0">Sélectionner...</option>
+        @* ====================================
+           4. CONTENU ET CLASSIFICATION
+           ==================================== *@
 
-                    @foreach (var category in Model.Categories)
-                    {
-                        <option value="@category.Id"
-                                selected="@(category.Id == Model.IdCategory)">
-                            @category.Name
-                        </option>
-                    }
-                </select>
-            </div>
+        <div class="akiba-editor-grid">
 
-            <h2 class="h4">Propositions</h2>
-            <p class="text-muted">
-                Entre 2 et 4 propositions.
-                Coche une ou plusieurs réponses correctes.
-            </p>
 
-            <div id="answerRows">
-                @for (int i = 0; i < Model.Answers.Count; i++)
-                {
-                    var visible = i < 2 ||
-                        !string.IsNullOrWhiteSpace(Model.Answers[i].Answer) ||
-                        Model.Answers[i].IsTrue;
+            @* ENONCE *@
 
-                    <div class="answer-row border rounded p-3 mb-2 @(visible ? "" : "d-none")">
+            <section class="akiba-card
+                akiba-editor-panel"
+                     aria-labelledby="qcm-content-title">
 
-                        <div class="row align-items-center g-2">
-                            <div class="col-md-1">
-                                <strong>@(i + 1)</strong>
-                            </div>
+                <h2 class="akiba-section-title"
+                    id="qcm-content-title">
 
-                            <div class="col-md-7">
-                                @Html.TextBoxFor(
-                                    m => m.Answers[i].Answer,
-                                    new
-                                    {
-                                        @class = "form-control",
-                                        placeholder = "Texte de la proposition"
-                                    })
-                            </div>
+                    Contenu de la question
 
-                            <div class="col-md-2">
-                                <label class="form-check">
-                                    @Html.CheckBoxFor(
-                                        m => m.Answers[i].IsTrue,
-                                        new { @class = "form-check-input" })
+                </h2>
 
-                                    <span class="form-check-label">
-                                        Correcte
-                                    </span>
-                                </label>
-                            </div>
+                <div class="akiba-editor-field">
 
-                            <div class="col-md-2">
-                                @if (i >= 2)
-                                {
-                                    <button type="button"
-                                            class="btn btn-sm btn-outline-danger remove-answer">
-                                        Retirer
-                                    </button>
-                                }
-                            </div>
-                        </div>
-                    </div>
-                }
-            </div>
+                    <label for="question"
+                           class="akiba-label">
 
-            <button id="addAnswer"
-                    type="button"
-                    class="btn btn-outline-primary mt-2 mb-4">
-                + Ajouter une proposition
-            </button>
+                        Énoncé du QCM
 
-            @await Html.PartialAsync(
-                 "_TagSelector",
-                 new TagSelectorVm
-                 {
-                     AvailableTags = Model.AvailablesTags,
-                     SelectedIds = Model.TagIds,
-                     FieldName = "TagsIds",
-                     SearchId = "qcm-tag-search"
-                 })
+                        <span class="akiba-editor-required"
+                              aria-hidden="true">*</span>
 
-            @if (Model.ExistingMedias.Count > 0)
-            {
-                <div class="alert alert-info">
-                    Les médias existants seront conservés.
+                    </label>
+
+                    <textarea id="question"
+                              name="Question"
+                              class="form-control
+                    akiba-textarea
+                    akiba-editor-question"
+                              rows="5"
+                              required
+                              minlength="3"
+                              placeholder="Saisir l'énoncé du QCM..."
+                              aria-describedby="qcm-question-help">@Model.Question</textarea>
+
+                    <p class="akiba-editor-help"
+                       id="qcm-question-help">
+
+                        Rédiger un énoncé clair,
+                        autonome et non ambigu.
+
+                    </p>
+
+                    @Html.ValidationMessageFor(
+                        m => m.Question)
+
                 </div>
 
-                <ul>
-                    @foreach (var media in Model.ExistingMedias)
-                    {
-                        <li>@media.Filename</li>
-                    }
-                </ul>
-            }
-
-            <section class="card mb-4">
-                <div class="card-body">
-                    <h2 class="h5">Medias associes</h2>
-
-                    <p class="text-muted">Sélectionnez les médias à associer à ce jeu.</p>
-
-
-                    <input type="hidden"
-                           id="akibaMediaAssociationsJson"
-                           name="MediaAssociationsJson"
-                           value="@mediaJson" />
-
-                    <div id="akibaMediaAssociationList"
-                         class="mt-3">
-                    </div>
-
-                    <button type="button" id="akibaOpenMedia" class="btn btn-outline-primary" disabled>
-                        + Ajouter un média
-                    </button>
-                    <div id="akibaSelectedMediaPreview" class="mt-3">
-                    </div>
-                </div>
             </section>
 
 
+            @* CLASSIFICATION *@
 
-            <div class="d-flex gap-2">
-                <button type="submit" class="btn btn-primary">
-                    Enregistrer le QCM
-                </button>
+            <section class="akiba-card
+                akiba-editor-panel"
+                     aria-labelledby="qcm-classification-title">
 
-                <a class="btn btn-outline-secondary"
-                   href="@Url.Action(
-                       "Index",
-                       "QuestionBank",
-                       new
-                       {
-                           area = "AkibaQuiz.Api"
-                       })">
+                <h2 class="akiba-section-title"
+                    id="qcm-classification-title">
 
-                    Retour à la banque de questions
+                    Classification
 
-                </a>
-            </div>
+                </h2>
+
+                <div class="akiba-editor-field">
+
+                    <label for="category"
+                           class="akiba-label">
+
+                        Catégorie
+
+                        <span class="akiba-editor-required"
+                              aria-hidden="true">*</span>
+
+                    </label>
+
+                    <select id="category"
+                            name="IdCategory"
+                            class="form-select akiba-select"
+                            required>
+
+                        <option value="0">
+                            Sélectionner une catégorie...
+                        </option>
+
+                        @foreach (var category in Model.Categories)
+                        {
+                            <option value="@category.Id"
+                                    selected="@(category.Id == Model.IdCategory)">
+
+                                @category.Name
+
+                            </option>
+                        }
+
+                    </select>
+
+                    @Html.ValidationMessageFor(
+                        m => m.IdCategory)
+
+                </div>
+
+
+                @* SELECTEUR DE TAGS *@
+
+                <div class="akiba-editor-tags">
+
+                    @await Html.PartialAsync(
+                        "_TagSelector",
+                        new TagSelectorVm
+                        {
+                            AvailableTags =
+                                Model.AvailablesTags,
+
+                            SelectedIds =
+                                Model.TagIds,
+
+                            FieldName = "TagIds",
+
+                            SearchId =
+                                "qcm-tag-search"
+                        })
+
+                </div>
+
+            </section>
+
         </div>
+
+
+        @* ====================================
+           5. PROPOSITIONS
+           ==================================== *@
+
+        <section class="akiba-card
+            akiba-editor-panel"
+                 aria-labelledby="qcm-answers-title">
+
+
+            <div class="akiba-qcm-header">
+
+                <h2 class="akiba-section-title
+                    akiba-qcm-section-title"
+                    id="qcm-answers-title">
+
+                    Propositions
+
+                </h2>
+
+                <span class="akiba-qcm-capacity">
+
+                    <span id="qcmVisibleCount">
+                        @initialVisibleCount
+                    </span>
+                    / 8 emplacements visibles
+
+                </span>
+
+            </div>
+
+
+            <p class="akiba-editor-help">
+
+                Renseigner entre 2 et 8 propositions.
+                Une ou plusieurs réponses peuvent
+                être déclarées correctes.
+
+            </p>
+
+
+            @* INDICATEURS *@
+
+            <div class="akiba-qcm-statistics"
+                 aria-label="Statistiques des propositions">
+
+                <div class="akiba-qcm-stat">
+
+                    <span class="akiba-qcm-stat-label">
+
+                        Propositions renseignées
+
+                    </span>
+
+                    <strong id="qcmFilledCount"
+                            class="akiba-qcm-stat-value">
+
+                        @initialFilledCount
+
+                    </strong>
+
+                </div>
+
+                <div class="akiba-qcm-stat">
+
+                    <span class="akiba-qcm-stat-label">
+
+                        Réponses correctes
+
+                    </span>
+
+                    <strong id="qcmCorrectCount"
+                            class="akiba-qcm-stat-value
+                        akiba-qcm-stat-correct">
+
+                        @initialCorrectCount
+
+                    </strong>
+
+                </div>
+
+            </div>
+
+
+            @* LISTE DES PROPOSITIONS *@
+
+            <div id="answerRows"
+                 class="akiba-qcm-answer-list">
+
+                @for (int i = 0; i < answers.Count; i++)
+                {
+                    var answer = answers[i];
+
+                    var letter = i < 26
+                        ? ((char)('A' + i)).ToString()
+                        : (i + 1).ToString();
+
+                    var answerName =
+                        $"Answers[{i}].Answer";
+
+                    var correctName =
+                        $"Answers[{i}].IsTrue";
+
+                    var answerId =
+                        $"qcm-answer-{i}";
+
+                    var correctId =
+                        $"qcm-correct-{i}";
+
+                    var filled =
+                        !string.IsNullOrWhiteSpace(
+                            answer.Answer);
+
+                    var correct =
+                        filled && answer.IsTrue;
+
+                    var invalid =
+                        !filled && answer.IsTrue;
+
+
+                    <div class="answer-row
+                        akiba-qcm-answer-row"
+                         data-qcm-row="@i"
+                         data-correct="@(correct ? "true" : "false")"
+                         data-invalid="@(invalid ? "true" : "false")">
+
+
+                        <span class="akiba-qcm-answer-letter"
+                              aria-hidden="true">
+
+                            @letter
+
+                        </span>
+
+
+                        @Html.TextBox(
+                            answerName,
+                            answer.Answer,
+                            new
+                            {
+                                id = answerId,
+
+                                @class =
+                                    "form-control " +
+                                    "akiba-qcm-answer-input",
+
+                                placeholder =
+                                    $"Proposition {letter}",
+
+                                aria_label =
+                                    $"Texte de la proposition {letter}"
+                            })
+
+
+                        <label class="akiba-qcm-correct-option"
+                               for="@correctId">
+
+                            @Html.CheckBox(
+                                correctName,
+                                answer.IsTrue,
+                                new
+                                {
+                                    id = correctId,
+
+                                    aria_label =
+                                        $"Proposition {letter} correcte"
+                                })
+
+                            <span data-qcm-correct-label>
+
+                                @(answer.IsTrue
+                                    ? "Réponse correcte"
+                                    : "Marquer comme correcte")
+
+                            </span>
+
+                        </label>
+
+
+                        @if (i >= 2)
+                        {
+                            <button type="button"
+                                    class="remove-answer
+                                akiba-qcm-remove"
+                                    aria-label="@($"Retirer la proposition {letter}")">
+
+                                Retirer
+
+                            </button>
+                        }
+
+                    </div>
+                }
+
+            </div>
+
+
+            @* AJOUT D'UNE PROPOSITION *@
+
+            <button type="button"
+                    id="addAnswer"
+                    class="akiba-btn
+                akiba-btn-secondary
+                akiba-qcm-add">
+
+                + Ajouter une proposition
+
+            </button>
+
+
+            @* VALIDATION DES PROPOSITIONS *@
+
+            <div id="qcmValidation"
+                 class="akiba-qcm-validation"
+                 data-state="pending"
+                 role="status"
+                 aria-live="polite"
+                 tabindex="-1">
+
+                Au moins deux propositions
+                et une réponse correcte sont requises.
+
+            </div>
+
+            @Html.ValidationMessage("Answers")
+
+
+        </section>
+
+
+        @* ====================================
+           6. MEDIAS ASSOCIES
+           ==================================== *@
+
+        <section class="akiba-card
+            akiba-editor-panel"
+                 aria-labelledby="qcm-media-title">
+
+
+            <div class="akiba-editor-media-header">
+
+                <h2 class="akiba-section-title"
+                    id="qcm-media-title">
+
+                    Médias associés
+
+                </h2>
+
+                <span class="akiba-muted">
+
+                    @Model.ExistingMedias.Count
+                    média(s) existant(s)
+
+                </span>
+
+            </div>
+
+
+            <p class="akiba-editor-help">
+
+                Associations multimédias utilisées
+                pendant la présentation du QCM.
+
+            </p>
+
+
+            @* CONSERVATION DU CONTRAT JSON *@
+
+            <input type="hidden"
+                   id="akibaMediaAssociationsJson"
+                   name="MediaAssociationsJson"
+                   value="@mediaJson" />
+
+
+            @* MEDIAS EXISTANTS *@
+
+            @if (Model.ExistingMedias.Count > 0)
+            {
+                <ul class="akiba-editor-media-list">
+
+                    @foreach (var media in Model.ExistingMedias)
+                    {
+                        <li class="akiba-editor-media-item">
+
+                            <span class="akiba-editor-media-name">
+
+                                @media.Filename
+
+                            </span>
+
+                            <span class="akiba-editor-media-phase">
+
+                                @media.TypeDisplay
+
+                            </span>
+
+                        </li>
+                    }
+
+                </ul>
+
+
+                <div class="akiba-editor-media-notice">
+
+                    Les médias associés seront conservés
+                    lors de l'enregistrement.
+
+                </div>
+            }
+            else if (mediaJson?.Trim() == "[]")
+            {
+                @await Html.PartialAsync(
+                    "../Shared/AkibaAdmin/_EmptyState.cshtml",
+                    new EmptyStateVm
+                    {
+                        Title = "Aucun média associé",
+
+                        Description =
+                            "Ce QCM ne contient actuellement " +
+                            "aucune association multimédia."
+                    })
+            }
+
+
+            @* POINTS D'INTEGRATION EXISTANTS *@
+
+            <div id="akibaMediaAssociationList"
+                 class="mt-3">
+            </div>
+
+
+            <button type="button"
+                    id="akibaOpenMedia"
+                    class="btn btn-outline-primary
+                akiba-btn akiba-btn-secondary"
+                    disabled>
+
+                + Ajouter un média
+
+            </button>
+
+
+            <div id="akibaSelectedMediaPreview"
+                 class="mt-3">
+            </div>
+
+
+            <p class="akiba-editor-help mt-3">
+
+                La gestion complète des associations
+                multimédias sera traitée dans le TP
+                dédié aux médias.
+
+            </p>
+
+        </section>
+
+
+        @* ====================================
+           7. ACTIONS
+           ==================================== *@
+
+        <footer class="akiba-editor-actions">
+
+            <a class="akiba-btn
+                akiba-btn-secondary"
+               href="@backUrl">
+
+                Retour à la banque de questions
+
+            </a>
+
+            <button type="submit"
+                    id="akiba-qcm-save"
+                    class="akiba-btn
+                akiba-btn-qcm
+                akiba-editor-save">
+
+                Enregistrer le QCM
+
+            </button>
+
+        </footer>
+
     </form>
-    @await Html.PartialAsync("_AkibaMediaPicker")
+
+
+    @* ========================================
+       8. SELECTEUR DE MEDIAS EXISTANT
+       ======================================== *@
+
+    @await Html.PartialAsync(
+        "_AkibaMediaPicker")
+
 </div>
 
-<script>
-    (() => {
-        const rows = [
-            ...document.querySelectorAll("#answerRows .answer-row")
-        ];
 
-        const addButton = document.getElementById("addAnswer");
+@* ============================================
+   9. JAVASCRIPT SPECIFIQUE QCM
+   ============================================ *@
 
-        function updateAddButton() {
-            addButton.disabled = !rows.some(
-                row => row.classList.contains("d-none")
-            );
-        }
-
-        addButton.addEventListener("click", () => {
-            const row = rows.find(
-                item => item.classList.contains("d-none")
-            );
-
-            if (!row) return;
-
-            row.classList.remove("d-none");
-            row.querySelector('input[type="text"]')?.focus();
-
-            updateAddButton();
-        });
-
-        document.querySelectorAll(".remove-answer")
-            .forEach(button => {
-                button.addEventListener("click", () => {
-                    const row = button.closest(".answer-row");
-
-                    const text = row.querySelector('input[type="text"]');
-                    const checkbox = row.querySelector(
-                        'input[type="checkbox"]'
-                    );
-
-                    if (text) text.value = "";
-                    if (checkbox) checkbox.checked = false;
-
-                    row.classList.add("d-none");
-
-                    updateAddButton();
-                });
-            });
-
-        updateAddButton();
-    })();
+<script type="module"
+        src="@Url.Content("~/AkibaQuiz.Api/js/akiba-qcm-editor.js")">
 </script>
-

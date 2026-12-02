@@ -336,35 +336,102 @@
     white-space: nowrap;
 }
 
-/* =====================================
+/* =========================================
    ETATS VIDES
-   ===================================== */
+   Version : 1.1.0
+   ========================================= */
 
 .akiba-admin .akiba-empty-state {
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    min-height: 150px;
-    padding: var(--akiba-space-6);
     gap: var(--akiba-space-3);
+    min-height: 260px;
+    padding: var(--akiba-space-6) !important;
+    margin: var(--akiba-space-3) 0;
+    background: var(--akiba-bg, #10182f);
+    border: 1px solid var(--akiba-border, #405477);
+    border-radius: var(--akiba-radius-md);
     text-align: center;
 }
 
+
+/* ICONE */
+
+.akiba-admin .akiba-empty-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 72px;
+    height: 72px;
+    margin-bottom: var(--akiba-space-2);
+    background: var(--akiba-surface, #1c2946);
+    border: 1px solid var(--akiba-border, #405477);
+    border-radius: 50%;
+    color: var(--akiba-primary, #35d6e8);
+}
+
+    .akiba-admin .akiba-empty-icon svg {
+        display: block;
+        width: 36px;
+        height: 36px;
+    }
+
+
+/* TITRE */
+
 .akiba-admin .akiba-empty-title {
     margin: 0;
-    color: var(--akiba-text);
-    font-size: var(--akiba-font-lg);
+    color: var(--akiba-text, #f4f7fc);
+    font-size: 1.25rem;
     font-weight: 600;
 }
 
+
+/* DESCRIPTION */
+
 .akiba-admin .akiba-empty-description {
-    max-width: 420px;
+    max-width: 460px;
     margin: 0;
-    color: var(--akiba-text-muted);
-    font-size: var(--akiba-font-sm);
+    color: var( --akiba-text-muted, #b8c5dc );
+    font-size: 0.875rem;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
 }
 
+
+/* ACTION */
+
+.akiba-admin .akiba-empty-state .akiba-btn {
+    margin-top: var(--akiba-space-3);
+    min-height: 40px;
+}
+
+
+/* RESPONSIVE */
+
+@media (max-width: 768px) {
+
+    .akiba-admin .akiba-empty-state {
+        min-height: 220px;
+        padding: var(--akiba-space-4) !important;
+    }
+
+    .akiba-admin .akiba-empty-icon {
+        width: 56px;
+        height: 56px;
+    }
+
+        .akiba-admin .akiba-empty-icon svg {
+            width: 28px;
+            height: 28px;
+        }
+
+    .akiba-admin .akiba-empty-title {
+        font-size: 1.1rem;
+    }
+}
 /* =====================================
    TYPES DE QUESTIONS
    ===================================== */

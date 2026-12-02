@@ -1,0 +1,364 @@
+/*
+    AkibaQuizz - Shared Content Editors
+    Version: 1.0.0
+*/
+
+
+/* =========================================
+   STRUCTURE GENERALE
+   ========================================= */
+
+.akiba-editor {
+    min-width: 0;
+}
+
+    .akiba-editor .akiba-editor-form {
+        display: flex;
+        flex-direction: column;
+        gap: var(--akiba-space-5);
+        min-width: 0;
+    }
+
+    .akiba-editor .akiba-editor-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+        align-items: start;
+        gap: var(--akiba-space-4);
+    }
+
+        .akiba-editor .akiba-editor-grid > * {
+            min-width: 0;
+        }
+
+    .akiba-editor .akiba-editor-panel {
+        min-width: 0;
+    }
+
+        .akiba-editor .akiba-editor-panel
+        .akiba-section-title {
+            margin-bottom: var(--akiba-space-4);
+        }
+
+
+    /* =========================================
+   IDENTIFICATION DU CONTENU
+   ========================================= */
+
+    .akiba-editor .akiba-editor-identity {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: var(--akiba-space-3);
+        margin-bottom: var(--akiba-space-4);
+    }
+
+    .akiba-editor .akiba-editor-type {
+        display: inline-flex;
+        align-items: center;
+        padding: 6px 12px;
+        color: var(--akiba-primary);
+        background: var(--akiba-bg, #10182f);
+        border: 1px solid currentColor;
+        border-radius: var(--akiba-radius-sm);
+        font-size: var(--akiba-font-sm);
+        font-weight: 600;
+    }
+
+    .akiba-editor .akiba-editor-type-qcm {
+        color: var(--akiba-accent);
+    }
+
+    .akiba-editor .akiba-editor-mode {
+        color: var(--akiba-text-muted, #b8c5dc);
+        font-size: var(--akiba-font-sm);
+    }
+
+
+    /* =========================================
+   CHAMPS DE SAISIE
+   ========================================= */
+
+    .akiba-editor .akiba-editor-field {
+        display: flex;
+        flex-direction: column;
+        gap: var(--akiba-space-2);
+        margin-bottom: var(--akiba-space-4);
+        min-width: 0;
+    }
+
+        .akiba-editor .akiba-editor-field:last-child {
+            margin-bottom: 0;
+        }
+
+        .akiba-editor .akiba-editor-field label {
+            margin-bottom: 0;
+            color: var(--akiba-text);
+            font-weight: 600;
+            font-size: var(--akiba-font-sm);
+        }
+
+        .akiba-editor .akiba-editor-field textarea,
+        .akiba-editor .akiba-editor-field select {
+            width: 100%;
+            padding: 12px;
+            background: var(--akiba-bg, #10182f);
+            color: var(--akiba-text);
+            border: 1px solid var(--akiba-border);
+            border-radius: var(--akiba-radius-md);
+            font-size: var(--akiba-font-md);
+        }
+
+        .akiba-editor .akiba-editor-field textarea {
+            resize: vertical;
+            line-height: 1.6;
+        }
+
+            .akiba-editor .akiba-editor-field textarea:focus,
+            .akiba-editor .akiba-editor-field select:focus {
+                border-color: var(--akiba-primary);
+                outline: 2px solid var(--akiba-primary);
+                outline-offset: 2px;
+                box-shadow: none;
+            }
+
+    .akiba-editor .akiba-editor-question {
+        min-height: 160px;
+    }
+
+    .akiba-editor .akiba-editor-answer {
+        min-height: 100px;
+        border-left: 3px solid var(--akiba-success) !important;
+    }
+
+    .akiba-editor .akiba-editor-answer-label {
+        color: var(--akiba-success) !important;
+    }
+
+    .akiba-editor .akiba-editor-required {
+        color: var(--akiba-danger);
+    }
+
+    .akiba-editor .akiba-editor-help {
+        margin: 0;
+        color: var(--akiba-text-muted, #b8c5dc);
+        font-size: var(--akiba-font-xs);
+        line-height: 1.5;
+    }
+
+
+    /* =========================================
+   VALIDATION MVC
+   ========================================= */
+
+    .akiba-editor .validation-summary-valid,
+    .akiba-editor .field-validation-valid {
+        display: none;
+    }
+
+    .akiba-editor .validation-summary-errors {
+        padding: var(--akiba-space-4);
+        color: var(--akiba-danger);
+        background: rgba(251, 113, 133, 0.08);
+        border: 1px solid var(--akiba-danger);
+        border-radius: var(--akiba-radius-md);
+    }
+
+        .akiba-editor .validation-summary-errors ul {
+            margin: 0;
+            padding-left: 20px;
+        }
+
+    .akiba-editor .field-validation-error {
+        display: block;
+        color: var(--akiba-danger);
+        font-size: var(--akiba-font-sm);
+    }
+
+    .akiba-editor .input-validation-error {
+        border-color: var(--akiba-danger) !important;
+    }
+
+
+    /* =========================================
+   SELECTEUR DE TAGS EXISTANT
+   ========================================= */
+
+    .akiba-editor .akiba-editor-tags {
+        min-width: 0;
+        padding-top: var(--akiba-space-4);
+        border-top: 1px solid var(--akiba-border);
+    }
+
+        .akiba-editor .akiba-editor-tags label {
+            color: var(--akiba-text);
+        }
+
+        .akiba-editor .akiba-editor-tags
+        .form-control {
+            background-color: var(--akiba-bg, #10182f);
+            color: var(--akiba-text);
+            border-color: var(--akiba-border);
+        }
+
+            .akiba-editor .akiba-editor-tags
+            .form-control::placeholder {
+                color: var(--akiba-text-muted, #b8c5dc);
+                opacity: 1;
+            }
+
+            .akiba-editor .akiba-editor-tags
+            .form-control:focus {
+                border-color: var(--akiba-primary);
+                box-shadow: none;
+            }
+
+        .akiba-editor .akiba-editor-tags
+        .form-check-input:checked {
+            background-color: var(--akiba-primary);
+            border-color: var(--akiba-primary);
+        }
+
+        .akiba-editor .akiba-editor-tags
+        .text-muted {
+            color: var(--akiba-text-muted, #b8c5dc) !important;
+        }
+
+
+    /* =========================================
+   MEDIAS ASSOCIES
+   ========================================= */
+
+    .akiba-editor .akiba-editor-media-header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--akiba-space-3);
+    }
+
+    .akiba-editor .akiba-editor-media-list {
+        display: flex;
+        flex-direction: column;
+        gap: var(--akiba-space-2);
+        margin: var(--akiba-space-4) 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .akiba-editor .akiba-editor-media-item {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--akiba-space-3);
+        padding: var(--akiba-space-3);
+        background: var(--akiba-bg, #10182f);
+        border: 1px solid var(--akiba-border);
+        border-radius: var(--akiba-radius-md);
+    }
+
+    .akiba-editor .akiba-editor-media-name {
+        min-width: 0;
+        overflow-wrap: anywhere;
+        color: var(--akiba-text);
+    }
+
+    .akiba-editor .akiba-editor-media-phase {
+        padding: 4px 8px;
+        color: var(--akiba-accent);
+        border: 1px solid currentColor;
+        border-radius: var(--akiba-radius-sm);
+        font-size: var(--akiba-font-xs);
+    }
+
+    .akiba-editor .akiba-editor-media-notice {
+        margin-top: var(--akiba-space-4);
+        padding: var(--akiba-space-3);
+        color: var(--akiba-text-muted, #b8c5dc);
+        border-left: 3px solid var(--akiba-info);
+        background: rgba(96, 165, 250, 0.06);
+        font-size: var(--akiba-font-sm);
+    }
+
+    .akiba-editor .akiba-btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+        filter: none;
+    }
+
+
+    /* =========================================
+   BARRE D'ACTIONS
+   ========================================= */
+
+    .akiba-editor .akiba-editor-actions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: var(--akiba-space-3);
+        padding-top: var(--akiba-space-4);
+        border-top: 1px solid var(--akiba-border);
+    }
+
+    .akiba-editor .akiba-editor-save {
+        min-width: 160px;
+    }
+
+    .akiba-editor .akiba-editor-actions .akiba-btn {
+        min-height: 44px;
+    }
+
+
+    /* =========================================
+   ACCESSIBILITE
+   ========================================= */
+
+    .akiba-editor a:focus-visible,
+    .akiba-editor button:focus-visible,
+    .akiba-editor input:focus-visible,
+    .akiba-editor textarea:focus-visible,
+    .akiba-editor select:focus-visible {
+        outline: 2px solid var(--akiba-primary);
+        outline-offset: 3px;
+    }
+
+
+/* =========================================
+   RESPONSIVE
+   ========================================= */
+
+@media (max-width: 1200px) {
+
+    .akiba-editor .akiba-editor-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 768px) {
+
+    .akiba-editor .akiba-editor-form {
+        gap: var(--akiba-space-3);
+    }
+
+    .akiba-editor .akiba-editor-question {
+        min-height: 130px;
+    }
+
+    .akiba-editor .akiba-editor-actions {
+        flex-direction: column-reverse;
+        align-items: stretch;
+    }
+
+        .akiba-editor .akiba-editor-actions
+        .akiba-btn {
+            width: 100%;
+            text-align: center;
+        }
+
+    .akiba-editor .akiba-editor-media-item {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+}
