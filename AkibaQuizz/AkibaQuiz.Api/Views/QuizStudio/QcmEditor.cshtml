@@ -106,7 +106,8 @@
     "../Shared/AkibaAdmin/_AdminResources.cshtml",
     new AdminResourcesVm
     {
-        LoadJavaScript = true
+        LoadJavaScript = true,
+        LoadTagAutocomplete = true
     })
 
 
@@ -299,20 +300,25 @@
                 <div class="akiba-editor-tags">
 
                     @await Html.PartialAsync(
-                        "_TagSelector",
-                        new TagSelectorVm
-                        {
-                            AvailableTags =
-                                Model.AvailablesTags,
+     "../Shared/AkibaAdmin/_TagAutocomplete.cshtml",
+     new TagAutocompleteVm
+     {
+         Id = "qcm-tag-autocomplete",
 
-                            SelectedIds =
-                                Model.TagIds,
+         FieldName = "TagIds",
 
-                            FieldName = "TagIds",
+         Label = "Tags associés",
 
-                            SearchId =
-                                "qcm-tag-search"
-                        })
+         Placeholder = "Rechercher un tag...",
+
+         Multiple = true,
+
+         SelectedTags = Model.SelectedTags,
+
+         EmptySelectionText = "Aucun tag associé"
+     })
+
+                    @Html.ValidationMessageFor(m => m.TagIds)
 
                 </div>
 

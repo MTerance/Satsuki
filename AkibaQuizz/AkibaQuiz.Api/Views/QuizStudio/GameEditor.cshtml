@@ -6,15 +6,14 @@
 @{
     ViewData["Title"] = Model.Id.HasValue ? "Edit Game" : "Create Game";
 }
-<style asp-src="~/AkibaQuiz.Api/css/akiba-admin.css"
-       asp-append-version="true"
-       at="Head">
-</style>
+@await Html.PartialAsync(
+    "../Shared/AkibaAdmin/_AdminResources.cshtml",
+    new AdminResourcesVm
+    {
+        LoadJavaScript = false,
 
-<style asp-src="~/AkibaQuiz.Api/css/akiba-autocomplete.css"
-       asp-append-version="true"
-       at="Head">
-</style>
+        LoadTagAutocomplete = true
+    })
 
 <div class="container-fluid" style="max-width: 1100px;">
 
@@ -1498,7 +1497,4 @@
         refresh();
 
     })();
-</script>
-<script type="module"
-        src="@(Url.Content("~/AkibaQuiz.Api/js/akiba-autocomplete.js") + "?v=1.1.0")">
 </script>

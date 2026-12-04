@@ -1,4 +1,5 @@
 ﻿using AkibaQuiz.Contracts.Models;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
@@ -6,7 +7,7 @@ using System.Text;
 
 namespace AkibaQuiz.Api.Admin
 {
-    public sealed class  QcmAnswerEditorVm
+    public sealed class QcmAnswerEditorVm
     {
         public string? Answer { get; set; }
         public bool IsTrue { get; set; }
@@ -23,8 +24,15 @@ namespace AkibaQuiz.Api.Admin
         [Range(1, long.MaxValue, ErrorMessage = "La catégorie est obligatoire.")]
         public long IdCategory { get; set; }
         public List<long> TagIds { get; set; } = [];
+        [BindNever]
         public IReadOnlyList<CategoryModel> Categories { get; set; } = [];
-        public IReadOnlyList<TagModel> AvailablesTags { get; set; } = [];
+        [BindNever]
+        public IReadOnlyList<TagModel> SelectedTags
+        {
+            get;
+            set;
+        } = [];
+        [BindNever]
         public IReadOnlyList<QuizMediaModel> ExistingMedias { get; set; } = [];
         public string? MediaAssociationsJson { get; set; }
     }

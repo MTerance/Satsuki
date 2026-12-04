@@ -18,6 +18,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using YesSql.Services;
+using AkibaQuiz.Contracts.Models.Media;
 using static Azure.Core.HttpHeader;
 using System.Security.Claims;
 
@@ -461,21 +462,100 @@ namespace AkibaQuiz.Api.Controllers
                     "Au moins une réponse doit être correcte.");
             }
 
+            // ========================================
+            // NORMALISATION DES IDENTIFIANTS DE TAGS
+            // ========================================
+
+            var tagIds = (input.TagIds ?? [])
+                .Distinct()
+                .ToList();
+
+            // Ne transmettre que les identifiants positifs
+            // au service de recherche.
+
+            input.TagIds = tagIds
+                .Where(id => id > 0)
+                .ToList();
 
 
+            // ========================================
+            // CHARGEMENT CIBLE DES REFERENTIELS
+            // ========================================
 
             await FillQcmReferenceAsync(input, ct);
-            if (!ModelState.IsValid)
-                return View("QcmEditor", input);
+
+
+            // ========================================
+            // VALIDATION DE LA CATEGORIE
+            // ========================================
+
+            if (!input.Categories.Any(
+                category => category.Id == input.IdCategory))
+            {
+                ModelState.AddModelError(
+                    nameof(input.IdCategory),
+                    "Catégorie inexistante.");
+            }
+
+
+            // ========================================
+            // VALIDATION DES IDENTIFIANTS DE TAGS
+            // ========================================
+
+            var existingTagIds = input.SelectedTags
+                .Select(tag => tag.Id)
+                .ToHashSet();
+
+            if (tagIds.Any(id =>
+                id <= 0 || !existingTagIds.Contains(id)))
+            {
+                ModelState.AddModelError(
+                    nameof(input.TagIds),
+                    "Un ou plusieurs tags sont invalides.");
+            }
+
+
+            // ========================================
+            // RESTITUTION DES TAGS VALIDES
+            // ========================================
+
+            input.TagIds = input.SelectedTags
+                .Select(tag => tag.Id)
+                .ToList();
+
+
+            // ========================================
+            // RECUPERATION DU QCM EXISTANT
+            // ========================================
 
             var previousQcm = input.Id.HasValue
-                ? await _qcmService.GetByIdAsync(input.Id.Value, ct)
+                ? await _qcmService.GetByIdAsync(
+                    input.Id.Value,
+                    ct)
                 : null;
 
             if (input.Id.HasValue && previousQcm is null)
+            {
                 return NotFound();
+            }
 
-            input.ExistingMedias = previousQcm?.Medias ?? [];
+
+            // ========================================
+            // RESTAURATION DES MEDIAS
+            // ========================================
+
+            input.ExistingMedias =
+                previousQcm?.Medias ?? [];
+
+
+            // ========================================
+            // VALIDATION FINALE
+            // ========================================
+
+            if (!ModelState.IsValid)
+            {
+                return View("QcmEditor", input);
+            }
 
             try
             {
@@ -490,9 +570,7 @@ namespace AkibaQuiz.Api.Controllers
                     Question = input.Question,
                     Answers = validAnswers,
                     IdCategory = input.IdCategory,
-                    TagIds = (input.TagIds ?? [])
-                        .Distinct()
-                        .ToList(),
+                    TagIds = tagIds,
 
                     Medias = mediaAssociations
                 };
@@ -524,18 +602,38 @@ namespace AkibaQuiz.Api.Controllers
 
             return View("QcmEditor", input);
         }
-
-        private async Task FillQcmReferenceAsync(QcmEditorVm model, CancellationToken ct)
+        private async Task FillQcmReferenceAsync(
+            QcmEditorVm model,
+            CancellationToken ct)
         {
-            model.AvailablesTags = await _referenceService.GetTagsAsync(ct);
-            model.Categories = await _referenceService.GetCategoriesAsync(ct);
+            // ========================================
+            // CATEGORIES
+            // ========================================
 
-            while (model.Answers.Count < 4)
+            model.Categories = await _referenceService
+                .GetCategoriesAsync(ct);
+
+
+            // ========================================
+            // CHARGEMENT CIBLE DES TAGS
+            // ========================================
+
+            model.SelectedTags = await _tagLookupService
+                .GetByIdsAsync(model.TagIds ?? [], ct);
+
+
+            // ========================================
+            // EMPLACEMENTS DES PROPOSITIONS
+            // ========================================
+
+            model.Answers ??= new List<QcmAnswerEditorVm>();
+
+            while (model.Answers.Count < 8)
             {
-                model.Answers.Add(new QcmAnswerEditorVm());
+                model.Answers.Add(
+                    new QcmAnswerEditorVm());
             }
         }
-
         #endregion
 
         #region Game Editor
@@ -929,19 +1027,12 @@ namespace AkibaQuiz.Api.Controllers
                     "Le JSON des médias est invalide.");
             }
 
-            if (selected is null || selected.Count > 30)
+            if (selected is null || selected.Count > QuizMediaRules.MaxAssociations)
+            {
                 throw new ApiValidationException(
-                    "Liste de médias invalide (maximum 30 associations).");
-
-            var allowedPhases = new HashSet<string>(
-                StringComparer.Ordinal)
-    {
-        "BeforeQuestion",
-        "DuringQuestion",
-        "BeforeAnswer",
-        "DuringAnswer",
-        "AfterAnswer"
-    };
+                    $"Liste de médias invalide " +
+                    $"(maximum {QuizMediaRules.MaxAssociations} associations).");
+            }
 
             var previousIds = existingMedias
                 .Select(m => m.IdMedia)
@@ -962,7 +1053,7 @@ namespace AkibaQuiz.Api.Controllers
                         m.IdMedia == item.IdMedia &&
                         m.TypeDisplay == item.TypeDisplay);
 
-                if (!allowedPhases.Contains(item.TypeDisplay) &&
+                if (!QuizMediaRules.IsSupportedPhase(item.TypeDisplay) &&
                     !originalPhase)
                 {
                     throw new ApiValidationException(
@@ -998,20 +1089,9 @@ namespace AkibaQuiz.Api.Controllers
                         "Chemin média Orchard invalide.");
                 }
 
-                string kind = Path.GetExtension(path)
-                    .ToLowerInvariant() switch
-                {
-                    ".png" or ".jpg" or ".jpeg"
-                        or ".gif" or ".webp" => "Image",
-
-                    ".mp3" or ".ogg" or ".wav"
-                        or ".m4a" => "Audio",
-
-                    ".mp4" or ".webm" or ".mov" => "Video",
-
-                    _ => throw new ApiValidationException(
-                        "Format média non pris en charge.")
-                };
+                string kind = QuizMediaRules.GetMediaType(path)
+                    ?? throw new ApiValidationException(
+                        "Format média non pris en charge.");
 
                 var file = await _mediaFileStore.GetFileInfoAsync(path);
 

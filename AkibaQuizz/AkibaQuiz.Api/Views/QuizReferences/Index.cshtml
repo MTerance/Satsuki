@@ -42,10 +42,6 @@
        asp-append-version="true"
        at="Head">
 </style>
-<style asp-src="~/AkibaQuiz.Api/css/akiba-autocomplete.css"
-       asp-append-version="true"
-       at="Head">
-</style>
 
 <div class="akiba-admin akiba-references"
      id="akiba-references">
@@ -173,94 +169,6 @@
         </section>
     }
 
-    @if (canManageReferences)
-    {
-        <section id="akiba-autocomplete-test"
-                 class="akiba-section akiba-card">
-
-            <h2 class="akiba-section-title">
-                Qualification temporaire — TagAutocomplete
-            </h2>
-
-            <div class="akiba-grid akiba-grid-2">
-
-                @* SELECTION MULTIPLE *@
-
-                <section class="akiba-card">
-
-                    <h3 class="akiba-card-title">
-                        Sélection multiple
-                    </h3>
-
-                    <form id="autocomplete-test-multiple"
-                          method="get">
-
-                        @await Html.PartialAsync(
-                            "../Shared/AkibaAdmin/_TagAutocomplete.cshtml",
-                            new TagAutocompleteVm
-                            {
-                                Id = "test-tags-multiple",
-
-                                FieldName = "TagsIds",
-
-                                Label = "Tags associés",
-
-                                Multiple = true,
-
-                                SelectedTags = Model.Tags
-                                    .OrderBy(t => t.Id)
-                                    .Take(2)
-                                    .ToList()
-                            })
-
-                    </form>
-
-                </section>
-
-
-                @* SELECTION UNIQUE *@
-
-                <section class="akiba-card">
-
-                    <h3 class="akiba-card-title">
-                        Sélection unique
-                    </h3>
-
-                    <form id="autocomplete-test-single"
-                          method="get">
-
-                        @await Html.PartialAsync(
-                            "../Shared/AkibaAdmin/_TagAutocomplete.cshtml",
-                            new TagAutocompleteVm
-                            {
-                                Id = "test-tags-single",
-
-                                FieldName = "TagId",
-
-                                Label = "Filtrer par tag",
-
-                                Multiple = false,
-
-                                EmptySelectionText =
-                                    "Tous les tags"
-                            })
-
-                    </form>
-
-                </section>
-
-            </div>
-
-            <p class="akiba-ref-help">
-
-                Zone temporaire de qualification.
-                Aucune sauvegarde en base de données.
-
-            </p>
-
-        </section>
-    }
-
     @* ========================================
        DIALOGUE UNIQUE
        ======================================== *@
@@ -276,12 +184,5 @@
 {
     <script type="module"
             src="@Url.Content("~/AkibaQuiz.Api/js/akiba-tags.js")">
-    </script>
-}
-
-@if (canManageReferences)
-{
-    <script type="module"
-            src="@(Url.Content("~/AkibaQuiz.Api/js/akiba-autocomplete.js") + "?v=1.1.0")">
     </script>
 }

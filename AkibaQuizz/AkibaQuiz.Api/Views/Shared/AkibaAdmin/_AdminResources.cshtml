@@ -9,6 +9,27 @@
 @if (Model.LoadJavaScript)
 {
     <script type="module"
-            src="@Url.Content("~/AkibaQuiz.Api/js/akiba-admin.js")">
+            asp-src="~/AkibaQuiz.Api/js/akiba-admin.js"
+            asp-append-version="true"
+            at="Inline">
+    </script>
+}
+
+@* ========================================
+   TAG AUTOCOMPLETE
+   TP 5.3.8.3.6.M
+   ======================================== *@
+
+@if (Model.LoadTagAutocomplete)
+{
+    <style asp-src="~/AkibaQuiz.Api/css/akiba-autocomplete.css"
+           asp-append-version="true"
+           at="Head">
+    </style>
+
+    <script asp-src="~/AkibaQuiz.Api/js/akiba-autocomplete.js"
+            asp-append-version="true"
+            type="module"
+            at="Foot">
     </script>
 }

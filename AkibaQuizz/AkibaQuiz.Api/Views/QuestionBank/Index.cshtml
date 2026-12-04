@@ -271,16 +271,12 @@
     "../Shared/AkibaAdmin/_AdminResources.cshtml",
     new AdminResourcesVm
     {
-        LoadJavaScript = false
+        LoadJavaScript = false,
+        LoadTagAutocomplete = true
     })
 
 
 <style asp-src="~/AkibaQuiz.Api/css/akiba-question-bank.css"
-       asp-append-version="true"
-       at="Head">
-</style>
-
-<style asp-src="~/AkibaQuiz.Api/css/akiba-autocomplete.css"
        asp-append-version="true"
        at="Head">
 </style>
@@ -791,11 +787,3 @@
     </section>
 
 </div>
-
-
-@* ========================================
-   MODULE AUTOCOMPLETION
-   ======================================== *@
-<script type="module"
-        src="@(Url.Content("~/AkibaQuiz.Api/js/akiba-autocomplete.js") + "?v=1.1.0")">
-</script>
