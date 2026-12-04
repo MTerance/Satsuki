@@ -1,0 +1,277 @@
+/*
+    AkibaQuizz - Tag Autocomplete
+    Version: 1.0.0
+*/
+
+/* ========================================
+   CONTENEUR
+   ======================================== */
+
+.akiba-admin .akiba-tag-autocomplete {
+    position: relative;
+    min-width: 0;
+    width: 100%;
+}
+
+.akiba-tag-autocomplete [hidden] {
+    display: none !important;
+}
+
+.akiba-admin .akiba-ac-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+    .akiba-admin .akiba-ac-header label {
+        margin: 0;
+        color: var(--akiba-text, #f4f7fc);
+        font-weight: 600;
+    }
+
+.akiba-admin .akiba-ac-count {
+    color: var(--akiba-text-muted, #b8c5dc);
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+}
+
+
+/* ========================================
+   TAGS SELECTIONNES
+   ======================================== */
+
+.akiba-admin .akiba-ac-selection {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 10px;
+    min-width: 0;
+}
+
+.akiba-admin .akiba-ac-chip {
+    --akiba-chip-color: #718096;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    max-width: 100%;
+    min-width: 0;
+    padding: 4px 8px;
+    color: var(--akiba-text, #f4f7fc);
+    background: var(--akiba-bg, #10182f);
+    border: 1px solid var(--akiba-chip-color);
+    border-radius: 6px;
+    font-size: 0.8rem;
+    line-height: 1.5;
+}
+
+.akiba-admin .akiba-ac-dot {
+    flex: 0 0 9px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--akiba-chip-color, #718096);
+}
+
+.akiba-admin .akiba-ac-chip-name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.akiba-admin .akiba-ac-empty-selection {
+    color: var(--akiba-text-muted, #b8c5dc);
+    font-size: 0.8rem;
+}
+
+.akiba-admin .akiba-ac-remove {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    color: var(--akiba-text-muted, #b8c5dc);
+    background: transparent;
+    border: 0;
+    border-radius: 4px;
+    font-size: 1rem;
+    cursor: pointer;
+}
+
+    .akiba-admin .akiba-ac-remove:hover {
+        color: var(--akiba-danger, #fb7185);
+        background: rgba(251, 113, 133, 0.12);
+    }
+
+
+/* ========================================
+   CHAMP DE RECHERCHE
+   ======================================== */
+
+.akiba-admin .akiba-ac-search {
+    position: relative;
+    min-width: 0;
+}
+
+.akiba-admin .akiba-ac-input-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.akiba-admin .akiba-ac-input {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 42px;
+    padding: 9px 36px 9px 36px;
+    color: var(--akiba-text, #f4f7fc);
+    background: var(--akiba-bg, #10182f);
+    border: 1px solid var(--akiba-border, #405477);
+    border-radius: var(--akiba-radius-md, 8px);
+    font-size: 0.875rem;
+}
+
+    .akiba-admin .akiba-ac-input::placeholder {
+        color: var(--akiba-text-muted, #b8c5dc);
+        opacity: 1;
+    }
+
+    .akiba-admin .akiba-ac-input:focus {
+        border-color: var(--akiba-primary, #35d6e8);
+        outline: 2px solid var(--akiba-primary, #35d6e8);
+        outline-offset: 1px;
+    }
+
+    .akiba-admin .akiba-ac-input::-webkit-search-cancel-button {
+        -webkit-appearance: none;
+    }
+
+.akiba-admin .akiba-ac-search-icon {
+    position: absolute;
+    left: 12px;
+    color: var(--akiba-primary, #35d6e8);
+    pointer-events: none;
+}
+
+.akiba-admin .akiba-ac-clear {
+    position: absolute;
+    right: 6px;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    color: var(--akiba-text-muted, #b8c5dc);
+    background: transparent;
+    border: 0;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 1.2rem;
+}
+
+
+/* ========================================
+   LISTE DES SUGGESTIONS
+   ======================================== */
+
+.akiba-admin .akiba-ac-dropdown {
+    position: relative;
+    width: 100%;
+    margin-top: 5px;
+    background: var(--akiba-surface, #1c2946);
+    border: 1px solid var(--akiba-border, #405477);
+    border-radius: var(--akiba-radius-md, 8px);
+    overflow: hidden;
+}
+
+.akiba-admin .akiba-ac-results {
+    max-height: 240px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.akiba-admin .akiba-ac-option {
+    --akiba-chip-color: #718096;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    padding: 10px 12px;
+    color: var(--akiba-text, #f4f7fc);
+    border-bottom: 1px solid var(--akiba-border, #405477);
+    cursor: pointer;
+    font-size: 0.85rem;
+}
+
+    .akiba-admin .akiba-ac-option:last-child {
+        border-bottom: 0;
+    }
+
+    .akiba-admin .akiba-ac-option:hover,
+    .akiba-admin .akiba-ac-option[data-active="true"] {
+        background: var(--akiba-surface-hover, #263757);
+        box-shadow: inset 3px 0 0 var(--akiba-primary, #35d6e8);
+    }
+
+.akiba-admin .akiba-ac-option-name {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.akiba-admin .akiba-ac-option-add {
+    flex-shrink: 0;
+    color: var(--akiba-primary, #35d6e8);
+    font-size: 1.1rem;
+}
+
+
+/* ========================================
+   ETATS DE RECHERCHE
+   ======================================== */
+
+.akiba-admin .akiba-ac-status {
+    margin-top: 7px;
+    color: var(--akiba-text-muted, #b8c5dc);
+    font-size: 0.75rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+    .akiba-admin .akiba-ac-status[data-state="loading"] {
+        color: var(--akiba-primary, #35d6e8);
+    }
+
+    .akiba-admin .akiba-ac-status[data-state="error"] {
+        color: var(--akiba-danger, #fb7185);
+    }
+
+.akiba-admin .akiba-ac-remove:focus-visible,
+.akiba-admin .akiba-ac-clear:focus-visible {
+    outline: 2px solid var(--akiba-primary, #35d6e8);
+    outline-offset: 2px;
+}
+
+
+/* ========================================
+   RESPONSIVE
+   ======================================== */
+
+@media (max-width: 480px) {
+
+    .akiba-admin .akiba-ac-chip {
+        font-size: 0.75rem;
+    }
+
+    .akiba-admin .akiba-ac-remove {
+        width: 28px;
+        height: 28px;
+    }
+
+    .akiba-admin .akiba-ac-results {
+        max-height: 200px;
+    }
+}

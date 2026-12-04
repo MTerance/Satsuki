@@ -1,0 +1,228 @@
+@using System
+@using System.Linq
+@using System.Globalization
+@using System.Text.RegularExpressions
+
+@model AkibaQuiz.Api.Admin.Shared.TagAutocompleteVm
+
+@{
+    var searchUrl = Url.Action(
+        "Search",
+        "TagLookup",
+        new { area = "AkibaQuiz.Api" })
+        ?? throw new InvalidOperationException(
+            "Route TagLookup.Search introuvable.");
+
+    var selectedTags = Model.SelectedTags
+        .Where(tag => tag.Id > 0)
+        .GroupBy(tag => tag.Id)
+        .Select(group => group.First())
+        .Take(Model.Multiple ? int.MaxValue : 1)
+        .ToList();
+
+    var inputId = $"{Model.Id}-input";
+    var listId = $"{Model.Id}-list";
+    var helpId = $"{Model.Id}-help";
+    var labelId = $"{Model.Id}-label";
+}
+
+<div id="@Model.Id"
+     class="akiba-tag-autocomplete"
+     data-akiba-autocomplete
+     data-search-url="@searchUrl"
+     data-field-name="@Model.FieldName"
+     data-mode="@(Model.Multiple ? "multiple" : "single")"
+     data-empty-value="@Model.EmptyValue"
+     data-empty-text="@Model.EmptySelectionText">
+
+
+    @* ========================================
+       1. EN-TETE
+       ======================================== *@
+
+    <div class="akiba-ac-header">
+
+        <label id="@labelId"
+               for="@inputId"
+               class="akiba-label">
+
+            @Model.Label
+
+        </label>
+
+        <span class="akiba-ac-count"
+              data-ac-count>
+
+            @selectedTags.Count sélectionné(s)
+
+        </span>
+
+    </div>
+
+
+    @* ========================================
+       2. SELECTION ACTUELLE
+       ======================================== *@
+
+    <div class="akiba-ac-selection"
+         data-ac-selection>
+
+        @foreach (var tag in selectedTags)
+        {
+            var id = tag.Id.ToString(
+                CultureInfo.InvariantCulture);
+
+            var color = Regex.IsMatch(
+                tag.Color ?? "",
+                @"\A#[0-9a-fA-F]{6}\z")
+                ? tag.Color
+                : "#718096";
+
+            <span class="akiba-ac-chip"
+                  data-ac-selected
+                  data-tag-id="@id"
+                  data-tag-name="@tag.Name"
+                  data-tag-color="@tag.Color"
+                  style="--akiba-chip-color: @color;">
+
+                <span class="akiba-ac-dot"
+                      aria-hidden="true">
+                </span>
+
+                <span class="akiba-ac-chip-name">
+                    @tag.Name
+                </span>
+
+            </span>
+        }
+
+        @if (selectedTags.Count == 0)
+        {
+            <span class="akiba-ac-empty-selection">
+                @Model.EmptySelectionText
+            </span>
+        }
+
+    </div>
+
+
+    @* ========================================
+       3. CHAMPS TRANSMIS AU FORMULAIRE
+       ======================================== *@
+
+    <div data-ac-hidden-inputs>
+
+        @foreach (var tag in selectedTags)
+        {
+            <input type="hidden"
+                   name="@Model.FieldName"
+                   value="@tag.Id.ToString(CultureInfo.InvariantCulture)" />
+        }
+
+        @if (!Model.Multiple && selectedTags.Count == 0)
+        {
+            <input type="hidden"
+                   name="@Model.FieldName"
+                   value="@Model.EmptyValue" />
+        }
+
+    </div>
+
+
+    @* ========================================
+       4. RECHERCHE
+       ======================================== *@
+
+    <div class="akiba-ac-search"
+         data-ac-search
+         hidden>
+
+        <div class="akiba-ac-input-wrapper">
+
+            <svg class="akiba-ac-search-icon"
+                 xmlns="http://www.w3.org/2000/svg"
+                 width="18"
+                 height="18"
+                 viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="1.75"
+                 stroke-linecap="round"
+                 aria-hidden="true">
+
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-4-4" />
+
+            </svg>
+
+            <input type="search"
+                   id="@inputId"
+                   class="akiba-ac-input"
+                   data-ac-input
+                   placeholder="@Model.Placeholder"
+                   autocomplete="off"
+                   spellcheck="false"
+                   maxlength="80"
+                   role="combobox"
+                   aria-autocomplete="list"
+                   aria-haspopup="listbox"
+                   aria-expanded="false"
+                   aria-controls="@listId"
+                   aria-describedby="@helpId" />
+
+            <button type="button"
+                    class="akiba-ac-clear"
+                    data-ac-clear
+                    aria-label="Effacer la recherche"
+                    hidden>
+
+                ×
+
+            </button>
+
+        </div>
+
+
+        @* ====================================
+           5. SUGGESTIONS
+           ==================================== *@
+
+        <div class="akiba-ac-dropdown"
+             data-ac-dropdown
+             hidden>
+
+            <div id="@listId"
+                 class="akiba-ac-results"
+                 data-ac-results
+                 role="listbox"
+                 aria-labelledby="@labelId">
+            </div>
+
+        </div>
+
+    </div>
+
+
+    @* ========================================
+       6. INFORMATIONS ET ACCESSIBILITE
+       ======================================== *@
+
+    <div id="@helpId"
+         class="akiba-ac-status"
+         data-ac-status
+         role="status"
+         aria-live="polite">
+
+        Saisir au moins deux caractères.
+
+    </div>
+
+    <noscript>
+        <p class="akiba-ac-status">
+            JavaScript est nécessaire pour modifier
+            la sélection des tags.
+            Les associations existantes sont conservées.
+        </p>
+    </noscript>
+
+</div>

@@ -2,6 +2,7 @@
 using AkibaQuiz.Application.Interfaces;
 using AkibaQuiz.Contracts;
 using AkibaQuiz.Contracts.Models;
+using AkibaQuiz.Application.Interfaces.References;
 using AkibaQuiz.Contracts.Requests;
 using AkibaQuiz.Api.Security;
 using Microsoft.AspNetCore.Authorization;
@@ -29,6 +30,7 @@ namespace AkibaQuiz.Api.Controllers
         private readonly IAuthorizationService _authorizationService;
         private readonly IQuestionService _questionService;
         private readonly IQcmService _qcmService;
+        private readonly ITagLookupService _tagLookupService;
         private readonly IGameService _gameService;
         private readonly IMediaCatalogService _mediaCatalogService;
 
@@ -36,12 +38,13 @@ namespace AkibaQuiz.Api.Controllers
 
         private readonly IReferenceService _referenceService;
 
-        public QuizStudioController(IQuestionService questionService, IQcmService qcmService, IGameService gameService, IReferenceService referenceService, IMediaCatalogService mediaCatalogService, IMediaFileStore mediaFileStore, IQuestionCatalogService questionCatalogService, IAuthorizationService authorizationService)
+        public QuizStudioController(IQuestionService questionService, IQcmService qcmService, IGameService gameService, IReferenceService referenceService, IMediaCatalogService mediaCatalogService, IMediaFileStore mediaFileStore, IQuestionCatalogService questionCatalogService, IAuthorizationService authorizationService, ITagLookupService tagLookupService)
         {
             _questionService = questionService;
             _qcmService = qcmService;
             _referenceService = referenceService;
             _gameService = gameService;
+            _tagLookupService = tagLookupService;
             _mediaCatalogService = mediaCatalogService;
             _mediaFileStore = mediaFileStore;
             _authorizationService = authorizationService;
@@ -85,10 +88,11 @@ namespace AkibaQuiz.Api.Controllers
         }
 
         #region Question Editor
-
         [HttpGet]
         [Admin("AkibaQuiz/Studio/QuestionEditor")]
-        public async Task<IActionResult> QuestionEditor(long? id, CancellationToken ct)
+        public async Task<IActionResult> QuestionEditor(
+            long? id,
+            CancellationToken ct)
         {
             if (!await _authorizationService.AuthorizeAsync(
                 User,
@@ -99,42 +103,89 @@ namespace AkibaQuiz.Api.Controllers
 
             if (id is <= 0)
             {
-                return BadRequest("Identifiant de question invalide.");
+                return BadRequest(
+                    "Identifiant de question invalide.");
             }
 
-            var categories = await _referenceService.GetCategoriesAsync(ct);
-            var tags = await _referenceService.GetTagsAsync(ct);
-            if (id.HasValue)
-            {
-                var question = await _questionService.GetByIdAsync(id.Value, ct);
-                if (question == null)
-                {
-                    return NotFound();
-                }
-                var model = new QuestionEditorVm
-                {
-                    Id = question.Id,
-                    Question = question.Question,
-                    Answer = question.Answer,
-                    IdCategory = question.IdCategory,
-                    TagsIds = question.Tags.Select(t => t.Id).ToList(),
-                    Categories = categories,
-                    AvailablesTags = tags,
-                    ExistingMedia = question.Medias
-                };
-                return View(model);
-            }
-            else
+            // ========================================
+            // CHARGEMENT DES CATEGORIES
+            // ========================================
+
+            var categories = await _referenceService
+                .GetCategoriesAsync(ct);
+
+
+            // ========================================
+            // MODE CREATION
+            // ========================================
+
+            if (!id.HasValue)
             {
                 var model = new QuestionEditorVm
                 {
-                    Categories = categories,
-                    AvailablesTags = tags
+                    Categories = categories
                 };
+
                 return View(model);
             }
+
+
+            // ========================================
+            // MODE MODIFICATION
+            // ========================================
+
+            var question = await _questionService
+                .GetByIdAsync(id.Value, ct);
+
+            if (question is null)
+            {
+                return NotFound();
+            }
+
+
+            // ========================================
+            // IDENTIFIANTS DES TAGS ASSOCIES
+            // ========================================
+
+            var tagIds = question.Tags
+                .Select(tag => tag.Id)
+                .Distinct()
+                .ToList();
+
+
+            // ========================================
+            // CHARGEMENT CIBLE
+            // ========================================
+
+            var selectedTags = await _tagLookupService
+                .GetByIdsAsync(tagIds, ct);
+
+
+            // ========================================
+            // CONSTRUCTION DU VIEWMODEL
+            // ========================================
+
+            var editorModel = new QuestionEditorVm
+            {
+                Id = question.Id,
+
+                Question = question.Question,
+
+                Answer = question.Answer,
+
+                IdCategory = question.IdCategory,
+
+                Categories = categories,
+
+                TagsIds = tagIds,
+
+                SelectedTags = selectedTags,
+
+                ExistingMedia = question.Medias
+            };
+
+            return View(editorModel);
         }
-
         [Admin("AkibaQuiz/Studio/SaveQuestion")]
         [HttpPost]
         [ValidateAntiForgeryToken]
@@ -168,30 +219,63 @@ namespace AkibaQuiz.Api.Controllers
             if (input.Id is <= 0)
                 return BadRequest();
 
+            // ========================================
+            // VALIDATION DE LA CATEGORIE
+            // ========================================
+
             input.Categories = await _referenceService
                 .GetCategoriesAsync(ct);
 
-            input.AvailablesTags = await _referenceService
-                .GetTagsAsync(ct);
-
-            if (!input.Categories.Any(c => c.Id == input.IdCategory))
+            if (!input.Categories.Any(
+                category => category.Id == input.IdCategory))
             {
                 ModelState.AddModelError(
                     nameof(input.IdCategory),
                     "Catégorie inexistante.");
             }
 
+
+            // ========================================
+            // NORMALISATION DES IDENTIFIANTS
+            // ========================================
+
             var tagIds = (input.TagsIds ?? [])
                 .Distinct()
                 .ToList();
 
+
+            // ========================================
+            // CHARGEMENT CIBLE DES TAGS
+            // ========================================
+
+            input.SelectedTags = await _tagLookupService
+                .GetByIdsAsync(tagIds, ct);
+
+
+            // ========================================
+            // VALIDATION DE LEUR EXISTENCE
+            // ========================================
+
+            var existingTagIds = input.SelectedTags
+                .Select(tag => tag.Id)
+                .ToHashSet();
+
             if (tagIds.Any(id =>
-                !input.AvailablesTags.Any(t => t.Id == id)))
+                id <= 0 || !existingTagIds.Contains(id)))
             {
                 ModelState.AddModelError(
                     nameof(input.TagsIds),
                     "Un ou plusieurs tags sont invalides.");
             }
+
+
+            // ========================================
+            // RESTITUTION DE LA SELECTION VALIDE
+            // ========================================
+
+            input.TagsIds = input.SelectedTags
+                .Select(tag => tag.Id)
+                .ToList();
 
             var existing = input.Id.HasValue
                 ? await _questionService.GetByIdAsync(input.Id.Value, ct)
@@ -473,10 +557,7 @@ namespace AkibaQuiz.Api.Controllers
             var model = new GameEditorVm
             {
                 Categories = await _referenceService
-                    .GetCategoriesAsync(ct),
-
-                Tags = await _referenceService
-                    .GetTagsAsync(ct)
+                    .GetCategoriesAsync(ct)
             };
 
             if (id.HasValue)

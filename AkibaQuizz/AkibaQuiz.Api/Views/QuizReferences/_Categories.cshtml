@@ -1,0 +1,283 @@
+@using System.Linq
+@using System.Globalization
+@using AkibaQuiz.Api.Admin.Shared
+
+@model AkibaQuiz.Api.Admin.ReferenceAdminVm
+
+@{
+    var area = new { area = "AkibaQuiz.Api" };
+
+    var culture =
+        CultureInfo.GetCultureInfo("fr-FR");
+
+    var categories = Model.Categories
+        .OrderBy(c => c.Name)
+        .ThenBy(c => c.Id)
+        .ToList();
+
+    var createUrl = Url.Action(
+        "CreateCategory",
+        "QuizReferences",
+        area);
+
+    var renameUrl = Url.Action(
+        "RenameCategory",
+        "QuizReferences",
+        area);
+
+    var deleteUrl = Url.Action(
+        "DeleteCategory",
+        "QuizReferences",
+        area);
+}
+
+
+<div id="akiba-categories">
+
+
+    @* ========================================
+       1. INDICATEURS
+       ======================================== *@
+
+    <section class="akiba-ref-statistics"
+             aria-label="Statistiques des catégories">
+
+        <div class="akiba-card akiba-ref-stat">
+
+            <span class="akiba-ref-stat-label">
+
+                Catégories enregistrées
+
+            </span>
+
+            <strong class="akiba-ref-stat-value">
+
+                @categories.Count.ToString("N0", culture)
+
+            </strong>
+
+            <span class="akiba-ref-stat-detail">
+
+                Référentiel de classification
+
+            </span>
+
+        </div>
+
+    </section>
+
+
+    @* ========================================
+       2. CREATION
+       ======================================== *@
+
+    <section class="akiba-section akiba-card">
+
+        <h2 class="akiba-section-title">
+
+            Créer une catégorie
+
+        </h2>
+
+        <form method="post"
+              action="@createUrl"
+              class="akiba-ref-create-form"
+              data-akiba-submit-once>
+
+            @Html.AntiForgeryToken()
+
+            <div class="akiba-ref-field">
+
+                <label for="new-category-name">
+
+                    Nom de la catégorie *
+
+                </label>
+
+                <input type="text"
+                       id="new-category-name"
+                       name="name"
+                       class="akiba-input akiba-ref-input"
+                       minlength="2"
+                       maxlength="80"
+                       placeholder="Nouvelle catégorie..."
+                       aria-describedby="new-category-help"
+                       required />
+
+            </div>
+
+            <button type="submit"
+                    class="akiba-btn akiba-btn-primary">
+
+                + Ajouter
+
+            </button>
+
+        </form>
+
+        <p id="new-category-help"
+           class="akiba-ref-help">
+
+            Le nom doit contenir entre 2 et 80
+            caractères et être unique.
+
+        </p>
+
+    </section>
+
+
+    @* ========================================
+       3. LISTE DES CATEGORIES
+       ======================================== *@
+
+    <section class="akiba-section akiba-card">
+
+        <div class="akiba-ref-list-header">
+
+            <h2 class="akiba-section-title">
+
+                Catégories existantes
+
+            </h2>
+
+            <span class="akiba-muted">
+
+                @categories.Count.ToString("N0", culture)
+                @(categories.Count == 1
+                    ? "catégorie"
+                    : "catégories")
+
+            </span>
+
+        </div>
+
+
+        @if (categories.Count == 0)
+        {
+            @await Html.PartialAsync(
+                "../Shared/AkibaAdmin/_EmptyState.cshtml",
+                new EmptyStateVm
+                {
+                    Title = "Aucune catégorie disponible",
+
+                    Description =
+                        "Créer une première catégorie " +
+                        "pour organiser les questions.",
+
+                    ActionLabel =
+                        "Créer une catégorie",
+
+                    ActionUrl =
+                        "#new-category-name"
+                })
+        }
+        else
+        {
+            <ul class="akiba-ref-list">
+
+                @foreach (var category in categories)
+                {
+                    var inputId =
+                        $"category-name-{category.Id}";
+
+                    var deleteMessage =
+                        $"Confirmer la suppression de " +
+                        $"la catégorie « {category.Name} » ? " +
+                        "Cette opération est définitive. " +
+                        "Une catégorie utilisée par des " +
+                        "questions ne peut pas être supprimée.";
+
+                    <li class="akiba-ref-item"
+                        data-category-id="@category.Id">
+
+
+                        @* IDENTIFIANT *@
+
+                        <span class="akiba-ref-id">
+
+                            ID : @category.Id
+
+                        </span>
+
+
+                        @* RENOMMAGE *@
+
+                        <form method="post"
+                              action="@renameUrl"
+                              class="akiba-ref-update-form"
+                              data-akiba-submit-once>
+
+                            @Html.AntiForgeryToken()
+
+                            <input type="hidden"
+                                   name="id"
+                                   value="@category.Id" />
+
+                            <input type="hidden"
+                                   name="returnToIndex"
+                                   value="true" />
+
+                            <div class="akiba-ref-field">
+
+                                <label for="@inputId">
+
+                                    Nom de la catégorie
+
+                                </label>
+
+                                <input type="text"
+                                       id="@inputId"
+                                       name="name"
+                                       value="@category.Name"
+                                       class="akiba-input akiba-ref-input"
+                                       minlength="2"
+                                       maxlength="80"
+                                       required />
+
+                            </div>
+
+                            <button type="submit"
+                                    class="akiba-btn akiba-btn-secondary"
+                                    aria-label="@($"Enregistrer la catégorie {category.Name}")">
+
+                                Enregistrer
+
+                            </button>
+
+                        </form>
+
+
+                        @* SUPPRESSION *@
+
+                        <form method="post"
+                              action="@deleteUrl"
+                              class="akiba-ref-delete-form"
+                              data-akiba-submit-once
+                              data-akiba-confirm
+                              data-akiba-confirm-title="Supprimer cette catégorie ?"
+                              data-akiba-confirm-message="@deleteMessage"
+                              data-akiba-confirm-label="Supprimer"
+                              data-akiba-confirm-variant="danger">
+
+                            @Html.AntiForgeryToken()
+
+                            <input type="hidden"
+                                   name="id"
+                                   value="@category.Id" />
+
+                            <button type="submit"
+                                    class="akiba-btn akiba-ref-delete-button"
+                                    aria-label="@($"Supprimer la catégorie {category.Name}")">
+
+                                Supprimer
+
+                            </button>
+
+                        </form>
+
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+</div>

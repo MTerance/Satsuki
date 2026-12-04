@@ -47,6 +47,20 @@
         ?? throw new InvalidOperationException(
             "Route de pagination introuvable.");
 
+    var removeTagFilterUrl = Url.Action(
+        "Index",
+        "QuestionBank",
+        new
+        {
+            area,
+            Text = filters.Text,
+            Kind = filters.Kind,
+            CategoryId = filters.CategoryId,
+            Page = 1,
+            PageSize = filters.PageSize
+        }) ?? indexUrl;
+
+
     // ========================================
     // STATISTIQUES
     // ========================================
@@ -56,6 +70,7 @@
 
     var pageQcmCount = catalog.Items.Count(
         q => q.Type == "QCM");
+
 
     // ========================================
     // PAGINATION
@@ -95,6 +110,7 @@
             : null
     };
 
+
     // ========================================
     // COMPOSANTS DE FILTRAGE
     // ========================================
@@ -115,6 +131,7 @@
         Id = "catalogKind",
         Name = "Kind",
         Label = "Type",
+
         SelectedValue = filters.Kind,
 
         Options = new SelectOptionVm[]
@@ -143,23 +160,43 @@
             .ToList()
     };
 
-    var tagField = new SelectFieldVm
+
+    // ========================================
+    // AUTOCOMPLETION DU FILTRE TAG
+    // ========================================
+
+    var selectedTag = filters.TagId.HasValue
+        ? Model.SelectedTags.FirstOrDefault(
+            t => t.Id == filters.TagId.Value)
+        : null;
+
+    var missingTag =
+        filters.TagId.HasValue &&
+        selectedTag is null;
+
+    var tagAutocomplete = new TagAutocompleteVm
     {
-        Id = "catalogTag",
-        Name = "TagId",
+        Id = "question-bank-tag-autocomplete",
+
+        FieldName = "TagId",
+
         Label = "Tag",
 
-        SelectedValue = filters.TagId?.ToString(
-            CultureInfo.InvariantCulture),
+        Placeholder = "Rechercher un tag...",
 
-        EmptyOptionLabel = "Tous les tags",
+        Multiple = false,
 
-        Options = Model.Tags
-            .Select(t => new SelectOptionVm(
-                t.Id.ToString(CultureInfo.InvariantCulture),
-                t.Name))
-            .ToList()
+        EmptyValue = "",
+
+        SelectedTags = Model.SelectedTags,
+
+        EmptySelectionText = "Tous les tags"
     };
+
+
+    // ========================================
+    // TAILLE DE PAGE
+    // ========================================
 
     var pageSizeField = new SelectFieldVm
     {
@@ -181,6 +218,7 @@
     {
         ResetUrl = indexUrl
     };
+
 
     // ========================================
     // FILTRES ACTIFS
@@ -217,15 +255,17 @@
 
     if (filters.TagId.HasValue)
     {
-        var tag = Model.Tags.FirstOrDefault(
-            t => t.Id == filters.TagId.Value);
-
         activeFilters.Add(
-            tag is null
-                ? $"Tag #{filters.TagId}"
-                : $"Tag : {tag.Name}");
+            selectedTag is null
+                ? $"Tag #{filters.TagId} (introuvable)"
+                : $"Tag : {selectedTag.Name}");
     }
 }
+
+
+@* ========================================
+   RESSOURCES COMMUNES
+   ======================================== *@
 
 @await Html.PartialAsync(
     "../Shared/AkibaAdmin/_AdminResources.cshtml",
@@ -234,27 +274,42 @@
         LoadJavaScript = false
     })
 
+
 <style asp-src="~/AkibaQuiz.Api/css/akiba-question-bank.css"
        asp-append-version="true"
        at="Head">
 </style>
 
+<style asp-src="~/AkibaQuiz.Api/css/akiba-autocomplete.css"
+       asp-append-version="true"
+       at="Head">
+</style>
+
+
 <div class="akiba-admin akiba-question-bank"
      id="akiba-question-bank">
 
-    <!-- 1. EN-TETE -->
+
+    @* ========================================
+       1. EN-TETE
+       ======================================== *@
+
     @await Html.PartialAsync(
-            "../Shared/AkibaAdmin/_PageHeader.cshtml",
-            new PageHeaderVm
-            {
-                Title = "Banque de questions",
+        "../Shared/AkibaAdmin/_PageHeader.cshtml",
+        new PageHeaderVm
+        {
+            Title = "Banque de questions",
 
-                Subtitle =
-                    "Rechercher, créer et administrer " +
-                    "les questions du catalogue."
-            })
+            Subtitle =
+                "Rechercher, créer et administrer " +
+                "les questions du catalogue."
+        })
 
-    <!-- 2. NOTIFICATIONS -->
+
+    @* ========================================
+       2. NOTIFICATIONS
+       ======================================== *@
+
     @if (TempData["Notice"] is string notice)
     {
         @await Html.PartialAsync(
@@ -262,7 +317,10 @@
             notice)
     }
 
-    <!-- 3. INDICATEURS -->
+
+    @* ========================================
+       3. INDICATEURS
+       ======================================== *@
 
     <section class="akiba-bank-statistics"
              aria-label="Indicateurs du catalogue">
@@ -286,6 +344,7 @@
 
         </div>
 
+
         <div class="akiba-card akiba-bank-stat
             akiba-bank-stat-qa">
 
@@ -302,6 +361,7 @@
             </span>
 
         </div>
+
 
         <div class="akiba-card akiba-bank-stat
             akiba-bank-stat-qcm">
@@ -322,7 +382,10 @@
 
     </section>
 
-    <!-- 4. ACTIONS RAPIDES -->
+
+    @* ========================================
+       4. ACTIONS RAPIDES
+       ======================================== *@
 
     <div class="akiba-bank-actions">
 
@@ -374,7 +437,10 @@
 
     </div>
 
-    <!-- 5. RECHERCHE ET FILTRAGE -->
+
+    @* ========================================
+       5. RECHERCHE ET FILTRAGE
+       ======================================== *@
 
     <section class="akiba-section akiba-card">
 
@@ -382,13 +448,19 @@
             Filtres de recherche
         </h2>
 
-        <form method="get" action="@indexUrl">
+        <form id="akiba-question-bank-filter-form"
+              method="get"
+              action="@indexUrl">
 
             <input type="hidden"
                    name="Page"
                    value="1" />
 
+
             <div class="akiba-bank-filter-grid">
+
+
+                @* RECHERCHE TEXTUELLE *@
 
                 <div class="akiba-bank-search-field">
 
@@ -398,6 +470,9 @@
 
                 </div>
 
+
+                @* TYPE DE QUESTION *@
+
                 <div>
 
                     @await Html.PartialAsync(
@@ -405,6 +480,9 @@
                         kindField)
 
                 </div>
+
+
+                @* CATEGORIE *@
 
                 <div>
 
@@ -414,13 +492,56 @@
 
                 </div>
 
-                <div>
 
-                    @await Html.PartialAsync(
-                        "../Shared/AkibaAdmin/_SelectField.cshtml",
-                        tagField)
+                @* ====================================
+                   NOUVEAU FILTRE TAG
+                   ==================================== *@
+
+                <div class="akiba-bank-tag-filter">
+
+                    @if (missingTag)
+                    {
+                        <div class="akiba-bank-missing-tag"
+                             role="group"
+                             aria-label="Filtre Tag">
+
+                            <span class="akiba-label">
+                                Tag
+                            </span>
+
+                            <input type="hidden"
+                                   name="TagId"
+                                   value="@filters.TagId" />
+
+                            <div class="akiba-ac-status"
+                                 data-state="error"
+                                 role="status">
+
+                                Le tag sélectionné
+                                n'est plus disponible.
+
+                            </div>
+
+                            <a class="akiba-btn akiba-btn-secondary"
+                               href="@removeTagFilterUrl">
+
+                                Retirer le filtre
+
+                            </a>
+
+                        </div>
+                    }
+                    else
+                    {
+                        @await Html.PartialAsync(
+                            "../Shared/AkibaAdmin/_TagAutocomplete.cshtml",
+                            tagAutocomplete)
+                    }
 
                 </div>
+
+
+                @* TAILLE DE PAGE *@
 
                 <div>
 
@@ -432,11 +553,19 @@
 
             </div>
 
+
+            @* ACTIONS DE RECHERCHE *@
+
             @await Html.PartialAsync(
                 "../Shared/AkibaAdmin/_FilterActions.cshtml",
                 filterActions)
 
         </form>
+
+
+        @* ====================================
+           FILTRES ACTUELLEMENT APPLIQUES
+           ==================================== *@
 
         @if (activeFilters.Count > 0)
         {
@@ -458,7 +587,10 @@
 
     </section>
 
-    <!-- 6. CATALOGUE -->
+
+    @* ========================================
+       6. CATALOGUE
+       ======================================== *@
 
     <section class="akiba-section akiba-card">
 
@@ -473,6 +605,7 @@
                 (long)catalog.TotalCount)
 
         </div>
+
 
         @if (catalog.Items.Count == 0)
         {
@@ -507,31 +640,46 @@
                 <table class="akiba-table akiba-bank-table">
 
                     <thead>
+
                         <tr>
 
-                            <th scope="col">ID</th>
+                            <th scope="col">
+                                ID
+                            </th>
 
-                            <th scope="col">Type</th>
+                            <th scope="col">
+                                Type
+                            </th>
 
-                            <th scope="col">Énoncé</th>
+                            <th scope="col">
+                                Énoncé
+                            </th>
 
-                            <th scope="col">Catégorie</th>
+                            <th scope="col">
+                                Catégorie
+                            </th>
 
                             <th scope="col"
                                 class="akiba-bank-answer-count">
+
                                 Propositions
+
                             </th>
 
                             @if (Model.CanManageQuestions)
                             {
                                 <th scope="col"
                                     class="akiba-bank-action-column">
+
                                     Action
+
                                 </th>
                             }
 
                         </tr>
+
                     </thead>
+
 
                     <tbody>
 
@@ -558,7 +706,9 @@
                             <tr>
 
                                 <td class="akiba-bank-id">
+
                                     @item.Id
+
                                 </td>
 
                                 <td>
@@ -566,23 +716,31 @@
                                     <span class="akiba-bank-type @typeClass"
                                           title="@typeDescription"
                                           aria-label="@typeDescription">
+
                                         @typeLabel
+
                                     </span>
 
                                 </td>
 
                                 <td class="akiba-bank-question">
+
                                     @item.Question
+
                                 </td>
 
                                 <td class="akiba-bank-category">
+
                                     @item.CategoryName
+
                                 </td>
 
                                 <td class="akiba-bank-answer-count">
+
                                     @(isQcm
                                         ? item.AnswerCount.ToString()
                                         : "—")
+
                                 </td>
 
                                 @if (Model.CanManageQuestions)
@@ -621,11 +779,23 @@
             </div>
         }
 
-        <!-- 7. PAGINATION -->
+
+        @* ====================================
+           7. PAGINATION
+           ==================================== *@
+
         @await Html.PartialAsync(
-                    "../Shared/AkibaAdmin/_Pagination.cshtml",
-                    pagination)
+            "../Shared/AkibaAdmin/_Pagination.cshtml",
+            pagination)
 
     </section>
 
 </div>
+
+
+@* ========================================
+   MODULE AUTOCOMPLETION
+   ======================================== *@
+<script type="module"
+        src="@(Url.Content("~/AkibaQuiz.Api/js/akiba-autocomplete.js") + "?v=1.1.0")">
+</script>

@@ -77,15 +77,25 @@ namespace AkibaQuiz.Api.Controllers
         [ValidateAntiForgeryToken]
         [Admin("AkibaQuiz/Studio/RenameCategory")]
         public async Task<IActionResult> RenameCategory(
-        long id,
-        string name,
-        CancellationToken ct)
+            long id,
+            string name,
+            CancellationToken ct,
+            [FromForm] bool returnToIndex = false)
         {
             if (!await CanManageReferencesAsync())
             {
                 return Forbid();
             }
 
+            if (returnToIndex)
+            {
+                return await Execute(
+                    () => _referenceService.RenameCategoryAsync(
+                        id,
+                        name,
+                        ct),
+                    "Catégorie renommée.");
+            }
             try
             {
                 await _referenceService.RenameCategoryAsync(

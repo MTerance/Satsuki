@@ -18,13 +18,17 @@ public sealed class QuestionBankIndexVm
         init;
     }
 
-    public IReadOnlyList<QuestionBankReferenceVm>
-        Categories
-    { get; init; } = [];
+    public IReadOnlyList<QuestionBankReferenceVm> Categories
+    {
+        get;
+        init;
+    } = [];
 
-    public IReadOnlyList<QuestionBankReferenceVm>
-        Tags
-    { get; init; } = [];
+    public IReadOnlyList<TagModel> SelectedTags
+    {
+        get;
+        init;
+    } = [];
 
     public bool CanManageQuestions { get; init; }
 

@@ -1,0 +1,584 @@
+/*
+    AkibaQuizz - Tags Administration
+    Version: 1.0.0
+*/
+
+/* =========================================
+   COULEURS ET INDICATEURS
+   ========================================= */
+
+.akiba-tags {
+    --akiba-tag-accent: var(--akiba-accent, #a995ff);
+    min-width: 0;
+}
+
+    .akiba-tags .akiba-tags-title {
+        color: var(--akiba-tag-accent);
+    }
+
+    .akiba-tags .akiba-ref-stat {
+        border-top-color: var(--akiba-tag-accent);
+    }
+
+    .akiba-tags .akiba-ref-stat-value {
+        color: var(--akiba-tag-accent);
+    }
+
+    .akiba-tags .akiba-btn-tag {
+        background: var(--akiba-tag-accent);
+        border: 1px solid var(--akiba-tag-accent);
+        color: var(--akiba-bg, #10182f);
+    }
+
+        .akiba-tags .akiba-btn-tag:hover {
+            filter: brightness(1.12);
+            color: var(--akiba-bg, #10182f);
+        }
+
+
+    /* =========================================
+   RECHERCHE
+   ========================================= */
+
+    .akiba-tags .akiba-tag-search {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: end;
+        gap: var(--akiba-space-3);
+        margin-bottom: var(--akiba-space-4);
+    }
+
+        .akiba-tags .akiba-tag-search .akiba-ref-field {
+            flex: 1 1 240px;
+        }
+
+    .akiba-tags [hidden] {
+        display: none !important;
+    }
+
+
+    /* =========================================
+   FORMULAIRES
+   ========================================= */
+
+    .akiba-tags .akiba-tag-editor {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(220px, 1fr) auto;
+        align-items: end;
+        gap: var(--akiba-space-3);
+        min-width: 0;
+    }
+
+    .akiba-tags .akiba-tag-create-form {
+        margin-bottom: var(--akiba-space-3);
+    }
+
+    .akiba-tags .akiba-tag-color-controls {
+        display: flex;
+        align-items: center;
+        gap: var(--akiba-space-2);
+    }
+
+        .akiba-tags .akiba-tag-color-controls
+        .akiba-ref-input {
+            flex: 1;
+            min-width: 0;
+            font-family: monospace;
+        }
+
+    .akiba-tags .akiba-tag-picker-controls {
+        display: flex;
+        align-items: center;
+        gap: var(--akiba-space-2);
+    }
+
+    .akiba-tags .akiba-tag-color-picker {
+        box-sizing: border-box;
+        width: 42px;
+        height: 40px;
+        padding: 3px;
+        background: var(--akiba-bg, #10182f);
+        border: 1px solid var(--akiba-border);
+        border-radius: var(--akiba-radius-sm);
+        cursor: pointer;
+    }
+
+        .akiba-tags .akiba-tag-color-picker:focus-visible {
+            outline: 2px solid var(--akiba-primary);
+            outline-offset: 3px;
+        }
+
+    .akiba-tags .akiba-tag-color-status {
+        color: var(--akiba-text-muted, #b8c5dc);
+        font-size: var(--akiba-font-xs);
+    }
+
+        .akiba-tags .akiba-tag-color-status[data-invalid="true"] {
+            color: var(--akiba-danger);
+        }
+
+    .akiba-tags .akiba-ref-input[aria-invalid="true"] {
+        border-color: var(--akiba-danger);
+    }
+
+
+    /* =========================================
+   APERCU DU TAG
+   ========================================= */
+
+    .akiba-tags .akiba-tag-preview-area {
+        grid-column: 1 / -1;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--akiba-space-3);
+        min-width: 0;
+    }
+
+    .akiba-tags .akiba-tag-preview-label {
+        color: var(--akiba-text-muted, #b8c5dc);
+        font-size: var(--akiba-font-xs);
+    }
+
+    .akiba-tags .akiba-tag-preview {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--akiba-space-2);
+        max-width: 100%;
+        min-width: 0;
+        padding: 6px 12px;
+        background: var(--akiba-bg, #10182f);
+        color: var(--akiba-text);
+        border: 1px solid var(--akiba-border);
+        border-radius: var(--akiba-radius-sm);
+        font-size: var(--akiba-font-sm);
+    }
+
+    .akiba-tags .akiba-tag-swatch {
+        flex: 0 0 12px;
+        width: 12px;
+        height: 12px;
+        background: #718096;
+        border: 1px solid rgba(255,255,255,0.2);
+        border-radius: 50%;
+    }
+
+    .akiba-tags .akiba-tag-preview-name {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+
+    /* =========================================
+   LISTE DES TAGS
+   ========================================= */
+
+    .akiba-tags .akiba-tag-item {
+        display: grid;
+        grid-template-columns: 70px minmax(0, 1fr) auto;
+        align-items: start;
+        gap: var(--akiba-space-3);
+        min-width: 0;
+        padding: var(--akiba-space-4);
+        background: var(--akiba-surface-alt, #141e35);
+        border: 1px solid var(--akiba-border);
+        border-radius: var(--akiba-radius-md);
+    }
+
+        .akiba-tags .akiba-tag-item .akiba-ref-id {
+            align-self: start;
+            padding-top: 12px;
+        }
+
+    .akiba-tags .akiba-ref-delete-form {
+        align-self: end;
+    }
+
+    .akiba-tags .akiba-btn {
+        min-height: 40px;
+    }
+
+
+/* =========================================
+   RESPONSIVE
+   ========================================= */
+
+@media (max-width: 1200px) {
+
+    .akiba-tags .akiba-tag-item {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+        .akiba-tags .akiba-tag-item .akiba-ref-id {
+            grid-column: 1 / -1;
+            padding-top: 0;
+        }
+
+    .akiba-tags .akiba-tag-editor {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+        .akiba-tags .akiba-tag-editor > button[type="submit"] {
+            grid-column: 1 / -1;
+            justify-self: start;
+        }
+}
+
+@media (max-width: 768px) {
+
+    .akiba-tags .akiba-tag-item,
+    .akiba-tags .akiba-tag-editor {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+        .akiba-tags .akiba-tag-editor > button[type="submit"] {
+            justify-self: stretch;
+        }
+
+    .akiba-tags .akiba-ref-delete-form
+    .akiba-btn {
+        width: 100%;
+    }
+
+    .akiba-tags .akiba-tag-search .akiba-btn {
+        width: 100%;
+    }
+
+    .akiba-tags .akiba-tag-preview-area {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+}
+/* =========================================
+   MINI-CARTES DES TAGS
+   Version : 1.1.0
+   ========================================= */
+
+
+/* =========================================
+   GRILLE RESPONSIVE
+   ========================================= */
+
+.akiba-tags .akiba-tag-grid {
+    display: grid;
+    grid-template-columns: repeat( auto-fill, minmax(min(100%, 220px), 1fr) );
+    align-items: start;
+    gap: var(--akiba-space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+
+/* =========================================
+   CONTENEUR DE LA MINI-CARTE
+   ========================================= */
+
+.akiba-tags .akiba-tag-card {
+    --akiba-tag-card-color: #718096;
+    position: relative;
+    min-width: 0;
+    background: var( --akiba-surface-alt, #141e35 );
+    border: 1px solid var(--akiba-border);
+    border-top: 3px solid var(--akiba-tag-card-color);
+    border-radius: var(--akiba-radius-md);
+    transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+    .akiba-tags .akiba-tag-card:hover {
+        border-color: var( --akiba-tag-card-color );
+    }
+
+    .akiba-tags .akiba-tag-card[hidden] {
+        display: none !important;
+    }
+
+
+/* =========================================
+   DETAILS ET SUMMARY
+   ========================================= */
+
+.akiba-tags .akiba-tag-card-details {
+    min-width: 0;
+}
+
+.akiba-tags .akiba-tag-card-summary {
+    display: flex;
+    flex-direction: column;
+    gap: var(--akiba-space-2);
+    padding: 12px;
+    list-style: none;
+    cursor: pointer;
+    border-radius: var(--akiba-radius-sm);
+}
+
+    .akiba-tags
+    .akiba-tag-card-summary::-webkit-details-marker {
+        display: none;
+    }
+
+    .akiba-tags
+    .akiba-tag-card-summary::marker {
+        content: "";
+    }
+
+    .akiba-tags
+    .akiba-tag-card-summary:focus-visible {
+        outline: 2px solid var(--akiba-primary);
+        outline-offset: -3px;
+    }
+
+
+/* =========================================
+   NOM ET PASTILLE
+   ========================================= */
+
+.akiba-tags .akiba-tag-card-header {
+    display: flex;
+    align-items: center;
+    gap: var(--akiba-space-2);
+    min-width: 0;
+    min-height: 36px;
+}
+
+.akiba-tags .akiba-tag-card-dot {
+    flex: 0 0 10px;
+    width: 10px;
+    height: 10px;
+    background: var(--akiba-tag-card-color);
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 50%;
+}
+
+.akiba-tags .akiba-tag-card-name {
+    min-width: 0;
+    color: var(--akiba-text, #f4f7fc);
+    font-size: 0.9rem;
+    font-weight: 600;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+
+/* =========================================
+   METADONNEES
+   ========================================= */
+
+.akiba-tags .akiba-tag-card-metadata {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--akiba-space-2);
+    color: var( --akiba-text-muted, #b8c5dc );
+    font-size: 0.75rem;
+}
+
+.akiba-tags .akiba-tag-card-id {
+    font-variant-numeric: tabular-nums;
+}
+
+.akiba-tags .akiba-tag-card-color {
+    font-family: monospace;
+}
+
+
+/* =========================================
+   ACTION MODIFIER / FERMER
+   ========================================= */
+
+.akiba-tags .akiba-tag-card-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: var(--akiba-space-2);
+    border-top: 1px solid var(--akiba-border);
+    color: var( --akiba-text-muted, #b8c5dc );
+    font-size: 0.75rem;
+}
+
+.akiba-tags
+.akiba-tag-card-summary:hover
+.akiba-tag-card-toggle {
+    color: var(--akiba-primary);
+}
+
+.akiba-tags .akiba-tag-card-chevron {
+    flex-shrink: 0;
+    transition: transform 150ms ease;
+}
+
+.akiba-tags .akiba-tag-card-label-open {
+    display: none;
+}
+
+.akiba-tags
+.akiba-tag-card-details[open]
+.akiba-tag-card-label-open {
+    display: inline;
+}
+
+.akiba-tags
+.akiba-tag-card-details[open]
+.akiba-tag-card-label-closed {
+    display: none;
+}
+
+.akiba-tags
+.akiba-tag-card-details[open]
+.akiba-tag-card-chevron {
+    transform: rotate(180deg);
+}
+
+.akiba-tags
+.akiba-tag-card-details[open]
+.akiba-tag-card-toggle {
+    color: var(--akiba-primary);
+}
+
+
+/* =========================================
+   CONTENU DEPLIE
+   ========================================= */
+
+.akiba-tags .akiba-tag-card-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--akiba-space-3);
+    padding: var(--akiba-space-3);
+    border-top: 1px solid var(--akiba-border);
+    background: var( --akiba-bg, #10182f );
+    border-radius: 0 0 var(--akiba-radius-md) var(--akiba-radius-md);
+}
+
+
+/* =========================================
+   FORMULAIRE COMPACT
+   ========================================= */
+
+.akiba-tags
+.akiba-tag-card
+.akiba-tag-editor {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--akiba-space-3);
+    min-width: 0;
+}
+
+.akiba-tags
+.akiba-tag-card
+.akiba-ref-field {
+    min-width: 0;
+}
+
+.akiba-tags
+.akiba-tag-card
+.akiba-tag-color-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--akiba-space-2);
+}
+
+.akiba-tags
+.akiba-tag-card
+.akiba-tag-picker-controls {
+    display: flex;
+    align-items: center;
+    gap: var(--akiba-space-2);
+}
+
+    .akiba-tags
+    .akiba-tag-card
+    .akiba-tag-picker-controls[hidden] {
+        display: none !important;
+    }
+
+    .akiba-tags
+    .akiba-tag-card
+    .akiba-tag-picker-controls
+    .akiba-btn {
+        flex: 1;
+    }
+
+.akiba-tags
+.akiba-tag-card
+.akiba-tag-preview-area {
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.akiba-tags
+.akiba-tag-card
+.akiba-tag-editor > button[type="submit"] {
+    grid-column: 1 / -1;
+    justify-self: stretch;
+    width: 100%;
+}
+
+
+/* =========================================
+   SUPPRESSION
+   ========================================= */
+
+.akiba-tags
+.akiba-tag-card
+.akiba-ref-delete-form {
+    width: 100%;
+    margin: 0;
+}
+
+    .akiba-tags
+    .akiba-tag-card
+    .akiba-ref-delete-form
+    .akiba-btn {
+        width: 100%;
+    }
+
+
+/* =========================================
+   RESPONSIVE
+   ========================================= */
+
+@media (max-width: 600px) {
+
+    .akiba-tags .akiba-tag-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--akiba-space-2);
+    }
+
+    .akiba-tags .akiba-tag-card-summary {
+        padding: 10px;
+    }
+
+    .akiba-tags .akiba-tag-card-name {
+        font-size: 0.85rem;
+    }
+
+    .akiba-tags .akiba-tag-card-body {
+        padding: 10px;
+    }
+}
+
+@media (max-width: 480px) {
+
+    .akiba-tags .akiba-tag-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .akiba-tags .akiba-tag-card-header {
+        min-height: 0;
+    }
+}
+
+
+/* =========================================
+   ACCESSIBILITE : ANIMATIONS REDUITES
+   ========================================= */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .akiba-tags .akiba-tag-card,
+    .akiba-tags .akiba-tag-card-chevron {
+        transition: none;
+    }
+}

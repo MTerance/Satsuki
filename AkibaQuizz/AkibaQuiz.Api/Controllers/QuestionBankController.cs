@@ -1,15 +1,22 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+
 using AkibaQuiz.Api.Admin.QuestionBank;
 using AkibaQuiz.Api.Security;
+
 using AkibaQuiz.Application.Interfaces;
+using AkibaQuiz.Application.Interfaces.References;
+
 using AkibaQuiz.Contracts;
 using AkibaQuiz.Contracts.Models;
 using AkibaQuiz.Contracts.Requests;
+
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+
 using OrchardCore.Admin;
 
 namespace AkibaQuiz.Api.Controllers;
@@ -22,7 +29,8 @@ namespace AkibaQuiz.Api.Controllers;
 public sealed class QuestionBankController(
     IQuestionCatalogService questionCatalogService,
     IReferenceService referenceService,
-    IAuthorizationService authorizationService)
+    IAuthorizationService authorizationService,
+    ITagLookupService tagLookupService)
     : Controller
 {
     [HttpGet]
@@ -33,6 +41,9 @@ public sealed class QuestionBankController(
         [FromQuery] QuestionCatalogQuery query,
         CancellationToken ct)
     {
+        // ========================================
+        // 1. AUTORISATION
+        // ========================================
 
         if (!await authorizationService.AuthorizeAsync(
                 User,
@@ -45,6 +56,11 @@ public sealed class QuestionBankController(
         {
             return BadRequest(ModelState);
         }
+
+
+        // ========================================
+        // 2. RECHERCHE DU CATALOGUE
+        // ========================================
 
         QuestionCatalogPage catalog;
 
@@ -80,11 +96,33 @@ public sealed class QuestionBankController(
             return BadRequest(ModelState);
         }
 
+
+        // ========================================
+        // 3. CHARGEMENT DES CATEGORIES
+        // ========================================
+
         var categories =
             await referenceService.GetCategoriesAsync(ct);
 
-        var tags =
-            await referenceService.GetTagsAsync(ct);
+
+        // ========================================
+        // 4. CHARGEMENT CIBLE DU TAG SELECTIONNE
+        // ========================================
+
+        IReadOnlyList<TagModel> selectedTags = [];
+
+        if (query.TagId is long tagId && tagId > 0)
+        {
+            selectedTags = await tagLookupService
+                .GetByIdsAsync(
+                    new[] { tagId },
+                    ct);
+        }
+
+
+        // ========================================
+        // 5. PERMISSIONS METIER
+        // ========================================
 
         bool canManageQuestions =
             await authorizationService.AuthorizeAsync(
@@ -95,6 +133,11 @@ public sealed class QuestionBankController(
             await authorizationService.AuthorizeAsync(
                 User,
                 QuizPermissions.ManageQuizReferences);
+
+
+        // ========================================
+        // 6. CONSTRUCTION DU VIEWMODEL
+        // ========================================
 
         var model = new QuestionBankIndexVm
         {
@@ -108,11 +151,7 @@ public sealed class QuestionBankController(
                     c.Name))
                 .ToList(),
 
-            Tags = tags
-                .Select(t => new QuestionBankReferenceVm(
-                    t.Id,
-                    t.Name))
-                .ToList(),
+            SelectedTags = selectedTags,
 
             CanManageQuestions = canManageQuestions,
 

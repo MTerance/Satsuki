@@ -84,6 +84,10 @@
        at="Head">
 </style>
 
+<style asp-src="~/AkibaQuiz.Api/css/akiba-autocomplete.css"
+       asp-append-version="true"
+       at="Head">
+</style>
 
 <div class="akiba-admin akiba-editor akiba-question-editor"
      id="akiba-question-editor">
@@ -320,20 +324,28 @@
                 <div class="akiba-editor-tags">
 
                     @await Html.PartialAsync(
-                        "_TagSelector",
-                        new TagSelectorVm
+                        "../Shared/AkibaAdmin/_TagAutocomplete.cshtml",
+                        new TagAutocompleteVm
                         {
-                            AvailableTags =
-                                Model.AvailablesTags,
-
-                            SelectedIds =
-                                Model.TagsIds,
+                            Id = "question-tag-autocomplete",
 
                             FieldName = "TagsIds",
 
-                            SearchId =
-                                "question-tag-search"
+                            Label = "Tags associés",
+
+                            Placeholder =
+                                "Rechercher un tag...",
+
+                            Multiple = true,
+
+                            SelectedTags = Model.SelectedTags,
+
+                            EmptySelectionText =
+                                "Aucun tag associé"
                         })
+
+                    @Html.ValidationMessageFor(
+                        m => m.TagsIds)
 
                 </div>
 
@@ -519,3 +531,6 @@
         "_AkibaMediaPicker")
 
 </div>
+<script type="module"
+        src="@(Url.Content("~/AkibaQuiz.Api/js/akiba-autocomplete.js") + "?v=1.1.0")">
+</script>

@@ -1,7 +1,20 @@
-﻿@model AkibaQuiz.Api.Admin.GameEditorVm
+﻿@using AkibaQuiz.Api.Admin.Shared
+
+@model AkibaQuiz.Api.Admin.GameEditorVm
+
+@addTagHelper *, OrchardCore.ResourceManagement
 @{
     ViewData["Title"] = Model.Id.HasValue ? "Edit Game" : "Create Game";
 }
+<style asp-src="~/AkibaQuiz.Api/css/akiba-admin.css"
+       asp-append-version="true"
+       at="Head">
+</style>
+
+<style asp-src="~/AkibaQuiz.Api/css/akiba-autocomplete.css"
+       asp-append-version="true"
+       at="Head">
+</style>
 
 <div class="container-fluid" style="max-width: 1100px;">
 
@@ -70,8 +83,8 @@
 
                         @foreach (var question in round.Questions)
                         {
-                            var questionId = question.TypeQuestion == "QCM" 
-                            ? question.QcmQuestionId 
+                            var questionId = question.TypeQuestion == "QCM"
+                            ? question.QcmQuestionId
                             : question.QuestionId;
                             <div class="game-question border rounded p-2 mb-2"
                                  data-entry-id="@questionId"
@@ -212,62 +225,120 @@
 
     <div class="row g-2 mb-3">
 
+        @* ========================================
+       RECHERCHE TEXTUELLE
+       ======================================== *@
+
         <div class="col-12">
+
             <label for="pickerText" class="form-label">
                 Rechercher un énoncé
             </label>
+
             <input id="pickerText"
                    type="search"
                    class="form-control"
                    maxlength="160"
                    placeholder="Saisir un texte..." />
+
         </div>
 
-        <div class="col-md-4">
+
+        @* ========================================
+       TYPE DE QUESTION
+       ======================================== *@
+
+        <div class="col-md-6">
+
             <label for="pickerKind" class="form-label">
                 Type
             </label>
-            <select id="pickerKind" class="form-select">
-                <option value="All">Tous</option>
+
+            <select id="pickerKind"
+                    class="form-select">
+
+                <option value="All">
+                    Tous
+                </option>
+
                 <option value="QuestionAnswer">
                     QuestionAnswer
                 </option>
-                <option value="QCM">QCM</option>
+
+                <option value="QCM">
+                    QCM
+                </option>
+
             </select>
+
         </div>
 
-        <div class="col-md-4">
-            <label for="pickerCategory" class="form-label">
+
+        @* ========================================
+       CATEGORIE
+       ======================================== *@
+
+        <div class="col-md-6">
+
+            <label for="pickerCategory"
+                   class="form-label">
+
                 Catégorie
+
             </label>
-            <select id="pickerCategory" class="form-select">
-                <option value="">Toutes</option>
+
+            <select id="pickerCategory"
+                    class="form-select">
+
+                <option value="">
+                    Toutes
+                </option>
+
                 @foreach (var category in Model.Categories)
                 {
                     <option value="@category.Id">
                         @category.Name
                     </option>
                 }
+
             </select>
+
         </div>
 
-        <div class="col-md-4">
-            <label for="pickerTag" class="form-label">
-                Tag
-            </label>
-            <select id="pickerTag" class="form-select">
-                <option value="">Tous</option>
-                @foreach (var tag in Model.Tags)
-                {
-                    <option value="@tag.Id">
-                        @tag.Name
-                    </option>
-                }
-            </select>
+
+        @* ========================================
+       AUTOCOMPLETION DES TAGS
+       ======================================== *@
+
+        <div class="col-12">
+
+            <div class="akiba-admin"
+                 style="padding: 12px; border-radius: 8px;">
+
+                @await Html.PartialAsync(
+                    "../Shared/AkibaAdmin/_TagAutocomplete.cshtml",
+                    new TagAutocompleteVm
+                    {
+                        Id = "game-tag-autocomplete",
+
+                        FieldName = "TagId",
+
+                        Label = "Tag",
+
+                        Placeholder = "Rechercher un tag...",
+
+                        Multiple = false,
+
+                        EmptyValue = "",
+
+                        EmptySelectionText = "Tous les tags"
+                    })
+
+            </div>
+
         </div>
 
     </div>
-
     <p id="pickerStatus"
        class="text-muted"
        role="status"
@@ -636,9 +707,18 @@
         const pickerCategory =
             document.getElementById("pickerCategory");
 
-        const pickerTag =
-            document.getElementById("pickerTag");
+        const pickerTagAutocomplete =
+            document.getElementById(
+                "game-tag-autocomplete"
+            );
+        if (!pickerTagAutocomplete) {
 
+            console.error(
+                "GameEditor : sélecteur de tags introuvable."
+            );
+
+            return;
+        }
         const pickerStatus =
             document.getElementById("pickerStatus");
 
@@ -660,6 +740,45 @@
         let pickerAbort = null;
         let searchTimer = null;
 
+        function getPickerTagId() {
+
+            const field = pickerTagAutocomplete.querySelector(
+                'input[type="hidden"][name="TagId"]'
+            );
+
+            return field?.value ?? "";
+        }
+
+
+        function cancelPickerSearch() {
+
+            if (searchTimer !== null) {
+
+                clearTimeout(searchTimer);
+
+                searchTimer = null;
+            }
+
+            if (pickerAbort !== null) {
+
+                pickerAbort.abort();
+
+                pickerAbort = null;
+            }
+        }
+
+
+        function clearPickerResults() {
+
+            pickerResults.replaceChildren();
+
+            pickerPrevious.disabled = true;
+
+            pickerNext.disabled = true;
+
+            pickerPageLabel.textContent = "";
+        }
+
         function openQuestionPicker(round) {
             targetRound = round;
             pickerPage = 1;
@@ -671,49 +790,113 @@
         }
 
         async function loadQuestionPage() {
-            // Annuler l'ancienne recherche lorsque
-            // l'utilisateur modifie les filtres.
-            pickerAbort?.abort();
-            pickerAbort = new AbortController();
+
+            // ========================================
+            // 1. ANNULATION DE LA RECHERCHE PRECEDENTE
+            // ========================================
+
+            cancelPickerSearch();
+
+            if (!pickerDialog.open) {
+                return;
+            }
+
+            const request = new AbortController();
+
+            pickerAbort = request;
+
+            const requestedPage = pickerPage;
+
+            const isCurrentRequest = () =>
+                pickerAbort === request &&
+                !request.signal.aborted &&
+                pickerDialog.open;
+
+
+            // ========================================
+            // 2. CONSTRUCTION DES FILTRES
+            // ========================================
 
             const parameters = new URLSearchParams({
                 Kind: pickerKind.value,
-                Page: String(pickerPage),
+                Page: String(requestedPage),
                 PageSize: "25"
             });
 
             const text = pickerText.value.trim();
 
-            if (text)
-                parameters.set("Text", text);
+            if (text) {
 
-            if (pickerCategory.value)
+                parameters.set("Text", text);
+            }
+
+            if (pickerCategory.value) {
+
                 parameters.set(
                     "CategoryId",
                     pickerCategory.value
                 );
+            }
 
-            if (pickerTag.value)
-                parameters.set("TagId", pickerTag.value);
+            const tagId = getPickerTagId();
 
-            pickerStatus.textContent = "Recherche en cours...";
-            pickerResults.replaceChildren();
+            if (tagId) {
+
+                parameters.set("TagId", tagId);
+            }
+
+
+            // ========================================
+            // 3. ETAT DE CHARGEMENT
+            // ========================================
+
+            clearPickerResults();
+
+            pickerStatus.textContent =
+                "Recherche en cours...";
+
 
             try {
-                const response = await fetch(
-                    pickerDialog.dataset.searchUrl +
-                    "?" + parameters.toString(),
-                    {
-                        method: "GET",
-                        credentials: "same-origin",
-                        headers: {
-                            "Accept": "application/json"
-                        },
-                        signal: pickerAbort.signal
-                    }
+
+                // ====================================
+                // 4. REQUETE HTTP
+                // ====================================
+
+                const url = new URL(
+                    pickerDialog.dataset.searchUrl,
+                    window.location.origin
                 );
 
+                parameters.forEach((value, key) => {
+
+                    url.searchParams.set(key, value);
+                });
+
+                const response = await fetch(url, {
+
+                    method: "GET",
+
+                    credentials: "same-origin",
+
+                    cache: "no-store",
+
+                    headers: {
+                        Accept: "application/json"
+                    },
+
+                    signal: request.signal
+                });
+
+
+                // Une autre recherche a pu être lancée
+                // pendant la réception de la réponse.
+
+                if (!isCurrentRequest()) {
+                    return;
+                }
+
                 if (!response.ok) {
+
                     throw new Error(
                         `La recherche a échoué : HTTP ${response.status}`
                     );
@@ -721,101 +904,195 @@
 
                 const result = await response.json();
 
+                if (!isCurrentRequest()) {
+                    return;
+                }
+
+                if (!Array.isArray(result.items)) {
+
+                    throw new Error(
+                        "Le contrat de recherche est invalide."
+                    );
+                }
+
+
+                // ====================================
+                // 5. PAGINATION
+                // ====================================
+
                 pickerTotalPages = result.totalPages;
 
                 pickerStatus.textContent =
                     `${result.totalCount} question(s) trouvée(s)`;
 
                 pickerPageLabel.textContent =
-                    `Page ${pickerPage} / ` +
+                    `Page ${requestedPage} / ` +
                     `${Math.max(1, pickerTotalPages)}`;
 
                 pickerPrevious.disabled =
-                    pickerPage <= 1;
+                    requestedPage <= 1;
 
                 pickerNext.disabled =
-                    pickerPage >= pickerTotalPages;
+                    requestedPage >= pickerTotalPages;
+
+
+                // ====================================
+                // 6. AFFICHAGE DES QUESTIONS
+                // ====================================
 
                 for (const item of result.items) {
-                    const row =
-                        document.createElement("li");
+
+                    const row = document.createElement("li");
 
                     row.className =
                         "list-group-item d-flex " +
                         "justify-content-between " +
                         "align-items-center gap-3";
 
+
                     const textBlock =
                         document.createElement("div");
 
                     textBlock.className = "flex-grow-1";
 
+
                     const title =
                         document.createElement("div");
 
                     title.className = "fw-semibold";
+
                     title.textContent = item.question;
+
 
                     const details =
                         document.createElement("small");
 
                     details.className = "text-muted";
+
                     details.textContent =
                         `${item.type} #${item.id} · ` +
                         item.categoryName;
 
                     textBlock.append(title, details);
 
+
                     const addButton =
                         document.createElement("button");
 
                     addButton.type = "button";
+
                     addButton.className =
                         "btn btn-sm btn-outline-primary";
 
                     addButton.textContent = "Ajouter";
 
                     addButton.dataset.type = item.type;
+
                     addButton.dataset.id = String(item.id);
+
                     addButton.dataset.label = item.question;
 
+
                     row.append(textBlock, addButton);
+
                     pickerResults.appendChild(row);
                 }
             }
-            catch (error) {
-                if (error.name === "AbortError")
-                    return;
 
-                console.error("GameQuestionSearch", error);
+            catch (error) {
+
+                if (
+                    error.name === "AbortError" ||
+                    !isCurrentRequest()
+                ) {
+                    return;
+                }
+
+                console.error(
+                    "GameQuestionSearch",
+                    error
+                );
+
+                clearPickerResults();
 
                 pickerStatus.textContent =
                     "Erreur lors de la recherche : " +
                     error.message;
             }
+
+            finally {
+
+                if (pickerAbort === request) {
+
+                    pickerAbort = null;
+                }
+            }
         }
 
-        // Rechercher après une courte pause de saisie.
+        // ========================================
+        // RECHERCHE TEXTUELLE TEMPORISEE
+        // ========================================
+
         pickerText.addEventListener("input", () => {
-            clearTimeout(searchTimer);
+
+            cancelPickerSearch();
+
+            pickerPage = 1;
+
+            clearPickerResults();
+
+            pickerStatus.textContent = "Recherche...";
 
             searchTimer = setTimeout(() => {
-                pickerPage = 1;
+
+                searchTimer = null;
+
                 loadQuestionPage();
+
             }, 300);
         });
 
-        // Les autres filtres rechargent immédiatement.
+
+        // ========================================
+        // FILTRES TYPE ET CATEGORIE
+        // ========================================
+
         for (const element of [
             pickerKind,
-            pickerCategory,
-            pickerTag
+            pickerCategory
         ]) {
+
             element.addEventListener("change", () => {
+
                 pickerPage = 1;
+
                 loadQuestionPage();
             });
         }
+
+
+        // ========================================
+        // FILTRE TAG AUTOCOMPLETE
+        // ========================================
+
+        pickerTagAutocomplete.addEventListener(
+            "akiba:tag-selection-changed",
+
+            event => {
+
+                if (
+                    event.detail?.fieldName !== "TagId" ||
+                    !pickerDialog.open
+                ) {
+                    return;
+                }
+
+                pickerPage = 1;
+
+                loadQuestionPage();
+            }
+        );
+
 
         pickerPrevious.addEventListener("click", () => {
             if (pickerPage > 1) {
@@ -892,8 +1169,15 @@
         });
 
         pickerDialog.addEventListener("close", () => {
-            pickerAbort?.abort();
-            clearTimeout(searchTimer);
+
+            cancelPickerSearch();
+
+            clearPickerResults();
+
+            pickerTotalPages = 0;
+
+            pickerStatus.textContent = "";
+
             targetRound = null;
         });
 
@@ -1215,4 +1499,6 @@
 
     })();
 </script>
-
+<script type="module"
+        src="@(Url.Content("~/AkibaQuiz.Api/js/akiba-autocomplete.js") + "?v=1.1.0")">
+</script>

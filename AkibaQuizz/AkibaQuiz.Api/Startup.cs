@@ -1,6 +1,9 @@
 using AkibaQuiz.Api.Security;
 using AkibaQuiz.Api.Navigation;
 using AkibaQuiz.Application.Interfaces;
+using AkibaQuiz.Application.Interfaces.References;
+using AkibaQuiz.Application.Services.References;
+using AkibaQuiz.Infrastructure.Repositories.References;
 using AkibaQuiz.Application.Interfaces.Dashboard;
 using AkibaQuiz.Application.Services;
 using AkibaQuiz.Application.Services.Dashboard;
@@ -40,6 +43,8 @@ public sealed class Startup : StartupBase
         services.AddHttpContextAccessor();
         services.AddScoped<CielCatalogApiKeyFilter>();
         services.AddScoped<AuditTrail>();
+        services.AddScoped<ITagLookupRepository, TagLookupRepository>();
+        services.AddScoped<ITagLookupService, TagLookupService>();
         services.AddScoped<IAuditEventReader, SqLiteAuditEventRepository>();
         services.AddScoped<IAuditActorProvider, HttpAuditActorProvider>();
         services.AddScoped<IPermissionProvider, QuizPermissionProvider>();

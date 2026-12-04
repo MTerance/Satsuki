@@ -254,3 +254,202 @@
         flex-basis: 100%;
     }
 }
+
+/* ========================================
+   TAG AUTOCOMPLETE
+   TP 5.3.8.3.6.K
+   ======================================== */
+
+.akiba-question-bank
+.akiba-bank-filter-grid {
+    grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr));
+    align-items: start;
+}
+
+
+/* ========================================
+   POSITION DU FILTRE TAG
+   ======================================== */
+
+.akiba-question-bank
+.akiba-bank-tag-filter {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    width: 100%;
+    min-width: 0;
+    padding-top: var(--akiba-space-3, 12px);
+    border-top: 1px solid var(--akiba-border, #405477);
+}
+
+
+    /* ========================================
+   STRUCTURE INTERNE DU COMPOSANT
+   ======================================== */
+
+    .akiba-question-bank
+    .akiba-bank-tag-filter
+    .akiba-tag-autocomplete {
+        display: grid;
+        grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+        align-items: center;
+        gap: 6px 12px;
+    }
+
+    .akiba-question-bank
+    .akiba-bank-tag-filter
+    .akiba-ac-header {
+        grid-column: 1 / -1;
+        margin-bottom: 0;
+    }
+
+    .akiba-question-bank
+    .akiba-bank-tag-filter
+    .akiba-ac-count {
+        display: none;
+    }
+
+    .akiba-question-bank
+    .akiba-bank-tag-filter
+    .akiba-ac-selection {
+        grid-column: 1;
+        min-width: 0;
+        gap: 4px;
+        margin-bottom: 0;
+    }
+
+    .akiba-question-bank
+    .akiba-bank-tag-filter
+    [data-ac-hidden-inputs] {
+        display: none;
+    }
+
+    .akiba-question-bank
+    .akiba-bank-tag-filter
+    .akiba-ac-search {
+        grid-column: 2;
+        min-width: 0;
+        align-self: start;
+    }
+
+    .akiba-question-bank
+    .akiba-bank-tag-filter
+    .akiba-ac-status {
+        grid-column: 1 / -1;
+        margin-top: 0;
+        font-size: 0.75rem;
+    }
+
+
+    /* ========================================
+   BADGE SELECTIONNE
+   ======================================== */
+
+    .akiba-question-bank
+    .akiba-bank-tag-filter
+    .akiba-ac-chip {
+        padding: 3px 8px;
+        font-size: 0.8rem;
+    }
+
+    .akiba-question-bank
+    .akiba-bank-tag-filter
+    .akiba-ac-empty-selection {
+        font-size: 0.8rem;
+    }
+
+
+    /* ========================================
+   RECHERCHE ET SUGGESTIONS
+   ======================================== */
+
+    .akiba-question-bank
+    .akiba-bank-tag-filter
+    .akiba-ac-input {
+        min-height: 36px;
+        font-size: 0.85rem;
+    }
+
+    .akiba-question-bank
+    .akiba-bank-tag-filter
+    .akiba-ac-results {
+        max-height: 200px;
+    }
+
+    .akiba-question-bank
+    .akiba-bank-tag-filter
+    .akiba-ac-option {
+        padding: 8px 10px;
+        font-size: 0.85rem;
+    }
+
+
+/* ========================================
+   TAG INEXISTANT
+   ======================================== */
+
+.akiba-question-bank
+.akiba-bank-missing-tag {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+    .akiba-question-bank
+    .akiba-bank-missing-tag
+    .akiba-ac-status {
+        color: var(--akiba-danger, #fb7185);
+    }
+
+
+/* ========================================
+   TABLETTE
+   ======================================== */
+
+@media (max-width: 1000px) {
+
+    .akiba-question-bank
+    .akiba-bank-filter-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .akiba-question-bank
+    .akiba-bank-tag-filter {
+        grid-row: auto;
+        order: 1;
+    }
+}
+
+
+/* ========================================
+   MOBILE
+   ======================================== */
+
+@media (max-width: 600px) {
+
+    .akiba-question-bank
+    .akiba-bank-filter-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .akiba-question-bank
+    .akiba-bank-tag-filter
+    .akiba-tag-autocomplete {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .akiba-question-bank
+    .akiba-bank-tag-filter
+    .akiba-ac-header,
+    .akiba-question-bank
+    .akiba-bank-tag-filter
+    .akiba-ac-selection,
+    .akiba-question-bank
+    .akiba-bank-tag-filter
+    .akiba-ac-search,
+    .akiba-question-bank
+    .akiba-bank-tag-filter
+    .akiba-ac-status {
+        grid-column: 1 / -1;
+    }
+}
