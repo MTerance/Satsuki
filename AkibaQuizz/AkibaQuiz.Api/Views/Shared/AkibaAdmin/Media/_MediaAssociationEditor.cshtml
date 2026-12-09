@@ -1,0 +1,151 @@
+@using System.Text.Json
+@model AkibaQuiz.Api.Admin.Media.MediaAssociationEditorVm
+
+@{
+    const string area = "AkibaQuiz.Api";
+
+    var previewBatchUrl = Url.Action(
+        "PreviewBatch",
+        "MediaPreview",
+        new { area })
+        ?? throw new InvalidOperationException(
+            "Route MediaPreview.PreviewBatch introuvable.");
+
+    var supportedPhasesJson = JsonSerializer.Serialize(
+        Model.SupportedPhases);
+}
+
+<section id="@Model.Id"
+         class="akiba-media-association-editor"
+         data-akiba-media-editor
+         data-picker-id="@Model.PickerId"
+         data-preview-batch-url="@previewBatchUrl"
+         data-max-associations="@Model.MaxAssociations"
+         data-supported-phases="@supportedPhasesJson"
+         data-default-phase="@Model.DefaultPhase"
+         aria-labelledby="@(Model.Id)-title">
+
+    @* ========================================
+       1. EN-TETE
+       ======================================== *@
+
+    <header class="akiba-mae-header">
+
+        <div class="akiba-mae-heading">
+
+            <h2 id="@(Model.Id)-title"
+                class="akiba-mae-title">
+
+                @Model.Title
+
+            </h2>
+
+            <span class="akiba-mae-count"
+                  data-mae-count
+                  aria-live="polite">
+            </span>
+
+        </div>
+
+        <button type="button"
+                class="akiba-mae-button
+            akiba-mae-button-primary"
+                data-mae-add
+                data-akiba-media-open="@Model.PickerId"
+                disabled>
+
+            + Ajouter des médias
+
+        </button>
+
+    </header>
+
+
+    @* ========================================
+       2. DONNEES DE PERSISTANCE
+       ======================================== *@
+
+    <input type="hidden"
+           id="@(Model.Id)-json"
+           name="MediaAssociationsJson"
+           value="@Model.InitialJson"
+           data-mae-json />
+
+
+    @* ========================================
+       3. MESSAGES DE VALIDATION
+       ======================================== *@
+
+    <div class="akiba-mae-status"
+         data-mae-status
+         role="status"
+         aria-live="polite">
+
+        Éditeur multimédia non initialisé.
+
+    </div>
+
+
+    @* ========================================
+       4. ETAT VIDE
+       ======================================== *@
+
+    <div class="akiba-mae-empty"
+         data-mae-empty
+         hidden>
+
+        <svg class="akiba-mae-empty-icon"
+             viewBox="0 0 24 24"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="1.5"
+             aria-hidden="true">
+
+            <rect x="3"
+                  y="3"
+                  width="18"
+                  height="18"
+                  rx="2" />
+
+            <path d="M3 17l5-5 4 4 4-6 5 7" />
+
+            <circle cx="8"
+                    cy="7"
+                    r="1" />
+
+        </svg>
+
+        <strong>Aucun média associé</strong>
+
+        <span>
+            Ajoutez une image, une vidéo ou un fichier audio.
+        </span>
+
+    </div>
+
+
+    @* ========================================
+       5. GRILLE DES ASSOCIATIONS
+       ======================================== *@
+
+    <div class="akiba-mae-grid"
+         data-mae-grid
+         aria-busy="false">
+
+        @* Les cartes seront créées par
+           akiba-media-editor.js. *@
+
+    </div>
+
+
+    @* ========================================
+       6. INFORMATION UTILISATEUR
+       ======================================== *@
+
+    <footer class="akiba-mae-footer">
+
+        Les modifications seront enregistrées avec la question.
+
+    </footer>
+
+</section>

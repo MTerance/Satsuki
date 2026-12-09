@@ -6,7 +6,7 @@ services:
       context: .
       dockerfile: Dockerfile
 
-    image: akibaquiz-web:0.4.3
+    image: akibaquiz-web:0.4.4
     container_name: akiba-quiz-dev-web
 
     ports:
@@ -19,11 +19,17 @@ services:
       ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
       AKIBA_PUBLIC_BASE_URL: ${AKIBA_PUBLIC_BASE_URL}
       AKIBA_CIEL_READ_API_KEY: ${AKIBA_CIEL_READ_API_KEY:?Ciel read key required}
+      AKIBA_MEDIA_CACHE_PATH: /app/MediaCache
+      AKIBA_MEDIA_TEMP_PATH: /tmp/akiba-media
+      AKIBA_FFMPEG_PATH: /usr/bin/ffmpeg
+      AKIBA_FFPROBE_PATH: /usr/bin/ffprobe
+      AKIBA_MEDIA_PROCESSING_ENABLED: "true"
 
 
     volumes:
       - orchard-data:/app/App_Data
       - ./data:/app/QuizData
+      - media-cache:/app/MediaCache
 
     restart: unless-stopped
 
@@ -43,3 +49,4 @@ services:
 
 volumes:
   orchard-data:
+  media-cache:

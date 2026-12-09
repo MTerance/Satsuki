@@ -18,8 +18,15 @@ FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends curl \
+    && apt-get install -y --no-install-recommends \
+	curl \
+	ffmpeg \
     && rm -rf /var/lib/apt/lists/*
+
+RUN mkdir -p \
+    /app/MediaCache \
+    /tmp/akiba-media
+
 
 COPY --from=build /app/publish .
 

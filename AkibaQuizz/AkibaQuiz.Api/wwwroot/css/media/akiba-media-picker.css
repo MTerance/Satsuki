@@ -1,0 +1,874 @@
+/* ============================================
+   AKIBA QUIZ SHOW
+   Media Picker
+   Version 1.3.1
+   TP 5.3.8.3.7.E.15
+   ============================================ */
+
+.akiba-media-picker {
+    --mp-background: #10182f;
+    --mp-surface: #1c2946;
+    --mp-surface-alt: #141e35;
+    --mp-hover: #263757;
+    --mp-border: #405477;
+    --mp-primary: #35d6e8;
+    --mp-secondary: #f27eac;
+    --mp-accent: #a995ff;
+    --mp-text: #f4f7fc;
+    --mp-muted: #b8c5dc;
+    --mp-danger: #fb7185;
+    width: min(1120px, calc(100vw - 32px));
+    height: min(840px, 90vh);
+    height: min(840px, 90dvh);
+    max-width: calc(100vw - 32px);
+    max-height: calc(100vh - 32px);
+    margin: auto;
+    padding: 0;
+    color-scheme: dark;
+    color: var(--mp-text);
+    background: var(--mp-background);
+    border: 1px solid var(--mp-border);
+    border-radius: 12px;
+    box-shadow: 0 24px 80px rgb(0 0 0 / 45%);
+    overflow: hidden;
+}
+
+    .akiba-media-picker[open] {
+        display: grid;
+        grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+    }
+
+    .akiba-media-picker::backdrop {
+        background: rgb(5 9 20 / 78%);
+        backdrop-filter: blur(3px);
+    }
+
+    .akiba-media-picker *,
+    .akiba-media-picker *::before,
+    .akiba-media-picker *::after {
+        box-sizing: border-box;
+    }
+
+
+    /* ============================================
+   HEADER
+   ============================================ */
+
+    .akiba-media-picker .akiba-mp-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 18px 22px;
+        background: var(--mp-surface);
+        border-bottom: 1px solid var(--mp-border);
+    }
+
+    .akiba-media-picker .akiba-mp-title {
+        margin: 0;
+        color: var(--mp-primary);
+        font-size: 1.25rem;
+        font-weight: 650;
+    }
+
+    .akiba-media-picker .akiba-mp-icon-button {
+        display: grid;
+        place-items: center;
+        width: 36px;
+        height: 36px;
+        font-size: 1.6rem;
+        background: transparent;
+        color: var(--mp-muted);
+        border: 1px solid transparent;
+        border-radius: 6px;
+        cursor: pointer;
+    }
+
+        .akiba-media-picker .akiba-mp-icon-button:hover {
+            color: var(--mp-text);
+            background: var(--mp-hover);
+        }
+
+
+    /* ============================================
+   TOOLBAR
+   ============================================ */
+
+    .akiba-media-picker .akiba-mp-toolbar {
+        display: grid;
+        gap: 14px;
+        padding: 16px 22px;
+        border-bottom: 1px solid var(--mp-border);
+    }
+
+    .akiba-media-picker .akiba-mp-search-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(160px, 220px);
+        gap: 12px;
+    }
+
+    .akiba-media-picker .akiba-mp-field {
+        display: grid;
+        gap: 5px;
+        min-width: 0;
+    }
+
+        .akiba-media-picker .akiba-mp-field label {
+            color: var(--mp-muted);
+            font-size: .8rem;
+        }
+
+    .akiba-media-picker .akiba-mp-input {
+        width: 100%;
+        min-height: 40px;
+        padding: 8px 12px;
+        color: var(--mp-text);
+        background: var(--mp-surface-alt);
+        border: 1px solid var(--mp-border);
+        border-radius: 6px;
+    }
+
+        .akiba-media-picker .akiba-mp-input::placeholder {
+            color: var(--mp-muted);
+            opacity: .8;
+        }
+
+
+    /* ============================================
+   FILTERS
+   ============================================ */
+
+    .akiba-media-picker .akiba-mp-filters {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .akiba-media-picker .akiba-mp-filter {
+        padding: 7px 16px;
+        color: var(--mp-muted);
+        background: var(--mp-surface);
+        border: 1px solid var(--mp-border);
+        border-radius: 6px;
+        font-size: .85rem;
+        cursor: pointer;
+    }
+
+        .akiba-media-picker .akiba-mp-filter:hover {
+            background: var(--mp-hover);
+        }
+
+        .akiba-media-picker
+        .akiba-mp-filter[aria-pressed="true"] {
+            color: var(--mp-background);
+            background: var(--mp-primary);
+            border-color: var(--mp-primary);
+            font-weight: 650;
+        }
+
+
+    /* ============================================
+   MAIN SCROLLABLE BODY
+   ============================================ */
+
+    .akiba-media-picker .akiba-mp-body {
+        min-height: 0;
+        padding: 18px 22px;
+        overflow: auto;
+        overscroll-behavior: contain;
+    }
+
+    .akiba-media-picker .akiba-mp-navigation {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 16px;
+    }
+
+    .akiba-media-picker .akiba-mp-current-folder {
+        flex: 1 1 180px;
+        color: var(--mp-muted);
+        font-size: .85rem;
+        overflow-wrap: anywhere;
+    }
+
+
+    /* ============================================
+   FOLDERS
+   ============================================ */
+
+    .akiba-media-picker .akiba-mp-folders {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 10px;
+    }
+
+        .akiba-media-picker .akiba-mp-folders:empty {
+            display: none;
+        }
+
+    .akiba-media-picker .akiba-mp-folder {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+        padding: 14px 12px;
+        text-align: left;
+        color: var(--mp-text);
+        background: var(--mp-surface);
+        border: 1px solid var(--mp-border);
+        border-radius: 8px;
+        cursor: pointer;
+    }
+
+        .akiba-media-picker .akiba-mp-folder:hover {
+            border-color: var(--mp-primary);
+            background: var(--mp-hover);
+        }
+
+    .akiba-media-picker .akiba-mp-folder-icon {
+        width: 28px;
+        height: 28px;
+        flex-shrink: 0;
+        color: var(--mp-primary);
+    }
+
+    .akiba-media-picker .akiba-mp-folder-name {
+        min-width: 0;
+        overflow-wrap: anywhere;
+        font-size: .85rem;
+        font-weight: 600;
+    }
+
+
+    /* ============================================
+   RESULT HEADER AND STATUS
+   ============================================ */
+
+    .akiba-media-picker .akiba-mp-result-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin: 16px 0 12px;
+        color: var(--mp-muted);
+        font-size: .85rem;
+    }
+
+    .akiba-media-picker .akiba-mp-status {
+        padding: 18px;
+        text-align: center;
+        color: var(--mp-muted);
+        background: var(--mp-surface-alt);
+        border: 1px solid var(--mp-border);
+        border-radius: 8px;
+    }
+
+        .akiba-media-picker .akiba-mp-status:empty {
+            display: none;
+        }
+
+        .akiba-media-picker
+        .akiba-mp-status[data-state="error"] {
+            color: var(--mp-danger);
+            border-color: var(--mp-danger);
+        }
+
+
+    /* ============================================
+   MEDIA GRID
+   ============================================ */
+
+    .akiba-media-picker .akiba-mp-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 14px;
+    }
+
+    .akiba-media-picker .akiba-mp-card {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        background: var(--mp-surface);
+        border: 1px solid var(--mp-border);
+        border-radius: 8px;
+        overflow: hidden;
+    }
+
+    .akiba-media-picker .akiba-mp-card-visual {
+        display: grid;
+        place-items: center;
+        aspect-ratio: 16 / 9;
+        background: var(--mp-surface-alt);
+        border-bottom: 1px solid var(--mp-border);
+    }
+
+    .akiba-media-picker .akiba-mp-card-icon {
+        width: 48px;
+        height: 48px;
+        color: var(--mp-muted);
+    }
+
+    .akiba-media-picker
+    .akiba-mp-card[data-kind="Image"] {
+        --mp-type-color: var(--mp-primary);
+    }
+
+    .akiba-media-picker
+    .akiba-mp-card[data-kind="Video"] {
+        --mp-type-color: var(--mp-secondary);
+    }
+
+    .akiba-media-picker
+    .akiba-mp-card[data-kind="Audio"] {
+        --mp-type-color: var(--mp-accent);
+    }
+
+    .akiba-media-picker
+    .akiba-mp-card .akiba-mp-card-icon {
+        color: var(--mp-type-color, var(--mp-muted));
+    }
+
+    .akiba-media-picker .akiba-mp-card-content {
+        display: grid;
+        gap: 6px;
+        padding: 12px;
+    }
+
+    .akiba-media-picker .akiba-mp-card-type {
+        font-size: .72rem;
+        font-weight: 700;
+        color: var(--mp-type-color, var(--mp-muted));
+    }
+
+    .akiba-media-picker .akiba-mp-card-name {
+        color: var(--mp-text);
+        font-size: .85rem;
+        font-weight: 600;
+        overflow-wrap: anywhere;
+    }
+
+    .akiba-media-picker .akiba-mp-card-size {
+        color: var(--mp-muted);
+        font-size: .75rem;
+    }
+
+
+    /* ============================================
+   BUTTONS
+   ============================================ */
+
+    .akiba-media-picker .akiba-mp-button {
+        padding: 8px 14px;
+        color: var(--mp-text);
+        background: var(--mp-surface);
+        border: 1px solid var(--mp-border);
+        border-radius: 6px;
+        font-size: .85rem;
+        font-weight: 500;
+        cursor: pointer;
+    }
+
+        .akiba-media-picker .akiba-mp-button:hover:not(:disabled) {
+            background: var(--mp-hover);
+            border-color: var(--mp-primary);
+        }
+
+    .akiba-media-picker .akiba-mp-button-primary {
+        color: var(--mp-background);
+        background: var(--mp-primary);
+        border-color: var(--mp-primary);
+        font-weight: 650;
+    }
+
+        .akiba-media-picker
+        .akiba-mp-button-primary:hover:not(:disabled) {
+            color: var(--mp-background);
+            background: #79e7f2;
+        }
+
+    .akiba-media-picker button:disabled {
+        opacity: .45;
+        cursor: not-allowed;
+    }
+
+    .akiba-media-picker button:focus-visible,
+    .akiba-media-picker input:focus-visible,
+    .akiba-media-picker select:focus-visible {
+        outline: 2px solid var(--mp-primary);
+        outline-offset: 3px;
+    }
+
+
+    /* ============================================
+   PAGINATION
+   ============================================ */
+
+    .akiba-media-picker .akiba-mp-pagination {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 16px;
+        padding: 12px;
+        color: var(--mp-muted);
+        border-top: 1px solid var(--mp-border);
+        font-size: .85rem;
+    }
+
+
+    /* ============================================
+   FOOTER
+   ============================================ */
+
+    .akiba-media-picker .akiba-mp-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 16px 22px;
+        background: var(--mp-surface);
+        border-top: 1px solid var(--mp-border);
+    }
+
+    .akiba-media-picker .akiba-mp-selection-summary {
+        display: grid;
+        gap: 3px;
+    }
+
+        .akiba-media-picker
+        .akiba-mp-selection-summary strong {
+            color: var(--mp-primary);
+            font-size: .9rem;
+        }
+
+        .akiba-media-picker
+        .akiba-mp-selection-summary span {
+            color: var(--mp-muted);
+            font-size: .75rem;
+        }
+
+    .akiba-media-picker .akiba-mp-footer-actions {
+        display: flex;
+        gap: 8px;
+    }
+
+
+/* ============================================
+   RESPONSIVE
+   ============================================ */
+
+@media (max-width: 900px) {
+
+    .akiba-media-picker .akiba-mp-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 560px) {
+
+    .akiba-media-picker {
+        width: calc(100vw - 16px);
+        max-width: calc(100vw - 16px);
+        height: 95vh;
+        height: 95dvh;
+    }
+
+        .akiba-media-picker .akiba-mp-search-row {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .akiba-media-picker .akiba-mp-grid {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .akiba-media-picker .akiba-mp-footer {
+            flex-wrap: wrap;
+        }
+
+        .akiba-media-picker .akiba-mp-footer-actions {
+            width: 100%;
+            justify-content: flex-end;
+            flex-wrap: wrap;
+        }
+
+        .akiba-media-picker .akiba-mp-header,
+        .akiba-media-picker .akiba-mp-toolbar,
+        .akiba-media-picker .akiba-mp-body,
+        .akiba-media-picker .akiba-mp-footer {
+            padding-left: 12px;
+            padding-right: 12px;
+        }
+}
+
+/* ============================================
+   MEDIA PICKER
+   MULTIPLE SELECTION
+   Version 1.1.0
+   ============================================ */
+
+
+/* ============================================
+   SELECTABLE MEDIA CARD
+   ============================================ */
+
+.akiba-media-picker .akiba-mp-card {
+    position: relative;
+    transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+
+    .akiba-media-picker .akiba-mp-card:hover {
+        border-color: var(--mp-primary);
+    }
+
+    .akiba-media-picker
+    .akiba-mp-card[data-selected="true"] {
+        border-color: var(--mp-primary);
+        box-shadow: inset 0 0 0 1px var(--mp-primary), 0 0 12px rgb(53 214 232 / 12%);
+    }
+
+.akiba-media-picker .akiba-mp-card-select {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    width: 100%;
+    min-width: 0;
+    padding: 0;
+    text-align: left;
+    color: inherit;
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+}
+
+    .akiba-media-picker .akiba-mp-card-select:focus-visible {
+        outline-offset: -3px;
+    }
+
+    .akiba-media-picker .akiba-mp-card-select
+    .akiba-mp-card-visual,
+    .akiba-media-picker .akiba-mp-card-select
+    .akiba-mp-card-content {
+        width: 100%;
+        min-width: 0;
+    }
+
+
+/* ============================================
+   SELECTION INDICATOR
+   ============================================ */
+
+.akiba-media-picker .akiba-mp-card-visual {
+    position: relative;
+}
+
+.akiba-media-picker .akiba-mp-selection-indicator {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    color: transparent;
+    background: var(--mp-background);
+    border: 1px solid var(--mp-muted);
+    border-radius: 5px;
+    font-size: 15px;
+    font-weight: 700;
+    pointer-events: none;
+}
+
+.akiba-media-picker
+.akiba-mp-card[data-selected="true"]
+.akiba-mp-selection-indicator {
+    color: var(--mp-background);
+    background: var(--mp-primary);
+    border-color: var(--mp-primary);
+}
+
+
+/* ============================================
+   COMPACT FILE NAME
+   ============================================ */
+
+.akiba-media-picker .akiba-mp-card-name {
+    display: block;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+
+/* ============================================
+   SELECTION FOOTER
+   ============================================ */
+
+.akiba-media-picker .akiba-mp-footer {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+}
+
+.akiba-media-picker .akiba-mp-footer-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-width: 0;
+    gap: 12px;
+}
+
+
+/* ============================================
+   COLLAPSIBLE SELECTION PANEL
+   ============================================ */
+
+.akiba-media-picker .akiba-mp-selection-panel {
+    min-width: 0;
+    background: var(--mp-surface-alt);
+    border: 1px solid var(--mp-border);
+    border-radius: 6px;
+}
+
+    .akiba-media-picker .akiba-mp-selection-panel summary {
+        padding: 9px 12px;
+        color: var(--mp-primary);
+        font-size: .85rem;
+        cursor: pointer;
+    }
+
+.akiba-media-picker
+.akiba-mp-selection-panel-count {
+    margin-left: 8px;
+}
+
+.akiba-media-picker .akiba-mp-selection-list {
+    display: grid;
+    gap: 5px;
+    max-height: min(160px, 20dvh);
+    padding: 8px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-top: 1px solid var(--mp-border);
+}
+
+.akiba-media-picker .akiba-mp-selected-item {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr) 28px;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    padding: 6px 8px;
+    background: var(--mp-surface);
+    border-radius: 5px;
+}
+
+.akiba-media-picker .akiba-mp-selected-icon {
+    width: 20px;
+    height: 20px;
+    color: var(--mp-primary);
+}
+
+.akiba-media-picker .akiba-mp-selected-name {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: .8rem;
+}
+
+.akiba-media-picker .akiba-mp-remove-selected {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    color: var(--mp-muted);
+    background: transparent;
+    border: 0;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+    .akiba-media-picker .akiba-mp-remove-selected:hover {
+        color: var(--mp-danger);
+        background: var(--mp-hover);
+    }
+
+
+/* ============================================
+   SELECTION MESSAGES
+   ============================================ */
+
+.akiba-media-picker .akiba-mp-selection-message {
+    color: var(--mp-danger);
+    font-size: .8rem;
+}
+
+    .akiba-media-picker
+    .akiba-mp-selection-message:empty {
+        display: none;
+    }
+
+.akiba-media-picker .akiba-mp-clear-selection {
+    width: fit-content;
+    padding: 3px 8px;
+    font-size: .72rem;
+}
+
+
+/* ============================================
+   RESPONSIVE
+   ============================================ */
+
+@media (max-width: 560px) {
+
+    .akiba-media-picker .akiba-mp-footer-row {
+        flex-wrap: wrap;
+    }
+
+    .akiba-media-picker .akiba-mp-selection-list {
+        max-height: 100px;
+    }
+
+    .akiba-media-picker .akiba-mp-footer-actions {
+        width: 100%;
+    }
+}
+/* ============================================
+   MEDIA PREVIEW
+   Version 1.2.0
+   ============================================ */
+
+
+/* ============================================
+   REAL IMAGE PREVIEW
+   ============================================ */
+
+.akiba-media-picker .akiba-mp-card-visual {
+    overflow: hidden;
+    min-width: 0;
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+}
+
+.akiba-media-picker .akiba-mp-card-icon[hidden] {
+    display: none !important;
+}
+
+.akiba-media-picker .akiba-mp-selection-indicator {
+    z-index: 2;
+}
+
+
+/* ============================================
+   PREVIEW ACTIONS
+   ============================================ */
+
+.akiba-media-picker .akiba-mp-card-actions {
+    display: grid;
+    gap: 6px;
+    padding: 8px 12px 10px;
+    border-top: 1px solid var(--mp-border);
+}
+
+.akiba-media-picker .akiba-mp-preview-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    min-width: 0;
+    padding: 6px 8px;
+    font-size: .75rem;
+    color: var(--mp-primary);
+}
+
+    .akiba-media-picker .akiba-mp-preview-button svg {
+        width: 16px;
+        height: 16px;
+        flex-shrink: 0;
+    }
+
+.akiba-media-picker .akiba-mp-card-preview-status {
+    min-height: 1em;
+    color: var(--mp-muted);
+    font-size: .7rem;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.akiba-media-picker
+.akiba-mp-card[data-availability="unavailable"]
+.akiba-mp-card-preview-status {
+    color: var(--mp-danger);
+}
+
+.akiba-media-picker
+.akiba-mp-card[data-availability="unavailable"]
+.akiba-mp-card-visual {
+    opacity: .65;
+}
+
+.akiba-media-picker .akiba-mp-card-visual > .akiba-mp-card-icon {
+    grid-area: 1 / 1;
+    z-index: 1;
+}
+
+/* ============================================
+   MEDIA PICKER V1.3.0
+   MINIATURES IMAGES ET POSTERS VIDEO
+   ============================================ */
+
+.akiba-media-picker .akiba-mp-card-thumbnail {
+    grid-area: 1 / 1;
+    display: block;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    object-fit: contain;
+    object-position: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 160ms ease;
+}
+
+    .akiba-media-picker .akiba-mp-card-thumbnail.is-loaded {
+        opacity: 1;
+    }
+
+.akiba-media-picker .akiba-mp-card-icon[hidden] {
+    display: none !important;
+}
+
+.akiba-media-picker .akiba-mp-selection-indicator {
+    z-index: 2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .akiba-media-picker .akiba-mp-card-thumbnail {
+        transition: none;
+    }
+}
+
+/* ============================================
+   MEDIA PICKER V1.3.0
+   METADONNEES DES MEDIAS
+   ============================================ */
+
+.akiba-media-picker .akiba-mp-card-metadata {
+    display: block;
+    min-width: 0;
+    font-size: 0.72rem;
+    line-height: 1.35;
+    color: #b8c5dc;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+    .akiba-media-picker .akiba-mp-card-metadata[hidden] {
+        display: none;
+    }

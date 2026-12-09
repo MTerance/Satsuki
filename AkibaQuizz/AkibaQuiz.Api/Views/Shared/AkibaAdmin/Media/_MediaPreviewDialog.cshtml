@@ -1,0 +1,89 @@
+@{
+    var previewUrl = Url.Action(
+        "Preview",
+        "MediaPreview",
+        new { area = "AkibaQuiz.Api" });
+}
+
+<dialog id="akiba-media-preview"
+        class="akiba-media-preview"
+        data-akiba-media-preview
+        data-preview-url="@previewUrl"
+        aria-labelledby="akiba-media-preview-title">
+
+    @* ========================================
+       EN-TETE
+       ======================================== *@
+
+    <header class="akiba-mpv-header">
+
+        <div class="akiba-mpv-heading">
+
+            <h2 id="akiba-media-preview-title">
+                Prévisualisation du média
+            </h2>
+
+            <div class="akiba-mpv-filename"
+                 data-mpv-filename>
+            </div>
+
+        </div>
+
+        <button type="button"
+                class="akiba-mpv-close"
+                data-mpv-close
+                aria-label="Fermer la prévisualisation"
+                autofocus>
+            &times;
+        </button>
+
+    </header>
+
+
+    @* ========================================
+       CONTENU MULTIMEDIA
+       ======================================== *@
+
+    <div class="akiba-mpv-body">
+
+        <div class="akiba-mpv-stage"
+             data-mpv-stage>
+        </div>
+
+        <div class="akiba-mpv-information">
+
+            <div data-mpv-metadata>
+            </div>
+
+            <div data-mpv-server-metadata
+                 role="status"
+                 hidden>
+            </div>
+
+            <div data-mpv-status
+                 role="status"
+                 aria-live="polite">
+            </div>
+
+        </div>
+
+    </div>
+
+
+    @* ========================================
+       PIED DE DIALOGUE
+       ======================================== *@
+
+    <footer class="akiba-mpv-footer">
+
+        <button type="button"
+                class="akiba-mpv-button"
+                data-mpv-close>
+
+            Fermer
+
+        </button>
+
+    </footer>
+
+</dialog>

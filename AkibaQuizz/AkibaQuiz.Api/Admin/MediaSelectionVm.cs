@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Text;
+using AkibaQuiz.Contracts.Models.Media;
 
 namespace AkibaQuiz.Api.Admin
 {
@@ -12,7 +13,7 @@ namespace AkibaQuiz.Api.Admin
 
         public string? Filename { get; set; }
 
-        public string TypeDisplay { get; set; } = "DuringQuestion";
-
+        public string TypeDisplay { get; set; }
+            = QuizMediaRules.DefaultPhase;
     }
 }

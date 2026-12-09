@@ -3,6 +3,8 @@
 @using System.Text.Json
 @using AkibaQuiz.Api.Admin
 @using AkibaQuiz.Api.Admin.Shared
+@using AkibaQuiz.Api.Admin.Media
+@using AkibaQuiz.Contracts.Models.Media
 
 @model AkibaQuiz.Api.Admin.QcmEditorVm
 
@@ -10,6 +12,8 @@
 
 @{
     var isEditing = Model.Id.HasValue;
+    const string mediaEditorId = "qcm-media-editor";
+    const string mediaPickerId = "qcm-media-picker";
 
     ViewData["Title"] = isEditing
         ? "Modifier un QCM"
@@ -75,18 +79,12 @@
             !string.IsNullOrWhiteSpace(answer.Answer) &&
             answer.IsTrue);
 
-
     // ========================================
-    // CONSERVATION DES MEDIAS
+    // INITIALISATION DES ASSOCIATIONS MEDIAS
     // ========================================
 
-    var mediaJson =
-        !string.IsNullOrWhiteSpace(
-            Model.MediaAssociationsJson)
-
-        ? Model.MediaAssociationsJson
-
-        : JsonSerializer.Serialize(
+    var mediaJson = Model.MediaAssociationsJson
+        ?? JsonSerializer.Serialize(
             Model.ExistingMedias.Select(m => new
             {
                 idMedia = m.IdMedia,
@@ -95,19 +93,28 @@
 
                 typeDisplay = m.TypeDisplay
             }));
-}
 
+    // Restaurer la valeur soumise en cas
+    // d'erreur de validation du formulaire.
 
+    if (ViewData.ModelState.TryGetValue(
+            nameof(Model.MediaAssociationsJson),
+            out var mediaState))
+    {
+        mediaJson = mediaState.AttemptedValue
+            ?? string.Empty;
+    }
 @* ========================================
    RESSOURCES COMMUNES
    ======================================== *@
-
+}
 @await Html.PartialAsync(
     "../Shared/AkibaAdmin/_AdminResources.cshtml",
     new AdminResourcesVm
     {
         LoadJavaScript = true,
-        LoadTagAutocomplete = true
+        LoadTagAutocomplete = true,
+            LoadMediaEditor = true
     })
 
 
@@ -591,95 +598,19 @@
 
             </p>
 
-
-            @* CONSERVATION DU CONTRAT JSON *@
-
-            <input type="hidden"
-                   id="akibaMediaAssociationsJson"
-                   name="MediaAssociationsJson"
-                   value="@mediaJson" />
-
-
-            @* MEDIAS EXISTANTS *@
-
-            @if (Model.ExistingMedias.Count > 0)
-            {
-                <ul class="akiba-editor-media-list">
-
-                    @foreach (var media in Model.ExistingMedias)
-                    {
-                        <li class="akiba-editor-media-item">
-
-                            <span class="akiba-editor-media-name">
-
-                                @media.Filename
-
-                            </span>
-
-                            <span class="akiba-editor-media-phase">
-
-                                @media.TypeDisplay
-
-                            </span>
-
-                        </li>
-                    }
-
-                </ul>
-
-
-                <div class="akiba-editor-media-notice">
-
-                    Les médias associés seront conservés
-                    lors de l'enregistrement.
-
-                </div>
-            }
-            else if (mediaJson?.Trim() == "[]")
-            {
                 @await Html.PartialAsync(
-                    "../Shared/AkibaAdmin/_EmptyState.cshtml",
-                    new EmptyStateVm
+                    "../Shared/AkibaAdmin/Media/_MediaAssociationEditor.cshtml",
+                    new MediaAssociationEditorVm
                     {
-                        Title = "Aucun média associé",
+                        Id = mediaEditorId,
 
-                        Description =
-                            "Ce QCM ne contient actuellement " +
-                            "aucune association multimédia."
-                    })
-            }
+                        Title = "Médias associés",
 
+                        PickerId = mediaPickerId,
 
-            @* POINTS D'INTEGRATION EXISTANTS *@
-
-            <div id="akibaMediaAssociationList"
-                 class="mt-3">
-            </div>
-
-
-            <button type="button"
-                    id="akibaOpenMedia"
-                    class="btn btn-outline-primary
-                akiba-btn akiba-btn-secondary"
-                    disabled>
-
-                + Ajouter un média
-
-            </button>
-
-
-            <div id="akibaSelectedMediaPreview"
-                 class="mt-3">
-            </div>
-
-
-            <p class="akiba-editor-help mt-3">
-
-                La gestion complète des associations
-                multimédias sera traitée dans le TP
-                dédié aux médias.
-
-            </p>
+                        InitialJson = mediaJson
+                    }
+                )
 
         </section>
 
@@ -712,13 +643,27 @@
 
     </form>
 
+        @await Html.PartialAsync(
+        "../Shared/AkibaAdmin/Media/_MediaPicker.cshtml",
+        new MediaPickerVm
+        {
+            Id = mediaPickerId,
 
-    @* ========================================
-       8. SELECTEUR DE MEDIAS EXISTANT
-       ======================================== *@
+            Title = "Médiathèque AkibaQuizz",
 
-    @await Html.PartialAsync(
-        "_AkibaMediaPicker")
+            InitialFolder = "akibaquizz/questions",
+
+            PageSize = 24,
+
+            Multiple = true,
+
+            MaxSelection = QuizMediaRules.MaxAssociations
+        }
+    )
+
+        @await Html.PartialAsync(
+        "../Shared/AkibaAdmin/Media/_MediaPreviewDialog.cshtml"
+    )
 
 </div>
 

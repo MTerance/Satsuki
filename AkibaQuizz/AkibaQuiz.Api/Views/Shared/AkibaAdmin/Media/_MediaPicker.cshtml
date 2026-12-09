@@ -1,0 +1,345 @@
+@model AkibaQuiz.Api.Admin.Media.MediaPickerVm
+
+@{
+    const string area = "AkibaQuiz.Api";
+
+    var browseUrl = Url.Action(
+        "Browse",
+        "MediaLibrary",
+        new { area })
+        ?? throw new InvalidOperationException(
+            "Route MediaLibrary.Browse introuvable.");
+
+    var previewBatchUrl = Url.Action(
+        "PreviewBatch",
+        "MediaPreview",
+        new { area })
+        ?? throw new InvalidOperationException(
+            "Route MediaPreview.PreviewBatch introuvable.");
+}
+
+<dialog id="@Model.Id"
+        class="akiba-media-picker"
+        data-akiba-media-picker
+        data-browse-url="@browseUrl"
+        data-preview-batch-url="@previewBatchUrl"
+        data-initial-folder="@Model.InitialFolder"
+        data-page-size="@Model.PageSize"
+        data-multiple="@(Model.Multiple ? "true" : "false")"
+        data-max-selection="@Model.MaxSelection"
+        aria-labelledby="@(Model.Id)-title">
+
+    @* ========================================
+       1. EN-TETE
+       ======================================== *@
+
+    <header class="akiba-mp-header">
+
+        <h2 id="@(Model.Id)-title"
+            class="akiba-mp-title">
+
+            @Model.Title
+
+        </h2>
+
+        <button type="button"
+                class="akiba-mp-icon-button"
+                data-mp-close
+                aria-label="Fermer">
+
+            &#215;
+
+        </button>
+
+    </header>
+
+
+    @* ========================================
+       2. RECHERCHE ET FILTRES
+       ======================================== *@
+
+    <section class="akiba-mp-toolbar">
+
+        <div class="akiba-mp-search-row">
+
+            <div class="akiba-mp-field">
+
+                <label for="@(Model.Id)-search">
+                    Rechercher
+                </label>
+
+                <input type="search"
+                       id="@(Model.Id)-search"
+                       class="akiba-mp-input"
+                       data-mp-search
+                       maxlength="80"
+                       autocomplete="off"
+                       placeholder="Rechercher un média..." />
+
+            </div>
+
+            <div class="akiba-mp-field">
+
+                <label for="@(Model.Id)-sort">
+                    Trier par
+                </label>
+
+                <select id="@(Model.Id)-sort"
+                        class="akiba-mp-input"
+                        data-mp-sort>
+
+                    <option value="NameAsc">Nom A-Z</option>
+                    <option value="NameDesc">Nom Z-A</option>
+
+                    <option value="SizeAsc">
+                        Taille croissante
+                    </option>
+
+                    <option value="SizeDesc">
+                        Taille décroissante
+                    </option>
+
+                    <option value="DateDesc">
+                        Plus récents
+                    </option>
+
+                    <option value="DateAsc">
+                        Plus anciens
+                    </option>
+
+                </select>
+
+            </div>
+
+        </div>
+
+        <div class="akiba-mp-filters"
+             role="group"
+             aria-label="Type de média">
+
+            <button type="button"
+                    class="akiba-mp-filter"
+                    data-mp-kind="All"
+                    aria-pressed="true">
+
+                Tous
+
+            </button>
+
+            <button type="button"
+                    class="akiba-mp-filter"
+                    data-mp-kind="Image"
+                    aria-pressed="false">
+
+                Images
+
+            </button>
+
+            <button type="button"
+                    class="akiba-mp-filter"
+                    data-mp-kind="Video"
+                    aria-pressed="false">
+
+                Vidéos
+
+            </button>
+
+            <button type="button"
+                    class="akiba-mp-filter"
+                    data-mp-kind="Audio"
+                    aria-pressed="false">
+
+                Audio
+
+            </button>
+
+        </div>
+
+    </section>
+
+
+    @* ========================================
+       3. CONTENU DE LA MEDIATHEQUE
+       ======================================== *@
+
+    <main class="akiba-mp-body"
+          data-mp-body
+          aria-busy="false">
+
+        <nav class="akiba-mp-navigation"
+             aria-label="Navigation dans les dossiers">
+
+            <button type="button"
+                    class="akiba-mp-button"
+                    data-mp-root>
+
+                Racine
+
+            </button>
+
+            <button type="button"
+                    class="akiba-mp-button"
+                    data-mp-parent
+                    disabled>
+
+                Dossier parent
+
+            </button>
+
+            <span class="akiba-mp-current-folder"
+                  data-mp-current-folder>
+
+                Médiathèque
+
+            </span>
+
+        </nav>
+
+        <div class="akiba-mp-folders"
+             data-mp-folders>
+        </div>
+
+        <div class="akiba-mp-result-header">
+
+            <span data-mp-summary>
+                Aucun résultat chargé
+            </span>
+
+            <button type="button"
+                    class="akiba-mp-button"
+                    data-mp-refresh>
+
+                Actualiser
+
+            </button>
+
+        </div>
+
+        <div class="akiba-mp-status"
+             data-mp-status
+             role="status"
+             aria-live="polite">
+        </div>
+
+        <div class="akiba-mp-grid"
+             data-mp-grid>
+        </div>
+
+    </main>
+
+
+    @* ========================================
+       4. PAGINATION
+       ======================================== *@
+
+    <nav class="akiba-mp-pagination"
+         aria-label="Pagination des médias">
+
+        <button type="button"
+                class="akiba-mp-button"
+                data-mp-previous
+                disabled>
+
+            Précédent
+
+        </button>
+
+        <span data-mp-page-label>
+            Page 1
+        </span>
+
+        <button type="button"
+                class="akiba-mp-button"
+                data-mp-next
+                disabled>
+
+            Suivant
+
+        </button>
+
+    </nav>
+
+
+    <footer class="akiba-mp-footer">
+
+        @* RECAPITULATIF REPLIABLE *@
+
+        <details class="akiba-mp-selection-panel"
+                 data-mp-selection-panel>
+
+            <summary>
+
+                <strong> Sélection actuelle </strong>
+
+                <span data-mp-selection-panel-count class="akiba-mp-selection-panel-count">
+                    0
+                </span>
+
+            </summary>
+
+            <div class="akiba-mp-selection-list"
+                 data-mp-selection-list>
+            </div>
+
+        </details>
+
+
+        @* MESSAGE RELATIF A LA SELECTION *@
+
+        <div class="akiba-mp-selection-message"
+             data-mp-selection-message
+             role="status"
+             aria-live="polite">
+        </div>
+
+
+        @* COMMANDES PRINCIPALES *@
+
+        <div class="akiba-mp-footer-row">
+
+            <div class="akiba-mp-selection-summary">
+
+                <strong data-mp-selection-count>
+                    0 média sélectionné
+                </strong>
+
+                <button type="button"
+                        class="akiba-mp-button
+                    akiba-mp-clear-selection"
+                        data-mp-clear-selection
+                        disabled>
+
+                    Vider la sélection
+
+                </button>
+
+            </div>
+
+            <div class="akiba-mp-footer-actions">
+
+                <button type="button"
+                        class="akiba-mp-button"
+                        data-mp-close>
+
+                    Annuler
+
+                </button>
+
+                <button type="button"
+                        class="akiba-mp-button
+                    akiba-mp-button-primary"
+                        data-mp-confirm
+                        disabled>
+
+                    Utiliser la sélection
+
+                </button>
+
+            </div>
+
+        </div>
+
+    </footer>
+
+
+</dialog>

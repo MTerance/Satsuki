@@ -1,0 +1,430 @@
+
+/* ============================================
+   AKIBA QUIZ SHOW
+   Media Association Editor
+   Version 1.0.0
+   TP 5.3.8.3.7.F
+   ============================================ */
+
+.akiba-media-association-editor {
+    --mae-background: #10182f;
+    --mae-surface: #1c2946;
+    --mae-surface-alt: #141e35;
+    --mae-hover: #263757;
+    --mae-border: #405477;
+    --mae-primary: #35d6e8;
+    --mae-secondary: #f27eac;
+    --mae-accent: #a995ff;
+    --mae-text: #f4f7fc;
+    --mae-muted: #b8c5dc;
+    --mae-danger: #fb7185;
+    --mae-warning: #fbbf24;
+    display: grid;
+    gap: 16px;
+    min-width: 0;
+    color: var(--mae-text);
+    color-scheme: dark;
+}
+
+    .akiba-media-association-editor *,
+    .akiba-media-association-editor *::before,
+    .akiba-media-association-editor *::after {
+        box-sizing: border-box;
+    }
+
+    .akiba-media-association-editor [hidden] {
+        display: none !important;
+    }
+
+
+    /* ============================================
+   HEADER
+   ============================================ */
+
+    .akiba-media-association-editor .akiba-mae-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    .akiba-media-association-editor .akiba-mae-heading {
+        display: grid;
+        gap: 5px;
+        min-width: 0;
+    }
+
+    .akiba-media-association-editor .akiba-mae-title {
+        margin: 0;
+        color: var(--mae-primary);
+        font-size: 1.05rem;
+        font-weight: 650;
+    }
+
+    .akiba-media-association-editor .akiba-mae-count {
+        color: var(--mae-muted);
+        font-size: .75rem;
+    }
+
+
+    /* ============================================
+   STATUS
+   ============================================ */
+
+    .akiba-media-association-editor .akiba-mae-status {
+        padding: 10px 12px;
+        color: var(--mae-muted);
+        background: var(--mae-surface-alt);
+        border: 1px solid var(--mae-border);
+        border-radius: 6px;
+        font-size: .8rem;
+        overflow-wrap: anywhere;
+    }
+
+        .akiba-media-association-editor .akiba-mae-status:empty {
+            display: none;
+        }
+
+        .akiba-media-association-editor
+        .akiba-mae-status[data-state="error"] {
+            color: var(--mae-danger);
+            border-color: var(--mae-danger);
+        }
+
+        .akiba-media-association-editor
+        .akiba-mae-status[data-state="warning"] {
+            color: var(--mae-warning);
+            border-color: var(--mae-warning);
+        }
+
+
+    /* ============================================
+   EMPTY STATE
+   ============================================ */
+
+    .akiba-media-association-editor .akiba-mae-empty {
+        display: grid;
+        justify-items: center;
+        align-content: center;
+        gap: 12px;
+        min-height: 180px;
+        padding: 24px;
+        background: var(--mae-background);
+        border: 1px solid var(--mae-border);
+        border-radius: 8px;
+        text-align: center;
+    }
+
+    .akiba-media-association-editor .akiba-mae-empty-icon {
+        width: 42px;
+        height: 42px;
+        color: var(--mae-primary);
+    }
+
+    .akiba-media-association-editor .akiba-mae-empty span {
+        color: var(--mae-muted);
+        font-size: .8rem;
+    }
+
+
+    /* ============================================
+   ASSOCIATION GRID
+   ============================================ */
+
+    .akiba-media-association-editor .akiba-mae-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 280px));
+        justify-content: start;
+        align-items: stretch;
+        gap: 12px;
+        min-width: 0;
+    }
+
+        .akiba-media-association-editor .akiba-mae-grid:empty {
+            display: none;
+        }
+
+
+    /* ============================================
+   ASSOCIATION CARD
+   ============================================ */
+
+    .akiba-media-association-editor .akiba-mae-card {
+        --mae-type-color: var(--mae-muted);
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        min-width: 0;
+        background: var(--mae-surface);
+        border: 1px solid var(--mae-border);
+        border-radius: 8px;
+        overflow: hidden;
+    }
+
+        .akiba-media-association-editor
+        .akiba-mae-card[data-kind="Image"] {
+            --mae-type-color: var(--mae-primary);
+        }
+
+        .akiba-media-association-editor
+        .akiba-mae-card[data-kind="Video"] {
+            --mae-type-color: var(--mae-secondary);
+        }
+
+        .akiba-media-association-editor
+        .akiba-mae-card[data-kind="Audio"] {
+            --mae-type-color: var(--mae-accent);
+        }
+
+        .akiba-media-association-editor
+        .akiba-mae-card[data-availability="unavailable"] {
+            border-color: var(--mae-danger);
+        }
+
+
+    /* ============================================
+   MEDIA VISUAL
+   ============================================ */
+
+    .akiba-media-association-editor .akiba-mae-visual {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr);
+        place-items: center;
+        aspect-ratio: 16 / 9;
+        min-width: 0;
+        min-height: 0;
+        background: var(--mae-surface-alt);
+        border-bottom: 1px solid var(--mae-border);
+        overflow: hidden;
+    }
+
+    .akiba-media-association-editor .akiba-mae-card-icon {
+        grid-area: 1 / 1;
+        width: 42px;
+        height: 42px;
+        color: var(--mae-type-color);
+        z-index: 1;
+    }
+
+    .akiba-media-association-editor .akiba-mae-thumbnail {
+        grid-area: 1 / 1;
+        display: block;
+        width: 100%;
+        height: 100%;
+        min-width: 0;
+        min-height: 0;
+        object-fit: contain;
+        object-position: center;
+        opacity: 0;
+        transition: opacity 160ms ease;
+    }
+
+        .akiba-media-association-editor
+        .akiba-mae-thumbnail.is-loaded {
+            opacity: 1;
+        }
+
+
+    /* ============================================
+   CARD INFORMATION
+   ============================================ */
+
+    .akiba-media-association-editor .akiba-mae-content {
+        display: grid;
+        flex: 1;
+        align-content: start;
+        gap: 6px;
+        padding: 10px;
+        min-width: 0;
+    }
+
+    .akiba-media-association-editor .akiba-mae-type {
+        color: var(--mae-type-color);
+        font-size: .7rem;
+        font-weight: 700;
+    }
+
+    .akiba-media-association-editor .akiba-mae-filename {
+        display: block;
+        min-width: 0;
+        max-width: 100%;
+        color: var(--mae-text);
+        font-size: .8rem;
+        font-weight: 600;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .akiba-media-association-editor .akiba-mae-metadata,
+    .akiba-media-association-editor .akiba-mae-size {
+        display: block;
+        min-width: 0;
+        color: var(--mae-muted);
+        font-size: .7rem;
+        line-height: 1.35;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .akiba-media-association-editor .akiba-mae-card-status {
+        color: var(--mae-muted);
+        font-size: .7rem;
+        overflow-wrap: anywhere;
+    }
+
+        .akiba-media-association-editor
+        .akiba-mae-card-status[data-state="error"] {
+            color: var(--mae-danger);
+        }
+
+
+    /* ============================================
+   PHASE SELECTOR
+   ============================================ */
+
+    .akiba-media-association-editor .akiba-mae-phase-field {
+        display: grid;
+        gap: 4px;
+        min-width: 0;
+        margin-top: 6px;
+    }
+
+    .akiba-media-association-editor .akiba-mae-phase-label {
+        color: var(--mae-muted);
+        font-size: .7rem;
+    }
+
+    .akiba-media-association-editor .akiba-mae-phase {
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+        height: 30px;
+        padding: 3px 6px;
+        color: var(--mae-text);
+        background: var(--mae-surface-alt);
+        border: 1px solid var(--mae-border);
+        border-radius: 5px;
+        font-size: .75rem;
+    }
+
+
+    /* ============================================
+   CARD ACTIONS
+   ============================================ */
+
+    .akiba-media-association-editor .akiba-mae-actions {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px;
+        padding: 8px 10px;
+        border-top: 1px solid var(--mae-border);
+    }
+
+    .akiba-media-association-editor .akiba-mae-button {
+        display: inline-flex;
+        justify-content: center;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+        min-height: 32px;
+        padding: 6px 12px;
+        color: var(--mae-text);
+        background: var(--mae-surface);
+        border: 1px solid var(--mae-border);
+        border-radius: 6px;
+        font-size: .8rem;
+        cursor: pointer;
+    }
+
+        .akiba-media-association-editor
+        .akiba-mae-button:hover:not(:disabled) {
+            background: var(--mae-hover);
+            border-color: var(--mae-primary);
+        }
+
+    .akiba-media-association-editor .akiba-mae-button-primary {
+        color: var(--mae-background);
+        background: var(--mae-primary);
+        border-color: var(--mae-primary);
+        font-weight: 650;
+    }
+
+        .akiba-media-association-editor
+        .akiba-mae-button-primary:hover:not(:disabled) {
+            color: var(--mae-background);
+            background: #79e7f2;
+        }
+
+    .akiba-media-association-editor .akiba-mae-action {
+        min-width: 0;
+        padding: 5px;
+        font-size: .7rem;
+    }
+
+        .akiba-media-association-editor .akiba-mae-action svg {
+            width: 16px;
+            height: 16px;
+            flex-shrink: 0;
+        }
+
+    .akiba-media-association-editor .akiba-mae-action-preview {
+        color: var(--mae-primary);
+    }
+
+    .akiba-media-association-editor .akiba-mae-action-remove {
+        color: var(--mae-danger);
+    }
+
+        .akiba-media-association-editor
+        .akiba-mae-action-remove:hover:not(:disabled) {
+            border-color: var(--mae-danger);
+        }
+
+    .akiba-media-association-editor button:disabled,
+    .akiba-media-association-editor select:disabled {
+        opacity: .45;
+        cursor: not-allowed;
+    }
+
+    .akiba-media-association-editor button:focus-visible,
+    .akiba-media-association-editor select:focus-visible {
+        outline: 2px solid var(--mae-primary);
+        outline-offset: 2px;
+    }
+
+
+    /* ============================================
+   FOOTER
+   ============================================ */
+
+    .akiba-media-association-editor .akiba-mae-footer {
+        color: var(--mae-muted);
+        font-size: .72rem;
+    }
+
+
+/* ============================================
+   RESPONSIVE
+   ============================================ */
+
+@media (max-width: 560px) {
+
+    .akiba-media-association-editor .akiba-mae-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .akiba-media-association-editor .akiba-mae-header {
+        align-items: stretch;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .akiba-media-association-editor .akiba-mae-thumbnail {
+        transition: none;
+    }
+}

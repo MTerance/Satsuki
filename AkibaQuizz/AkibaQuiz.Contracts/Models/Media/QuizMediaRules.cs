@@ -1,4 +1,5 @@
-﻿using System.IO;
+﻿using System.Collections.Generic;
+using System.IO;
 
 namespace AkibaQuiz.Contracts.Models.Media;
 
@@ -12,6 +13,14 @@ public static class QuizMediaRules
     public const string Audio = "Audio";
     public const string Video = "Video";
 
+    public static IReadOnlyList<string> SupportedMediaTypes { get; }
+        = System.Array.AsReadOnly(new[]
+        {
+            Image,
+            Audio,
+            Video
+        });
+
 
     // ========================================
     // PHASES D'APPARITION
@@ -24,6 +33,28 @@ public static class QuizMediaRules
     public const string DuringAnswer = "DuringAnswer";
 
     public const string AfterAnswer = "AfterAnswer";
+
+
+    // ========================================
+    // PHASE PAR DEFAUT
+    // ========================================
+
+    public const string DefaultPhase = DuringQuestion;
+
+
+    // ========================================
+    // DOMAINE DES PHASES
+    // ========================================
+
+    public static IReadOnlyList<string> SupportedPhases { get; }
+        = System.Array.AsReadOnly(new[]
+        {
+            BeforeQuestion,
+            DuringQuestion,
+            BeforeAnswer,
+            DuringAnswer,
+            AfterAnswer
+        });
 
 
     // ========================================

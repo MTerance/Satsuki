@@ -1,0 +1,203 @@
+/* ============================================
+   AKIBA QUIZ SHOW
+   Media Preview Dialog
+   Version 1.0.0
+   TP 5.3.8.3.7.E.15
+   ============================================ */
+
+.akiba-media-preview {
+    --mpv-bg: #10182f;
+    --mpv-surface: #1c2946;
+    --mpv-stage: #141e35;
+    --mpv-border: #405477;
+    --mpv-primary: #35d6e8;
+    --mpv-text: #f4f7fc;
+    --mpv-muted: #b8c5dc;
+    --mpv-danger: #fb7185;
+    box-sizing: border-box;
+    width: min(920px, calc(100vw - 32px));
+    max-width: calc(100vw - 32px);
+    max-height: 90vh;
+    max-height: 90dvh;
+    padding: 0;
+    margin: auto;
+    color-scheme: dark;
+    background: var(--mpv-bg);
+    color: var(--mpv-text);
+    border: 1px solid var(--mpv-border);
+    border-radius: 12px;
+    box-shadow: 0 20px 70px rgba(0, 0, 0, .45);
+    overflow: hidden;
+}
+
+    .akiba-media-preview:not([open]) {
+        display: none;
+    }
+
+    .akiba-media-preview[open] {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .akiba-media-preview::backdrop {
+        background: rgba(5, 10, 23, .78);
+    }
+
+    .akiba-media-preview *,
+    .akiba-media-preview *::before,
+    .akiba-media-preview *::after {
+        box-sizing: border-box;
+    }
+
+
+/* ============================================
+   HEADER
+   ============================================ */
+
+.akiba-mpv-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 16px 20px;
+    background: var(--mpv-surface);
+    border-bottom: 1px solid var(--mpv-border);
+    flex-shrink: 0;
+}
+
+.akiba-mpv-heading {
+    flex: 1;
+    min-width: 0;
+}
+
+    .akiba-mpv-heading h2 {
+        margin: 0 0 6px;
+        font-size: 1.05rem;
+        color: var(--mpv-primary);
+    }
+
+.akiba-mpv-filename {
+    font-size: .85rem;
+    color: var(--mpv-text);
+    overflow-wrap: anywhere;
+}
+
+
+/* ============================================
+   CONTENT
+   ============================================ */
+
+.akiba-mpv-body {
+    min-height: 0;
+    overflow: auto;
+    padding: 16px;
+}
+
+.akiba-mpv-stage {
+    display: grid;
+    place-items: center;
+    min-height: 150px;
+    background: var(--mpv-stage);
+    border: 1px solid var(--mpv-border);
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+    .akiba-mpv-stage img,
+    .akiba-mpv-stage video {
+        display: block;
+        width: 100%;
+        height: auto;
+        max-height: min(55vh, 560px);
+        object-fit: contain;
+    }
+
+    .akiba-mpv-stage audio {
+        display: block;
+        width: calc(100% - 32px);
+        max-width: 640px;
+        margin: 24px auto;
+    }
+
+.akiba-mpv-information {
+    display: grid;
+    gap: 6px;
+    padding: 12px 4px 0;
+    font-size: .8rem;
+    color: var(--mpv-muted);
+    overflow-wrap: anywhere;
+}
+
+.akiba-media-preview [hidden] {
+    display: none !important;
+}
+
+.akiba-mpv-information [data-state="error"] {
+    color: var(--mpv-danger);
+}
+
+
+/* ============================================
+   FOOTER AND BUTTONS
+   ============================================ */
+
+.akiba-mpv-footer {
+    display: flex;
+    justify-content: flex-end;
+    padding: 12px 16px;
+    border-top: 1px solid var(--mpv-border);
+    background: var(--mpv-surface);
+    flex-shrink: 0;
+}
+
+.akiba-mpv-button,
+.akiba-mpv-close {
+    padding: 8px 14px;
+    border: 1px solid var(--mpv-border);
+    border-radius: 6px;
+    background: var(--mpv-surface);
+    color: var(--mpv-text);
+    font: inherit;
+    cursor: pointer;
+}
+
+.akiba-mpv-close {
+    padding: 2px 10px;
+    font-size: 1.5rem;
+    line-height: 1.3;
+    flex-shrink: 0;
+}
+
+    .akiba-mpv-button:hover,
+    .akiba-mpv-close:hover {
+        color: var(--mpv-primary);
+        border-color: var(--mpv-primary);
+    }
+
+    .akiba-mpv-button:focus-visible,
+    .akiba-mpv-close:focus-visible {
+        outline: 2px solid var(--mpv-primary);
+        outline-offset: 3px;
+    }
+
+
+/* ============================================
+   RESPONSIVE
+   ============================================ */
+
+@media (max-width: 600px) {
+
+    .akiba-media-preview {
+        width: calc(100vw - 16px);
+        max-width: calc(100vw - 16px);
+    }
+
+    .akiba-mpv-header,
+    .akiba-mpv-body {
+        padding: 10px;
+    }
+
+    .akiba-mpv-stage {
+        min-height: 100px;
+    }
+}

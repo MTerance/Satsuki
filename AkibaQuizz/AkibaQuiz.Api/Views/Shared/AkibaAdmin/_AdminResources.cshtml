@@ -33,3 +33,51 @@
             at="Foot">
     </script>
 }
+
+@* ========================================
+   MEDIA PICKER
+   TP 5.3.8.3.7.D
+   ======================================== *@
+
+@if (Model.LoadMediaPicker ||
+     Model.LoadMediaPreview ||
+     Model.LoadMediaEditor)
+{
+    <style asp-src="~/AkibaQuiz.Api/css/media/akiba-media-picker.css"
+           asp-append-version="true"
+           at="Head">
+    </style>
+
+    <script asp-src="~/AkibaQuiz.Api/js/media/akiba-media-picker.js"
+            asp-append-version="true"
+            type="module"
+            at="Foot">
+    </script>
+}
+
+@if (Model.LoadMediaPicker || Model.LoadMediaPreview)
+{
+    <style asp-src="~/AkibaQuiz.Api/css/media/akiba-media-preview.css"
+           asp-append-version="true"
+           at="Head">
+    </style>
+}
+
+@* ========================================
+   MEDIA ASSOCIATION EDITOR
+   TP 5.3.8.3.7.F
+   ======================================== *@
+
+@if (Model.LoadMediaEditor)
+{
+    <style asp-src="~/AkibaQuiz.Api/css/media/akiba-media-editor.css"
+           asp-append-version="true"
+           at="Head">
+    </style>
+
+    <script type="module"
+            asp-src="~/AkibaQuiz.Api/js/media/akiba-media-editor.js"
+            asp-append-version="true"
+            at="Foot">
+    </script>
+}
