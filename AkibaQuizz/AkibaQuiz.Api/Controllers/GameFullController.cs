@@ -9,12 +9,39 @@ namespace AkibaQuiz.Api.Controllers;
 [Route("api/catalog/games")]
 [TypeFilter(typeof(CielCatalogApiKeyFilter))]
 [TypeFilter(typeof(ApiExceptionFilter))]
-public sealed class GameFullController(IGameService service) : ControllerBase
+public sealed class GameFullController(
+    IGameService service)
+    : ControllerBase
 {
+    #region Catalogue
+
+    [HttpGet]
+    public async Task<IActionResult> All(
+        CancellationToken ct)
+    {
+        var summaries = await service.GetSummariesAsync(ct);
+
+        return Ok(
+            summaries
+                .Select(QuizApiMapper.ToDto)
+                .ToList());
+    }
+
+    #endregion
+
+    #region Chargement complet
+
     [HttpGet("{id:long:min(1)}")]
-    public async Task<IActionResult> Get(long id, CancellationToken ct)
+    public async Task<IActionResult> Get(
+        long id,
+        CancellationToken ct)
     {
         var full = await service.GetFullAsync(id, ct);
-        return full is null ? NotFound() : Ok(QuizApiMapper.ToDto(full));
+
+        return full is null
+            ? NotFound()
+            : Ok(QuizApiMapper.ToDto(full));
     }
+
+    #endregion
 }

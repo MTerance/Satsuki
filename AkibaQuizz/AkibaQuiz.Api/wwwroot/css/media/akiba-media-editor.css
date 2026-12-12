@@ -428,3 +428,13 @@
         transition: none;
     }
 }
+
+/* ============================================
+   VALIDATION DES PHASES MULTIMEDIAS
+   ============================================ */
+
+.akiba-media-association-editor
+select[aria-invalid="true"] {
+    border-color: var(--bs-danger, #dc3545);
+    box-shadow: 0 0 0 1px var(--bs-danger, #dc3545);
+}

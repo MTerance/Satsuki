@@ -13,7 +13,7 @@ namespace AkibaQuiz.Infrastructure.Auditing
         public static async Task WriteAsync(SqliteConnection db, IDbTransaction transaction, AuditActor actor, string entityType, long entityId, string action, CancellationToken ct, string? detailsJson = null)
         {
             ArgumentNullException.ThrowIfNull(actor);
-            if (actor.ActorType is not "OrchardUser" or "AdminApi" or "System")
+            if (actor.ActorType is not ("OrchardUser" or "AdminApi" or "System"))
             {
                 throw new InvalidOperationException(
                     $"Type d'auteur inconnu : {actor.ActorType}");

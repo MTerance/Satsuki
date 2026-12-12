@@ -1048,13 +1048,9 @@ namespace AkibaQuiz.Api.Controllers
                     throw new ApiValidationException(
                         "Association média invalide.");
 
-                bool originalPhase = item.IdMedia is > 0 &&
-                    existingMedias.Any(m =>
-                        m.IdMedia == item.IdMedia &&
-                        m.TypeDisplay == item.TypeDisplay);
 
-                if (!QuizMediaRules.IsSupportedPhase(item.TypeDisplay) &&
-                    !originalPhase)
+
+                if (!QuizMediaRules.IsSupportedPhase(item.TypeDisplay))
                 {
                     throw new ApiValidationException(
                         $"Phase média inconnue : {item.TypeDisplay}");

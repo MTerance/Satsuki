@@ -2,7 +2,7 @@
 // ============================================
 // AKIBA QUIZ SHOW
 // Media Association Editor
-// Version 1.1.0
+// Version 1.2.0
 // TP 5.3.8.3.7.I.3.6.7.4.2
 // ============================================
 
@@ -367,7 +367,7 @@ function sameFile(a, b) {
 }
 
 
-function readInitialAssociations(json,phases) {
+function readInitialAssociations(json, phases) {
 
     const values = JSON.parse(json);
 
@@ -758,18 +758,14 @@ function initializeMediaAssociationEditor(root) {
                 }
             }
 
-            const validPhase =
-                PHASES.includes(item.typeDisplay);
+            if (!PHASES.includes(item.typeDisplay)) {
 
-            const preservedLegacyPhase =
-
-                isValidMediaId(item.idMedia) &&
-
-                item.legacyPhase === item.typeDisplay;
-
-            if (!validPhase && !preservedLegacyPhase) {
-
-                return "Une phase d'apparition doit être corrigée.";
+                return (
+                    "Une association multimédia utilise une " +
+                    "phase non autorisée : " +
+                    item.typeDisplay +
+                    ". Corrigez ou supprimez cette association."
+                );
             }
 
             for (let j = 0; j < i; j++) {
@@ -824,10 +820,7 @@ function initializeMediaAssociationEditor(root) {
 
         const allowed =
 
-            PHASES.includes(phase) ||
-
-            (item.legacyPhase !== null &&
-                item.legacyPhase === phase);
+            PHASES.includes(phase);
 
         if (!allowed ||
             isPhaseUsed(item, phase, item)) {
@@ -1018,7 +1011,7 @@ function initializeMediaAssociationEditor(root) {
             const option = createElement(
                 "option",
                 "",
-                PHASE_LABELS.get(value)
+                PHASE_LABELS.get(value) ?? values
             );
 
             option.value = value;
@@ -1315,22 +1308,37 @@ function initializeMediaAssociationEditor(root) {
 
             const allowed =
 
-                PHASES.includes(option.value) ||
+                PHASES.includes(option.value);
 
-                option.value === item.legacyPhase;
-
-            option.disabled =
-
+            option.disabled = !allowed ||
                 option.value !== item.typeDisplay &&
-
-                (!allowed ||
-
-                    isPhaseUsed(
-                        item,
-                        option.value,
-                        item
-                    ));
+                (isPhaseUsed(
+                    item,
+                    option.value,
+                    item
+                ));
         }
+
+        const hasInvalidPhase =
+            !PHASES.includes(item.typeDisplay);
+
+        view.phase.setAttribute(
+            "aria-invalid",
+            String(hasInvalidPhase)
+        );
+
+        if (hasInvalidPhase) {
+
+            view.phase.title =
+                "Cette phase historique n'est plus autorisée. " +
+                "Sélectionnez une phase officielle ou " +
+                "supprimez cette association.";
+
+        } else {
+
+            view.phase.removeAttribute("title");
+        }
+
 
         view.duplicate.disabled =
 

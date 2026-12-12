@@ -1,39 +1,41 @@
-<Project Sdk="Microsoft.NET.Sdk.Web">
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
 
-  <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
-    <AspNetCoreHostingModel>InProcess</AspNetCoreHostingModel>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
-  </PropertyGroup>
+	<PropertyGroup>
+		<TargetFramework>net10.0</TargetFramework>
+		<AspNetCoreHostingModel>InProcess</AspNetCoreHostingModel>
+		<Nullable>enable</Nullable>
+		<ImplicitUsings>enable</ImplicitUsings>
+	</PropertyGroup>
 
-  <ItemGroup>
-    <Folder Include="wwwroot\" />
-    <Folder Include="Localization\" />
-  </ItemGroup>
+	<ItemGroup>
+		<Folder Include="wwwroot\" />
+		<Folder Include="Localization\" />
+	</ItemGroup>
 
-  <Target Name="EnsureWwwRootExists" BeforeTargets="Build;Publish">
-    <MakeDir Directories="$(MSBuildProjectDirectory)\wwwroot;$(MSBuildProjectDirectory)\Localization" />
-  </Target>
+	<Target Name="EnsureWwwRootExists" BeforeTargets="Build;Publish">
+		<MakeDir Directories="$(MSBuildProjectDirectory)\wwwroot;$(MSBuildProjectDirectory)\Localization" />
+	</Target>
 
-  <!-- Watcher include and excludes -->
-  <ItemGroup>
-      <Watch Include="**\*.cs" Exclude="Recipes\**;Assets\**;node_modules\**\*;**\*.js.map;obj\**\*;bin\**\*" />
-  </ItemGroup>
+	<!-- Watcher include and excludes -->
+	<ItemGroup>
+		<Watch Include="**\*.cs" Exclude="Recipes\**;Assets\**;node_modules\**\*;**\*.js.map;obj\**\*;bin\**\*" />
+	</ItemGroup>
 
-  <ItemGroup>
-    <PackageReference Include="AngleSharp" Version="1.5.0" />
-    <PackageReference Include="MySqlConnector" Version="2.6.1" />
-    <PackageReference Include="NetVips" Version="3.2.0" />
-    <PackageReference Include="OrchardCore.Logging.NLog" Version="3.0.1" />
-    <PackageReference Include="OrchardCore.Application.Cms.Targets" Version="3.0.1" />
-    <PackageReference Include="OrchardCore.Media" Version="3.0.1" />
-    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.14" />
-  </ItemGroup>
+	<ItemGroup>
+		<PackageReference Include="AngleSharp" Version="1.5.2" />
+		<PackageReference Include="MySqlConnector" Version="2.6.1" />
+		<PackageReference Include="OrchardCore.Logging.NLog" Version="3.0.1" />
+		<PackageReference Include="OrchardCore.Application.Cms.Targets" Version="3.0.1" />
+		<PackageReference Include="OrchardCore.Media" Version="3.0.1" />
+		<PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+		<PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.14" />
+		<PackageReference Include="HtmlSanitizer" Version="9.1.968-beta" />
+		<PackageReference Include="Microsoft.Identity.Web" Version="4.16.1" />
+	</ItemGroup>
 
-  <ItemGroup>
-    <ProjectReference Include="..\AkibaQuiz.Api\AkibaQuiz.Api.csproj" />
-    <ProjectReference Include="..\Vanilla.OrchardCore\Vanilla.OrchardCore.csproj" />
-  </ItemGroup>
+	<ItemGroup>
+		<ProjectReference Include="..\AkibaQuiz.Api\AkibaQuiz.Api.csproj" />
+		<ProjectReference Include="..\Vanilla.OrchardCore\Vanilla.OrchardCore.csproj" />
+	</ItemGroup>
 
 </Project>
