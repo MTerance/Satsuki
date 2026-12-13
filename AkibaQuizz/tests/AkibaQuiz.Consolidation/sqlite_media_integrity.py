@@ -17,6 +17,11 @@ import sqlite3
 
 from pathlib import Path
 
+from sqlite_test_support import (
+    create_media_database,
+    MEDIA_PHASE_MIGRATION,
+)
+
 
 # ==========================================
 # 01 - CONFIGURATION
@@ -884,7 +889,17 @@ def test_capacity(db, medias, owners):
 
 def test_legacy(original_path, migration_path):
 
-    db = load_memory_database(original_path)
+    if original_path is None:
+
+        db = create_media_database(
+            strict=False
+        )
+
+    else:
+
+        db = load_memory_database(
+            original_path
+        )
 
     try:
 
@@ -1044,19 +1059,34 @@ def check_integrity(db):
 
 def snapshot(db):
 
+    tables = [
+        "QuestionsAnswers",
+        "QCMQuestion",
+        "Medias",
+        "MediaQuizz",
+        "TypeMedia",
+    ]
+
+    audit_exists = db.execute(
+        """
+        SELECT COUNT(*)
+        FROM sqlite_master
+        WHERE type = 'table'
+          AND name = 'AuditEvents'
+        """
+    ).fetchone()[0]
+
+    if audit_exists:
+
+        tables.append("AuditEvents")
+
     return {
+
         table: db.execute(
             f"SELECT * FROM {table} ORDER BY Id"
         ).fetchall()
 
-        for table in (
-            "QuestionsAnswers",
-            "QCMQuestion",
-            "Medias",
-            "MediaQuizz",
-            "TypeMedia",
-            "AuditEvents",
-        )
+        for table in tables
     }
 
 
@@ -1070,23 +1100,30 @@ def main():
 
     parser.add_argument(
         "--database",
-        required=True,
         help="Copie SQLite apres migration",
     )
 
     parser.add_argument(
         "--original-database",
-        required=True,
         help="Base SQLite avant migration",
     )
 
     parser.add_argument(
         "--migration",
-        required=True,
+        default=str(MEDIA_PHASE_MIGRATION),
         help="Script SQL de migration",
     )
 
     args = parser.parse_args()
+
+    if bool(args.database) != bool(args.original_database):
+
+        parser.error(
+            "--database et --original-database "
+            "doivent etre fournis ensemble."
+        )
+
+    synthetic_mode = args.database is None
 
     print("=" * 60)
     print("AKIBAQUIZZ - SQLITE MEDIA INTEGRITY 1.0.0")
@@ -1096,9 +1133,21 @@ def main():
         f"SQLite Python : {sqlite3.sqlite_version}"
     )
 
-    print("Mode : bases sources en lecture seule")
+    if synthetic_mode:
 
-    db = load_memory_database(args.database)
+        print("Mode : fixtures synthetiques")
+
+        db = create_media_database(
+            strict=True
+        )
+
+    else:
+
+        print("Mode : bases sources en lecture seule")
+
+        db = load_memory_database(
+            args.database
+        )
 
     try:
 

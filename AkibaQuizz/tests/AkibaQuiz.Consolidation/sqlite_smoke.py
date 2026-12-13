@@ -1,24 +1,18 @@
 """Tests SQLite isolés, sans accès aux données utilisateur ni .NET.
 Exécuter avec: python tests/sqlite_smoke.py
 """
-from pathlib import Path
 import re
 import sqlite3
 
-HERE = Path(__file__).resolve().parent
-def source_root():
-    for base in (HERE, *HERE.parents):
-        if (base/'patch/AkibaQuiz.Infrastructure').exists():
-            return base/'patch'
-        if (base/'AkibaQuiz.Infrastructure').exists():
-            return base
-    raise AssertionError('Repository Game introuvable')
-ROOT = source_root()
-conn = sqlite3.connect(':memory:')
-conn.executescript((HERE / 'schema.sql').read_text('utf-8'))
-conn.execute('PRAGMA foreign_keys=ON')
-assert conn.execute('PRAGMA foreign_keys').fetchone()[0] == 1
+from sqlite_test_support import (
+    ROOT,
+    create_database,
+    check_database,
+)
 
+conn = create_database(strict=True)
+
+print("SCHEMA ET MIGRATIONS : PASS")
 conn.execute("INSERT INTO Categories(Id,Name) VALUES(1,'Anime')")
 conn.execute("INSERT INTO Tags(Id,Name,Color) VALUES(1,'Test','#ffff00')")
 conn.execute("INSERT INTO TypeMedia(Id,Name) VALUES(1,'Image')")
@@ -56,3 +50,9 @@ except sqlite3.IntegrityError:
 fk_errors = conn.execute('PRAGMA foreign_key_check').fetchall()
 assert not fk_errors, fk_errors
 print('SQLITE SMOKE PASS: catalogue, modèles, associations, FK; aucune base réelle modifiée.')
+
+check_database(conn)
+
+print("INTEGRITE SQLITE : PASS")
+
+conn.close()

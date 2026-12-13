@@ -1,3 +1,4 @@
+using AkibaQuiz.Web.Middleware;
 using OrchardCore.Logging;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -22,6 +23,7 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
+app.UseMiddleware<ApiExceptionMiddleware>();
 app.UseHttpsRedirection();
 app.UseStaticFiles();
 
