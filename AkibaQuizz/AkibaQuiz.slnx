@@ -4,6 +4,7 @@
   <Project Path="AkibaQuiz.Contracts/AkibaQuiz.Contracts.csproj" />
   <Project Path="AkibaQuiz.Infrastructure.Tests/AkibaQuiz.Infrastructure.Tests.csproj" Id="7f35c4c1-9d50-4ede-bcdf-f9dadf13e67a" />
   <Project Path="AkibaQuiz.Infrastructure/AkibaQuiz.Infrastructure.csproj" />
+  <Project Path="AkibaQuiz.Web.Tests/AkibaQuiz.Web.Tests.csproj" Id="2c798de4-4f5b-4a54-ba5f-02e8463f2a59" />
   <Project Path="AkibaQuiz.Web/AkibaQuiz.Web.csproj" />
   <Project Path="Vanilla.OrchardCore/Vanilla.OrchardCore.csproj" />
 </Solution>

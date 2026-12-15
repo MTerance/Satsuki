@@ -1,8 +1,15 @@
-﻿@model AkibaQuiz.Api.Admin.QuizAuditIndexVm
+﻿@using System.Globalization
 @using AkibaQuiz.Api.Admin
+@using AkibaQuiz.Api.Admin.Shared
+
+@model AkibaQuiz.Api.Admin.QuizAuditIndexVm
 
 @{
     ViewData["Title"] = "Journal d'audit";
+
+    const string area = "AkibaQuiz.Api";
+
+    var culture = CultureInfo.GetCultureInfo("fr-FR");
 
     var f = Model.Filters;
     var result = Model.Results;
@@ -10,13 +17,18 @@
     var from = f.DateFrom?.ToString("yyyy-MM-dd");
     var to = f.DateTo?.ToString("yyyy-MM-dd");
 
+    var indexUrl = Url.Action(
+        "Index",
+        "QuizAudit",
+        new { area });
+
     Func<int, string> pageUrl = page =>
         Url.Action(
             "Index",
             "QuizAudit",
             new
             {
-                area = "AkibaQuiz.Api",
+                area,
 
                 EntityType = f.EntityType,
                 EntityId = f.EntityId,
@@ -33,240 +45,402 @@
                 Page = page,
                 PageSize = f.PageSize
             }) ?? "#";
+
+    string EntityLabel(string value) => value switch
+    {
+        "QuestionAnswer" => "Question / Réponse",
+        "QCM" => "QCM",
+        "Game" => "Quiz",
+        "Category" => "Catégorie",
+        "Tag" => "Tag",
+        _ => value
+    };
+
+    string ActionLabel(string value) => value switch
+    {
+        "Create" => "Création",
+        "Update" => "Modification",
+        "Delete" => "Suppression",
+        _ => value
+    };
+
+    string ActorLabel(string value) => value switch
+    {
+        "OrchardUser" => "Utilisateur Orchard",
+        "AdminApi" => "API Admin",
+        "System" => "Système",
+        _ => value
+    };
+
+    string ActionColor(string value) => value switch
+    {
+        "Create" => "#43dc86",
+        "Update" => "#60a5fa",
+        "Delete" => "#f36a87",
+        _ => "#9eafca"
+    };
 }
 
-<div class="container-fluid">
+@await Html.PartialAsync(
+    "../Shared/AkibaAdmin/_AdminResources.cshtml",
+    new AdminResourcesVm
+    {
+        LoadJavaScript = false
+    })
 
-    <h1>Journal d'audit</h1>
+<div class="akiba-admin"
+     id="akiba-audit">
 
-    <p class="text-muted">
-        Historique des modifications du catalogue
-        AkibaQuizz — consultation en lecture seule.
-    </p>
+    @await Html.PartialAsync(
+        "../Shared/AkibaAdmin/_PageHeader.cshtml",
+        new PageHeaderVm
+        {
+            Title = "Journal d'audit",
 
-    <div class="card mb-4">
-        <div class="card-body">
+            Subtitle =
+                "Historique des modifications du catalogue " +
+                "AkibaQuizz — consultation en lecture seule."
+        })
 
-            <h2 class="h5 mb-3">Recherche</h2>
+    <nav class="akiba-section d-flex flex-wrap gap-2"
+         aria-label="Navigation">
 
-            <form method="get"
-                  action="@Url.Action(
-                      "Index",
-                      "QuizAudit",
-                      new { area = "AkibaQuiz.Api" })">
+        <a class="akiba-btn akiba-btn-secondary"
+           href="@Url.Action(
+               "Index",
+               "QuizDashboard",
+               new { area })">
 
-                <div class="row g-3">
+            Dashboard
 
-                    <div class="col-md-3">
-                        <label class="form-label">
-                            Type d'entité
-                        </label>
+        </a>
 
-                        <select name="EntityType"
-                                class="form-select">
+    </nav>
 
-                            <option value="">Toutes</option>
+    <section class="akiba-section akiba-card"
+             aria-labelledby="audit-filter-title">
 
-                            @foreach (var type in new[]
-                            {
-                                "QuestionAnswer",
-                                "QCM",
-                                "Game",
-                                "Category",
-                                "Tag"
-                            })
-                            {
-                                <option value="@type"
-                                        selected="@(f.EntityType == type)">
-                                    @type
-                                </option>
-                            }
-                        </select>
-                    </div>
+        <h2 class="akiba-section-title mb-3"
+            id="audit-filter-title">
 
-                    <div class="col-md-3">
-                        <label class="form-label">
-                            Action
-                        </label>
+            Filtres de recherche
 
-                        <select name="Action"
-                                class="form-select">
+        </h2>
 
-                            <option value="">Toutes</option>
+        <form method="get"
+              action="@indexUrl">
 
-                            @foreach (var action in new[]
-                            {
-                                "Create",
-                                "Update",
-                                "Delete"
-                            })
-                            {
-                                <option value="@action"
-                                        selected="@(f.Action == action)">
-                                    @action
-                                </option>
-                            }
-                        </select>
-                    </div>
+            <div class="row g-3">
 
-                    <div class="col-md-3">
-                        <label class="form-label">
-                            Type d'auteur
-                        </label>
+                <div class="col-12 col-md-4">
 
-                        <select name="ActorType"
-                                class="form-select">
+                    <label class="form-label"
+                           for="auditEntityType">
 
-                            <option value="">Tous</option>
+                        Type d'entité
 
-                            @foreach (var type in new[]
-                            {
-                                "OrchardUser",
-                                "AdminApi",
-                                "System"
-                            })
-                            {
-                                <option value="@type"
-                                        selected="@(f.ActorType == type)">
-                                    @type
-                                </option>
-                            }
-                        </select>
-                    </div>
+                    </label>
 
-                    <div class="col-md-3">
-                        <label class="form-label">
-                            Identifiant d'entité
-                        </label>
+                    <select id="auditEntityType"
+                            name="EntityType"
+                            class="form-select">
 
-                        <input type="number"
-                               class="form-control"
-                               name="EntityId"
-                               min="1"
-                               value="@f.EntityId" />
-                    </div>
+                        <option value="">Toutes</option>
 
-                    <div class="col-md-3">
-                        <label class="form-label">
-                            Auteur
-                        </label>
+                        @foreach (var type in new[]
+                        {
+                            "QuestionAnswer",
+                            "QCM",
+                            "Game",
+                            "Category",
+                            "Tag"
+                        })
+                        {
+                            <option value="@type"
+                                    selected="@(f.EntityType == type)">
 
-                        <input type="text"
-                               name="ActorId"
-                               maxlength="128"
-                               class="form-control"
-                               value="@f.ActorId" />
-                    </div>
+                                @EntityLabel(type)
 
-                    <div class="col-md-3">
-                        <label class="form-label">
-                            Corrélation
-                        </label>
+                            </option>
+                        }
 
-                        <input type="text"
-                               name="CorrelationId"
-                               maxlength="128"
-                               class="form-control"
-                               value="@f.CorrelationId" />
-                    </div>
-
-                    <div class="col-md-3">
-                        <label class="form-label">
-                            Date de début (UTC)
-                        </label>
-
-                        <input type="date"
-                               name="DateFrom"
-                               class="form-control"
-                               value="@from" />
-                    </div>
-
-                    <div class="col-md-3">
-                        <label class="form-label">
-                            Date de fin (UTC)
-                        </label>
-
-                        <input type="date"
-                               name="DateTo"
-                               class="form-control"
-                               value="@to" />
-                    </div>
-
-                    <div class="col-md-3">
-                        <label class="form-label">
-                            Événements par page
-                        </label>
-
-                        <select name="PageSize"
-                                class="form-select">
-
-                            @foreach (var size in new[]
-                            {
-                                10, 25, 50, 100
-                            })
-                            {
-                                <option value="@size"
-                                        selected="@(f.PageSize == size)">
-                                    @size
-                                </option>
-                            }
-                        </select>
-                    </div>
+                    </select>
 
                 </div>
 
-                <input type="hidden"
-                       name="Page"
-                       value="1" />
+                <div class="col-12 col-md-4">
 
-                <div class="d-flex gap-2 mt-3">
+                    <label class="form-label"
+                           for="auditAction">
 
-                    <button type="submit"
-                            class="btn btn-primary">
-                        Rechercher
-                    </button>
+                        Action
 
-                    <a class="btn btn-outline-secondary"
-                       href="@Url.Action(
-                           "Index",
-                           "QuizAudit",
-                           new { area = "AkibaQuiz.Api" })">
-                        Réinitialiser
-                    </a>
+                    </label>
+
+                    <select id="auditAction"
+                            name="Action"
+                            class="form-select">
+
+                        <option value="">Toutes</option>
+
+                        @foreach (var action in new[]
+                        {
+                            "Create",
+                            "Update",
+                            "Delete"
+                        })
+                        {
+                            <option value="@action"
+                                    selected="@(f.Action == action)">
+
+                                @ActionLabel(action)
+
+                            </option>
+                        }
+
+                    </select>
 
                 </div>
-            </form>
-        </div>
-    </div>
 
-    <div class="card">
-        <div class="card-body">
+                <div class="col-12 col-md-4">
 
-            <div class="d-flex justify-content-between
-                align-items-center mb-3">
+                    <label class="form-label"
+                           for="auditActorType">
 
-                <h2 class="h5 mb-0">
-                    Événements enregistrés
-                </h2>
+                        Type d'auteur
 
-                <span class="text-muted">
-                    @result.TotalCount résultat(s)
-                </span>
+                    </label>
+
+                    <select id="auditActorType"
+                            name="ActorType"
+                            class="form-select">
+
+                        <option value="">Tous</option>
+
+                        @foreach (var type in new[]
+                        {
+                            "OrchardUser",
+                            "AdminApi",
+                            "System"
+                        })
+                        {
+                            <option value="@type"
+                                    selected="@(f.ActorType == type)">
+
+                                @ActorLabel(type)
+
+                            </option>
+                        }
+
+                    </select>
+
+                </div>
+
+                <div class="col-12 col-md-4">
+
+                    <label class="form-label"
+                           for="auditEntityId">
+
+                        Identifiant d'entité
+
+                    </label>
+
+                    <input id="auditEntityId"
+                           type="number"
+                           class="form-control"
+                           name="EntityId"
+                           min="1"
+                           value="@f.EntityId" />
+
+                </div>
+
+                <div class="col-12 col-md-4">
+
+                    <label class="form-label"
+                           for="auditActorId">
+
+                        Auteur
+
+                    </label>
+
+                    <input id="auditActorId"
+                           type="text"
+                           name="ActorId"
+                           maxlength="128"
+                           class="form-control"
+                           value="@f.ActorId" />
+
+                </div>
+
+                <div class="col-12 col-md-4">
+
+                    <label class="form-label"
+                           for="auditCorrelationId">
+
+                        Corrélation
+
+                    </label>
+
+                    <input id="auditCorrelationId"
+                           type="text"
+                           name="CorrelationId"
+                           maxlength="128"
+                           class="form-control"
+                           value="@f.CorrelationId" />
+
+                </div>
+
+                <div class="col-12 col-md-4">
+
+                    <label class="form-label"
+                           for="auditDateFrom">
+
+                        Date de début (UTC)
+
+                    </label>
+
+                    <input id="auditDateFrom"
+                           type="date"
+                           name="DateFrom"
+                           class="form-control"
+                           value="@from" />
+
+                </div>
+
+                <div class="col-12 col-md-4">
+
+                    <label class="form-label"
+                           for="auditDateTo">
+
+                        Date de fin (UTC)
+
+                    </label>
+
+                    <input id="auditDateTo"
+                           type="date"
+                           name="DateTo"
+                           class="form-control"
+                           value="@to" />
+
+                </div>
+
+                <div class="col-12 col-md-4">
+
+                    <label class="form-label"
+                           for="auditPageSize">
+
+                        Événements par page
+
+                    </label>
+
+                    <select id="auditPageSize"
+                            name="PageSize"
+                            class="form-select">
+
+                        @foreach (var size in new[]
+                        {
+                            10, 25, 50, 100
+                        })
+                        {
+                            <option value="@size"
+                                    selected="@(f.PageSize == size)">
+
+                                @size
+
+                            </option>
+                        }
+
+                    </select>
+
+                </div>
 
             </div>
 
-            <div class="table-responsive">
+            <input type="hidden"
+                   name="Page"
+                   value="1" />
 
-                <table class="table table-striped
-                    table-hover align-middle">
+            <div class="d-flex flex-wrap gap-2 mt-3">
+
+                <button type="submit"
+                        class="akiba-btn akiba-btn-primary">
+
+                    Rechercher
+
+                </button>
+
+                <a class="akiba-btn akiba-btn-secondary"
+                   href="@indexUrl">
+
+                    Réinitialiser
+
+                </a>
+
+            </div>
+
+        </form>
+
+    </section>
+
+    <section class="akiba-section akiba-card"
+             aria-labelledby="audit-results-title">
+
+        <header class="d-flex flex-wrap
+            justify-content-between
+            align-items-center gap-2 mb-3">
+
+            <h2 class="akiba-section-title"
+                id="audit-results-title">
+
+                Événements enregistrés
+
+            </h2>
+
+            <span class="akiba-muted">
+
+                @(result.TotalCount.ToString("N0", culture))
+                résultat(s)
+
+            </span>
+
+        </header>
+
+        @if (result.Items.Count == 0)
+        {
+            @await Html.PartialAsync(
+                "../Shared/AkibaAdmin/_EmptyState.cshtml",
+                new EmptyStateVm
+                {
+                    Title = "Aucun événement trouvé",
+
+                    Description =
+                        "Aucun événement ne correspond " +
+                        "aux critères de recherche.",
+
+                    ActionLabel = "Réinitialiser les filtres",
+
+                    ActionUrl = indexUrl
+                })
+        }
+        else
+        {
+            <div class="akiba-table-wrapper">
+
+                <table class="akiba-table">
 
                     <thead>
                         <tr>
-                            <th>Date UTC</th>
-                            <th>Entité</th>
-                            <th>Action</th>
-                            <th>Auteur</th>
-                            <th>Détails</th>
+
+                            <th scope="col">Date UTC</th>
+
+                            <th scope="col">Entité</th>
+
+                            <th scope="col">Action</th>
+
+                            <th scope="col">Auteur</th>
+
+                            <th scope="col">Détails</th>
+
                         </tr>
                     </thead>
 
@@ -274,139 +448,213 @@
 
                         @foreach (var item in result.Items)
                         {
+                            var rawDate = Convert.ToString(
+                                item.OccurredAtUtc,
+                                CultureInfo.InvariantCulture)
+                                ?? "";
+
+                            var validDate =
+                                DateTimeOffset.TryParse(
+                                    rawDate,
+                                    CultureInfo.InvariantCulture,
+                                    DateTimeStyles.AssumeUniversal,
+                                    out var occurredAt);
+
+                            var displayDate = validDate
+                                ? occurredAt.ToUniversalTime()
+                                    .ToString(
+                                        "dd/MM/yyyy HH:mm:ss",
+                                        culture)
+                                : rawDate;
+
                             <tr>
+
                                 <td>
-                                    <small>
-                                        @item.OccurredAtUtc
-                                    </small>
+
+                                    @if (validDate)
+                                    {
+                                        <time datetime="@(occurredAt.ToUniversalTime().ToString("O"))"
+                                              title="@rawDate">
+
+                                            @displayDate
+
+                                        </time>
+                                    }
+                                    else
+                                    {
+                                        @displayDate
+                                    }
+
                                 </td>
 
                                 <td>
+
                                     <strong>
-                                        @item.EntityType
+
+                                        @EntityLabel(item.EntityType)
+
                                     </strong>
 
-                                    <div class="text-muted">
+                                    <div class="akiba-muted">
+
                                         #@item.EntityId
+
                                     </div>
+
                                 </td>
 
                                 <td>
-                                    <span class="badge bg-secondary">
-                                        @item.Action
+
+                                    <span style="display:inline-block;
+                                        padding:3px 7px;
+                                        border:1px solid currentColor;
+                                        border-radius:4px;
+                                        color:@ActionColor(item.Action);">
+
+                                        @ActionLabel(item.Action)
+
                                     </span>
+
                                 </td>
 
                                 <td>
+
                                     <div>
-                                        @item.ActorType
+
+                                        @ActorLabel(item.ActorType)
+
                                     </div>
 
-                                    <small class="text-muted">
+                                    <small class="akiba-muted"
+                                           style="overflow-wrap:anywhere;">
+
                                         @item.ActorId
+
                                     </small>
+
                                 </td>
 
                                 <td>
+
                                     <details>
-                                        <summary>
+
+                                        <summary style="cursor:pointer;">
+
                                             Voir les changements
+
                                         </summary>
 
                                         <ul class="mt-2">
+
                                             @foreach (var line in
                                                 AuditDetailsFormatter.Describe(
                                                     item.DetailsJson))
                                             {
                                                 <li>@line</li>
                                             }
+
                                         </ul>
 
                                         <details class="mt-2">
-                                            <summary>
+
+                                            <summary style="cursor:pointer;">
+
                                                 JSON brut
+
                                             </summary>
 
-                                            <pre class="small mt-2">@item.DetailsJson</pre>
+                                            <pre class="small mt-2"
+                                                 style="white-space:pre-wrap;
+                                            overflow-wrap:anywhere;
+                                            max-height:300px;
+                                            overflow:auto;">@item.DetailsJson</pre>
+
                                         </details>
 
                                         @if (!string.IsNullOrWhiteSpace(
                                             item.CorrelationId))
                                         {
-                                            <small class="text-muted">
+                                            <small class="akiba-muted"
+                                                   style="overflow-wrap:anywhere;">
+
                                                 Corrélation :
                                                 @item.CorrelationId
+
                                             </small>
                                         }
-                                    </details>
-                                </td>
-                            </tr>
-                        }
 
-                        @if (result.Items.Count == 0)
-                        {
-                            <tr>
-                                <td colspan="5"
-                                    class="text-center text-muted py-4">
-                                    Aucun événement trouvé.
+                                    </details>
+
                                 </td>
+
                             </tr>
                         }
 
                     </tbody>
+
                 </table>
 
             </div>
+        }
 
-            <div class="d-flex justify-content-between
-                align-items-center mt-3">
+        <div class="d-flex flex-wrap
+            justify-content-between
+            align-items-center gap-2 mt-3">
 
-                <span class="text-muted">
-                    Page @result.Page /
-                    @Math.Max(1L, result.TotalPages)
-                </span>
+            <span class="akiba-muted">
 
-                <nav aria-label="Pagination du journal">
-                    <div class="d-flex gap-2">
+                Page @result.Page /
+                @(Math.Max(1L, result.TotalPages))
 
-                        @if (result.Page > 1)
+            </span>
+
+            <nav aria-label="Pagination du journal">
+
+                <div class="d-flex flex-wrap gap-2">
+
+                    @if (result.Page > 1)
+                    {
+                        <a class="akiba-btn akiba-btn-secondary"
+                           href="@pageUrl(1)">
+
+                            Première
+
+                        </a>
+
+                        <a class="akiba-btn akiba-btn-secondary"
+                           href="@pageUrl(result.Page - 1)">
+
+                            Précédente
+
+                        </a>
+                    }
+
+                    @if (result.Page < result.TotalPages)
+                    {
+                        <a class="akiba-btn akiba-btn-secondary"
+                           href="@pageUrl(result.Page + 1)">
+
+                            Suivante
+
+                        </a>
+
+                        @if (result.TotalPages <= int.MaxValue)
                         {
-                            <a class="btn btn-sm
-                                btn-outline-secondary"
-                               href="@pageUrl(1)">
-                                Première
-                            </a>
+                            <a class="akiba-btn akiba-btn-secondary"
+                               href="@pageUrl((int)result.TotalPages)">
 
-                            <a class="btn btn-sm
-                                btn-outline-primary"
-                               href="@pageUrl(result.Page - 1)">
-                                Précédente
+                                Dernière
+
                             </a>
                         }
+                    }
 
-                        @if (result.Page < result.TotalPages)
-                        {
-                            <a class="btn btn-sm
-                                btn-outline-primary"
-                               href="@pageUrl(result.Page + 1)">
-                                Suivante
-                            </a>
+                </div>
 
-                            @if (result.TotalPages <= int.MaxValue)
-                            {
-                                <a class="btn btn-sm
-                                    btn-outline-secondary"
-                                   href="@pageUrl((int)result.TotalPages)">
-                                    Dernière
-                                </a>
-                            }
-                        }
-
-                    </div>
-                </nav>
-            </div>
+            </nav>
 
         </div>
-    </div>
+
+    </section>
 
 </div>

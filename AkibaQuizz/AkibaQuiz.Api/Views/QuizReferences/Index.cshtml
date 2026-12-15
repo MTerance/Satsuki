@@ -1,5 +1,4 @@
-﻿@using System.Linq
-@using Microsoft.AspNetCore.Authorization
+﻿@using Microsoft.AspNetCore.Authorization
 @using AkibaQuiz.Api.Security
 @using AkibaQuiz.Api.Admin.Shared
 
@@ -12,7 +11,9 @@
 @{
     ViewData["Title"] = "Catégories et tags";
 
-    var area = new { area = "AkibaQuiz.Api" };
+    const string area = "AkibaQuiz.Api";
+
+    var isTags = Model.ActiveTab == "tags";
 
     var canViewCatalog =
         await AuthorizationService.AuthorizeAsync(
@@ -23,8 +24,17 @@
         await AuthorizationService.AuthorizeAsync(
             User,
             QuizPermissions.ManageQuizReferences);
-}
 
+    var categoriesUrl = Url.Action(
+        "Index",
+        "QuizReferences",
+        new { area, tab = "categories" });
+
+    var tagsUrl = Url.Action(
+        "Index",
+        "QuizReferences",
+        new { area, tab = "tags" });
+}
 
 @await Html.PartialAsync(
     "../Shared/AkibaAdmin/_AdminResources.cshtml",
@@ -33,11 +43,11 @@
         LoadJavaScript = true
     })
 
-
 <style asp-src="~/AkibaQuiz.Api/css/akiba-references.css"
        asp-append-version="true"
        at="Head">
 </style>
+
 <style asp-src="~/AkibaQuiz.Api/css/akiba-tags.css"
        asp-append-version="true"
        at="Head">
@@ -45,7 +55,6 @@
 
 <div class="akiba-admin akiba-references"
      id="akiba-references">
-
 
     @await Html.PartialAsync(
         "../Shared/AkibaAdmin/_PageHeader.cshtml",
@@ -58,38 +67,16 @@
                 "classification des questions."
         })
 
+    @if (canViewCatalog)
+    {
+        <nav class="akiba-ref-navigation"
+             aria-label="Navigation du catalogue">
 
-    @* ========================================
-       NAVIGATION
-       ======================================== *@
-
-    <nav class="akiba-ref-navigation"
-         aria-label="Navigation des référentiels">
-
-        @if (canManageReferences)
-        {
-            <a href="#akiba-categories"
-               class="akiba-btn akiba-btn-primary">
-
-                Catégories
-
-            </a>
-
-            <a href="#akiba-tags"
-               class="akiba-btn akiba-btn-secondary">
-
-                Tags
-
-            </a>
-        }
-
-        @if (canViewCatalog)
-        {
             <a class="akiba-btn akiba-btn-secondary"
                href="@Url.Action(
                    "Index",
                    "QuestionBank",
-                   area)">
+                   new { area })">
 
                 Banque de questions
 
@@ -99,19 +86,38 @@
                href="@Url.Action(
                    "Index",
                    "QuizDashboard",
-                   area)">
+                   new { area })">
 
                 Dashboard
 
             </a>
-        }
 
-    </nav>
+        </nav>
+    }
 
+    @if (canManageReferences)
+    {
+        <nav class="akiba-ref-tabs"
+             aria-label="Référentiels de classification">
 
-    @* ========================================
-       NOTIFICATIONS
-       ======================================== *@
+            <a href="@categoriesUrl"
+               class="akiba-ref-tab @(!isTags ? "is-active" : "")"
+               aria-current="@(!isTags ? "page" : null)">
+
+                Catégories
+
+            </a>
+
+            <a href="@tagsUrl"
+               class="akiba-ref-tab akiba-ref-tab-tags @(isTags ? "is-active" : "")"
+               aria-current="@(isTags ? "page" : null)">
+
+                Tags
+
+            </a>
+
+        </nav>
+    }
 
     @if (TempData["ReferenceNotice"] is string notice)
     {
@@ -130,59 +136,51 @@
             </strong>
 
             <div class="mt-2">
+
                 @error
+
             </div>
 
         </div>
     }
 
-
-    @* ========================================
-       CATEGORIES
-       ======================================== *@
-
     @if (canManageReferences)
     {
-        @await Html.PartialAsync(
-            "_Categories",
-            Model)
-    }
-
-
-    @* ========================================
-       TAGS
-       ======================================== *@
-
-    @if (canManageReferences)
-    {
-        <section class="akiba-section"
-                 aria-label="Administration des tags">
-
-            <h2 class="akiba-page-title mb-4">
-                Administration des tags
-            </h2>
-
+        @if (isTags)
+        {
             @await Html.PartialAsync(
                 "_Tags",
                 Model)
-
-        </section>
+        }
+        else
+        {
+            @await Html.PartialAsync(
+                "_Categories",
+                Model)
+        }
     }
-
-    @* ========================================
-       DIALOGUE UNIQUE
-       ======================================== *@
 
     @await Html.PartialAsync(
         "../Shared/AkibaAdmin/_ConfirmDialog.cshtml")
 
-
 </div>
-
 
 @if (canManageReferences)
 {
-    <script type="module"
-            src="@Url.Content("~/AkibaQuiz.Api/js/akiba-tags.js")">
-    </script>
+    if (isTags)
+    {
+        <script type="module"
+                asp-src="~/AkibaQuiz.Api/js/akiba-tags.js"
+                asp-append-version="true"
+                at="Foot">
+        </script>
+    }
+    else
+    {
+        <script type="module"
+                asp-src="~/AkibaQuiz.Api/js/akiba-categories.js"
+                asp-append-version="true"
+                at="Foot">
+        </script>
+    }
 }

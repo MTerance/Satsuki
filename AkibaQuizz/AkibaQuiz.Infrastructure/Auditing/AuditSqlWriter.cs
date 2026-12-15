@@ -90,30 +90,6 @@ namespace AkibaQuiz.Infrastructure.Auditing
                 DetailsJson = detailsJson
             };
 
-            if (parameters.ActorType is not
-                ("OrchardUser" or "AdminApi" or "System"))
-            {
-                throw new InvalidOperationException(
-                    $"Audit ActorType invalide : " +
-                    $"'{parameters.ActorType}'");
-            }
-
-            var diagnostic = await db.QuerySingleAsync<(
-    string ActorType,
-    string ActorTypeQuoted)>(
-    new CommandDefinition(
-        """
-        SELECT
-            @ActorType AS ActorType,
-            quote(@ActorType) AS ActorTypeQuoted;
-        """,
-        parameters,
-        transaction,
-        cancellationToken: ct));
-
-            System.Diagnostics.Debug.WriteLine(
-                $"AUDIT DIAGNOSTIC : {diagnostic.ActorTypeQuoted}");
-
             await db.ExecuteAsync(
                 new CommandDefinition(
                     sql,

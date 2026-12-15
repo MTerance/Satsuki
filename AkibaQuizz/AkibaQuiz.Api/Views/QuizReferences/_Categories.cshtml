@@ -14,7 +14,10 @@
         .OrderBy(c => c.Name)
         .ThenBy(c => c.Id)
         .ToList();
+    var usedCount = categories.Count(c => c.IsUsed);
 
+    var unusedCount =
+        categories.Count - usedCount;
     var createUrl = Url.Action(
         "CreateCategory",
         "QuizReferences",
@@ -63,7 +66,37 @@
             </span>
 
         </div>
+        <div class="akiba-card akiba-ref-stat">
 
+            <span class="akiba-ref-stat-label">
+                Catégories utilisées
+            </span>
+
+            <strong class="akiba-ref-stat-value">
+                @(usedCount.ToString("N0", culture))
+            </strong>
+
+            <span class="akiba-ref-stat-detail">
+                Associées à des questions
+            </span>
+
+        </div>
+
+        <div class="akiba-card akiba-ref-stat">
+
+            <span class="akiba-ref-stat-label">
+                Catégories inutilisées
+            </span>
+
+            <strong class="akiba-ref-stat-value">
+                @(unusedCount.ToString("N0", culture))
+            </strong>
+
+            <span class="akiba-ref-stat-detail">
+                Sans question associée
+            </span>
+
+        </div>
     </section>
 
 
@@ -130,27 +163,24 @@
        3. LISTE DES CATEGORIES
        ======================================== *@
 
+    
     <section class="akiba-section akiba-card">
 
-        <div class="akiba-ref-list-header">
+        <header class="akiba-ref-list-header">
 
             <h2 class="akiba-section-title">
-
                 Catégories existantes
-
             </h2>
 
-            <span class="akiba-muted">
+            <span id="category-result-summary"
+                  class="akiba-muted"
+                  role="status">
 
-                @categories.Count.ToString("N0", culture)
-                @(categories.Count == 1
-                    ? "catégorie"
-                    : "catégories")
+                @categories.Count catégorie(s)
 
             </span>
 
-        </div>
-
+        </header>
 
         @if (categories.Count == 0)
         {
@@ -159,125 +189,290 @@
                 new EmptyStateVm
                 {
                     Title = "Aucune catégorie disponible",
-
                     Description =
                         "Créer une première catégorie " +
                         "pour organiser les questions.",
-
-                    ActionLabel =
-                        "Créer une catégorie",
-
-                    ActionUrl =
-                        "#new-category-name"
+                    ActionLabel = "Créer une catégorie",
+                    ActionUrl = "#new-category-name"
                 })
         }
         else
         {
-            <ul class="akiba-ref-list">
+            <div class="akiba-category-search"
+                 id="category-search-controls"
+                 hidden>
+
+                <div class="akiba-ref-field">
+
+                    <label for="category-search">
+                        Rechercher une catégorie
+                    </label>
+
+                    <input type="search"
+                           id="category-search"
+                           class="akiba-ref-input"
+                           placeholder="Nom ou identifiant..." />
+
+                </div>
+
+                <div class="akiba-ref-field">
+
+                    <label for="category-usage-filter">
+                        Utilisation
+                    </label>
+
+                    <select id="category-usage-filter"
+                            class="akiba-ref-input">
+
+                        <option value="all">
+                            Toutes
+                        </option>
+
+                        <option value="used">
+                            Utilisées
+                        </option>
+
+                        <option value="unused">
+                            Inutilisées
+                        </option>
+
+                    </select>
+
+                </div>
+
+                <button type="button"
+                        id="category-search-reset"
+                        class="akiba-btn akiba-btn-secondary">
+
+                    Réinitialiser
+
+                </button>
+
+            </div>
+
+            <ul class="akiba-category-grid"
+                id="category-list">
 
                 @foreach (var category in categories)
                 {
-                    var inputId =
-                        $"category-name-{category.Id}";
-
                     var deleteMessage =
                         $"Confirmer la suppression de " +
-                        $"la catégorie « {category.Name} » ? " +
-                        "Cette opération est définitive. " +
-                        "Une catégorie utilisée par des " +
-                        "questions ne peut pas être supprimée.";
+                        $"la catégorie « {category.Name} » ?";
 
-                    <li class="akiba-ref-item"
-                        data-category-id="@category.Id">
+                    <li class="akiba-category-card"
+                        data-category-item
+                        data-category-id="@category.Id"
+                        data-category-name="@category.Name"
+                        data-category-used="@(category.IsUsed ? "true" : "false")">
 
+                        <header class="akiba-category-card-header">
 
-                        @* IDENTIFIANT *@
+                            <svg width="26"
+                                 height="26"
+                                 viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="1.5"
+                                 aria-hidden="true">
 
-                        <span class="akiba-ref-id">
+                                <path d="M3 7V5a1 1 0 0 1 1-1h5l2 3h9a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z" />
 
-                            ID : @category.Id
+                            </svg>
 
-                        </span>
+                            <span class="akiba-ref-id">
+                                #@category.Id
+                            </span>
 
+                        </header>
 
-                        @* RENOMMAGE *@
+                        <h3 class="akiba-category-card-name">
+                            @category.Name
+                        </h3>
 
-                        <form method="post"
-                              action="@renameUrl"
-                              class="akiba-ref-update-form"
-                              data-akiba-submit-once>
+                        <div class="akiba-ref-usage-grid">
 
-                            @Html.AntiForgeryToken()
-
-                            <input type="hidden"
-                                   name="id"
-                                   value="@category.Id" />
-
-                            <input type="hidden"
-                                   name="returnToIndex"
-                                   value="true" />
-
-                            <div class="akiba-ref-field">
-
-                                <label for="@inputId">
-
-                                    Nom de la catégorie
-
-                                </label>
-
-                                <input type="text"
-                                       id="@inputId"
-                                       name="name"
-                                       value="@category.Name"
-                                       class="akiba-input akiba-ref-input"
-                                       minlength="2"
-                                       maxlength="80"
-                                       required />
-
+                            <div>
+                                <span>QA</span>
+                                <strong class="akiba-ref-usage-qa">
+                                    @category.QuestionAnswerCount
+                                </strong>
                             </div>
 
-                            <button type="submit"
+                            <div>
+                                <span>QCM</span>
+                                <strong class="akiba-ref-usage-qcm">
+                                    @category.QcmCount
+                                </strong>
+                            </div>
+
+                        </div>
+
+                        <div class="akiba-ref-usage-total">
+
+                            <span>Questions associées</span>
+
+                            <strong>
+                                @category.TotalQuestionCount
+                            </strong>
+
+                        </div>
+
+                        <footer class="akiba-category-card-actions">
+
+                            <button type="button"
                                     class="akiba-btn akiba-btn-secondary"
-                                    aria-label="@($"Enregistrer la catégorie {category.Name}")">
+                                    data-category-edit
+                                    data-id="@category.Id"
+                                    data-name="@category.Name"
+                                    data-count="@category.TotalQuestionCount"
+                                    aria-label="@($"Modifier la catégorie {category.Name}")">
 
-                                Enregistrer
-
-                            </button>
-
-                        </form>
-
-
-                        @* SUPPRESSION *@
-
-                        <form method="post"
-                              action="@deleteUrl"
-                              class="akiba-ref-delete-form"
-                              data-akiba-submit-once
-                              data-akiba-confirm
-                              data-akiba-confirm-title="Supprimer cette catégorie ?"
-                              data-akiba-confirm-message="@deleteMessage"
-                              data-akiba-confirm-label="Supprimer"
-                              data-akiba-confirm-variant="danger">
-
-                            @Html.AntiForgeryToken()
-
-                            <input type="hidden"
-                                   name="id"
-                                   value="@category.Id" />
-
-                            <button type="submit"
-                                    class="akiba-btn akiba-ref-delete-button"
-                                    aria-label="@($"Supprimer la catégorie {category.Name}")">
-
-                                Supprimer
+                                Modifier
 
                             </button>
 
-                        </form>
+                            @if (category.IsUsed)
+                            {
+                                <span class="akiba-ref-protected">
+
+                                    Utilisée
+
+                                </span>
+                            }
+                            else
+                            {
+                                <form method="post"
+                                      action="@deleteUrl"
+                                      class="akiba-ref-delete-form"
+                                      data-akiba-submit-once
+                                      data-akiba-confirm
+                                      data-akiba-confirm-title="Supprimer cette catégorie ?"
+                                      data-akiba-confirm-message="@deleteMessage"
+                                      data-akiba-confirm-label="Supprimer"
+                                      data-akiba-confirm-variant="danger">
+
+                                    @Html.AntiForgeryToken()
+
+                                    <input type="hidden"
+                                           name="id"
+                                           value="@category.Id" />
+
+                                    <button type="submit"
+                                            class="akiba-btn akiba-ref-delete-button"
+                                            aria-label="@($"Supprimer la catégorie {category.Name}")">
+
+                                        Supprimer
+
+                                    </button>
+
+                                </form>
+                            }
+
+                        </footer>
 
                     </li>
                 }
+
             </ul>
+
+            <div id="category-search-empty"
+                 hidden>
+
+                @await Html.PartialAsync(
+                    "../Shared/AkibaAdmin/_EmptyState.cshtml",
+                    new EmptyStateVm
+                    {
+                        Title = "Aucune catégorie trouvée",
+                        Description =
+                            "Modifiez les critères de recherche."
+                    })
+
+            </div>
         }
+
     </section>
+
+    <dialog id="category-edit-dialog"
+            class="akiba-category-dialog"
+            aria-labelledby="category-edit-title">
+
+        <header class="akiba-category-dialog-header">
+
+            <h2 id="category-edit-title"
+                class="akiba-section-title">
+
+                Modifier une catégorie
+
+            </h2>
+
+            <button type="button"
+                    id="category-edit-close"
+                    class="akiba-btn akiba-btn-secondary"
+                    aria-label="Fermer">
+
+                ×
+
+            </button>
+
+        </header>
+
+        <form method="post"
+              action="@renameUrl"
+              data-akiba-submit-once>
+
+            @Html.AntiForgeryToken()
+
+            <input type="hidden"
+                   id="category-edit-id"
+                   name="id" />
+
+            <input type="hidden"
+                   name="returnToIndex"
+                   value="true" />
+
+            <div class="akiba-ref-field">
+
+                <label for="category-edit-name">
+
+                    Nom de la catégorie *
+
+                </label>
+
+                <input type="text"
+                       id="category-edit-name"
+                       name="name"
+                       class="akiba-ref-input"
+                       minlength="2"
+                       maxlength="80"
+                       required />
+
+            </div>
+
+            <p id="category-edit-usage"
+               class="akiba-ref-help">
+            </p>
+
+            <footer class="akiba-category-dialog-actions">
+
+                <button type="button"
+                        id="category-edit-cancel"
+                        class="akiba-btn akiba-btn-secondary">
+
+                    Annuler
+
+                </button>
+
+                <button type="submit"
+                        class="akiba-btn akiba-btn-primary">
+
+                    Enregistrer
+
+                </button>
+
+            </footer>
+
+        </form>
+
+    </dialog>
+
 </div>

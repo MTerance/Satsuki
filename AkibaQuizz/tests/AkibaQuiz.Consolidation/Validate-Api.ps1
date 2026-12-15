@@ -1046,7 +1046,7 @@ function Remove-TestResources {
 # 13 - EXECUTION PRINCIPALE
 # ==========================================
 
-Write-Host "`nAKIBAQUIZZ - VALIDATE API 2.0.0" `
+Write-Host "`nAKIBAQUIZZ - VALIDATE API 2.0.1" `
     -ForegroundColor Cyan
 
 if ($MediaWriteTests) {

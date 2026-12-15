@@ -1,10 +1,28 @@
+@using System.Linq
+@using System.Globalization
 @using AkibaQuiz.Api.Admin.Shared
+
 @model AkibaQuiz.Api.Admin.GameCatalog.GameCatalogIndexVm
 
 @{
     ViewData["Title"] = "Catalogue des quiz";
 
-    var area = "AkibaQuiz.Api";
+    const string area = "AkibaQuiz.Api";
+
+    var culture = CultureInfo.GetCultureInfo("fr-FR");
+
+    var gameCount = Model.Games.Count;
+
+    var roundCount = Model.Games.Sum(
+        game => (long)game.RoundCount);
+
+    var questionCount = Model.Games.Sum(
+        game => (long)game.QuestionCount);
+
+    var createUrl = Url.Action(
+        "GameEditor",
+        "QuizStudio",
+        new { area });
 }
 
 @await Html.PartialAsync(
@@ -13,62 +31,183 @@
     {
         LoadJavaScript = false
     })
-<div class="container-fluid">
+
+<div class="akiba-admin"
+     id="akiba-game-catalog">
 
     @await Html.PartialAsync(
         "../Shared/AkibaAdmin/_PageHeader.cshtml",
         new PageHeaderVm
         {
             Title = "Catalogue des quiz",
-            Subtitle = "Administration des quiz et de leur composition."
+            Subtitle =
+                "Créer, organiser et administrer les quiz du catalogue."
         })
 
     @if (TempData["Notice"] is string notice)
     {
-        <div class="alert alert-success" role="status">
+        <div class="akiba-alert akiba-alert-success"
+             role="status">
+
             @notice
+
         </div>
     }
 
-    <section class="card mb-4">
+    <section class="akiba-section"
+             aria-label="Statistiques du catalogue">
 
-        <div class="card-body">
+        <div class="akiba-grid-3">
 
-            <div class="d-flex flex-wrap
-                justify-content-between
-                align-items-center gap-2 mb-3">
+            <article class="akiba-card">
 
-                <h2 class="h5 mb-0">
-                    Quiz (@Model.Games.Count)
-                </h2>
+                <span class="akiba-muted">
+                    Quiz enregistrés
+                </span>
 
-                @if (Model.CanManageGames)
+                <div class="akiba-value-info"
+                     style="font-size: 2rem; font-weight: 700;">
+
+                    @(gameCount.ToString("N0", culture))
+
+                </div>
+
+                <small class="akiba-muted">
+                    Catalogue des quiz
+                </small>
+
+            </article>
+
+            <article class="akiba-card">
+
+                <span class="akiba-muted">
+                    Manches
+                </span>
+
+                <div style="font-size: 2rem;
+                    font-weight: 700;
+                    color: var(--akiba-primary);">
+
+                    @(roundCount.ToString("N0", culture))
+
+                </div>
+
+                <small class="akiba-muted">
+                    Ensemble des quiz
+                </small>
+
+            </article>
+
+            <article class="akiba-card">
+
+                <span class="akiba-muted">
+                    Questions affectées
+                </span>
+
+                <div style="font-size: 2rem;
+                    font-weight: 700;
+                    color: var(--akiba-success);">
+
+                    @(questionCount.ToString("N0", culture))
+
+                </div>
+
+                <small class="akiba-muted">
+                    Occurrences dans les manches
+                </small>
+
+            </article>
+
+        </div>
+
+    </section>
+
+    <nav class="akiba-section d-flex flex-wrap gap-2"
+         aria-label="Actions du catalogue">
+
+        @if (Model.CanManageGames)
+        {
+            <a class="akiba-btn akiba-btn-primary"
+               href="@createUrl">
+
+                + Nouveau quiz
+
+            </a>
+        }
+
+        <a class="akiba-btn akiba-btn-secondary"
+           href="@Url.Action(
+               "Index",
+               "QuestionBank",
+               new { area })">
+
+            Banque de questions
+
+        </a>
+
+        <a class="akiba-btn akiba-btn-secondary"
+           href="@Url.Action(
+               "Index",
+               "QuizDashboard",
+               new { area })">
+
+            Dashboard
+
+        </a>
+
+    </nav>
+
+    <section class="akiba-section akiba-card">
+
+        <header class="d-flex flex-wrap
+            justify-content-between
+            align-items-center gap-2 mb-3">
+
+            <h2 class="akiba-section-title">
+                Quiz enregistrés
+            </h2>
+
+            <span class="akiba-muted">
+
+                @(gameCount.ToString("N0", culture))
+                quiz
+
+            </span>
+
+        </header>
+
+        @if (gameCount == 0)
+        {
+            @await Html.PartialAsync(
+                "../Shared/AkibaAdmin/_EmptyState.cshtml",
+                new EmptyStateVm
                 {
-                    <a class="btn btn-primary"
-                       href="@Url.Action(
-                           "GameEditor",
-                           "QuizStudio",
-                           new { area })">
+                    Title = "Aucun quiz disponible",
 
-                        Nouveau quiz
+                    Description =
+                        "Le catalogue ne contient actuellement aucun quiz.",
 
-                    </a>
-                }
+                    ActionLabel = Model.CanManageGames
+                        ? "Créer un quiz"
+                        : null,
 
-            </div>
+                    ActionUrl = Model.CanManageGames
+                        ? createUrl
+                        : null
+                })
+        }
+        else
+        {
+            <div class="akiba-table-wrapper">
 
-            <div class="table-responsive">
-
-                <table class="table table-striped
-                    table-hover align-middle">
+                <table class="akiba-table">
 
                     <thead>
-
                         <tr>
 
                             <th scope="col">ID</th>
 
-                            <th scope="col">Nom</th>
+                            <th scope="col">Nom du quiz</th>
 
                             <th scope="col" class="text-end">
                                 Manches
@@ -80,13 +219,12 @@
 
                             @if (Model.CanManageGames)
                             {
-                                <th scope="col">
+                                <th scope="col" class="text-end">
                                     Action
                                 </th>
                             }
 
                         </tr>
-
                     </thead>
 
                     <tbody>
@@ -97,22 +235,26 @@
 
                                 <td>@game.Id</td>
 
-                                <td>@game.Name</td>
-
-                                <td class="text-end">
-                                    @game.RoundCount
+                                <td>
+                                    <strong>@game.Name</strong>
                                 </td>
 
                                 <td class="text-end">
-                                    @game.QuestionCount
+                                    @(game.RoundCount.ToString(
+                                        "N0", culture))
+                                </td>
+
+                                <td class="text-end">
+                                    @(game.QuestionCount.ToString(
+                                        "N0", culture))
                                 </td>
 
                                 @if (Model.CanManageGames)
                                 {
-                                    <td>
+                                    <td class="text-end">
 
-                                        <a class="btn btn-sm
-                                            btn-outline-primary"
+                                        <a class="akiba-btn
+                                            akiba-btn-secondary"
                                            href="@Url.Action(
                                                "GameEditor",
                                                "QuizStudio",
@@ -132,46 +274,12 @@
                             </tr>
                         }
 
-                        @if (Model.Games.Count == 0)
-                        {
-                            <tr>
-
-                                <td colspan="@(Model.CanManageGames ? 5 : 4)">
-
-                                    @await Html.PartialAsync(
-                                        "../Shared/AkibaAdmin/_EmptyState.cshtml",
-                                        new EmptyStateVm
-                                        {
-                                            Title = "Aucun quiz disponible",
-
-                                            Description =
-                                                "Le catalogue ne contient " +
-                                                "actuellement aucun quiz.",
-
-                                            ActionLabel = Model.CanManageGames
-                                                ? "Créer un quiz"
-                                                : null,
-
-                                            ActionUrl = Model.CanManageGames
-                                                ? Url.Action(
-                                                    "GameEditor",
-                                                    "QuizStudio",
-                                                    new { area })
-                                                : null
-                                        })
-
-                                </td>
-
-                            </tr>
-                        }
-
                     </tbody>
 
                 </table>
 
             </div>
-
-        </div>
+        }
 
     </section>
 

@@ -1,13 +1,22 @@
-﻿using AkibaQuiz.Contracts.Models;
-using System;
+﻿using System;
 using System.Collections.Generic;
-using System.Text;
+using AkibaQuiz.Contracts.Models.References;
 
 namespace AkibaQuiz.Api.Admin
 {
     public sealed class ReferenceAdminVm
     {
-        public IReadOnlyList<CategoryModel> Categories { get; set; } = Array.Empty<CategoryModel>();
-        public IReadOnlyList<TagModel> Tags { get; set; } = Array.Empty<TagModel>();
+        public IReadOnlyList<CategoryUsageModel>
+            Categories
+        { get; set; }
+            = Array.Empty<CategoryUsageModel>();
+
+        public IReadOnlyList<TagUsageModel>
+            Tags
+        { get; set; }
+            = Array.Empty<TagUsageModel>();
+
+        public string ActiveTab { get; set; }
+            = "categories";
     }
 }

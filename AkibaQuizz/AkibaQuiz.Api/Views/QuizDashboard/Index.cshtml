@@ -94,11 +94,6 @@
     };
 }
 
-<style asp-src="~/AkibaQuiz.Api/css/akiba-admin.css"
-       asp-append-version="true"
-       at="Head">
-</style>
-
 @await Html.PartialAsync(
     "../Shared/AkibaAdmin/_AdminResources.cshtml",
     new AdminResourcesVm
@@ -291,8 +286,7 @@
                         </span>
 
                         <span class="akiba-muted">
-                            @category.TotalQuestionCount
-                            .ToString("N0", culture)
+                            @(category.TotalQuestionCount.ToString("N0", culture))
                         </span>
 
                     </div>

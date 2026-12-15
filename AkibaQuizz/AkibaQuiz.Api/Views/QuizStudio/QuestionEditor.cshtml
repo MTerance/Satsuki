@@ -366,34 +366,7 @@ if (ViewData.ModelState.TryGetValue(
 
         <section class="akiba-card
                         akiba-editor-panel"
-                 aria-labelledby="question-media-title">
-
-
-            <div class="akiba-editor-media-header">
-
-                <h2 class="akiba-section-title"
-                    id="question-media-title">
-
-                    Médias associés
-
-                </h2>
-
-                <span class="akiba-muted">
-
-                    @Model.ExistingMedia.Count
-                    média(s) existant(s)
-
-                </span>
-
-            </div>
-
-
-            <p class="akiba-editor-help">
-
-                Associations multimédias utilisées
-                pendant la présentation de la question.
-
-            </p>
+                 aria-labelledby="@(mediaEditorId)-title">
 
 
             @* =================================
@@ -408,26 +381,7 @@ if (ViewData.ModelState.TryGetValue(
                 PickerId = mediaPickerId,
                 InitialJson = mediaJson
             })
-            <div class="akiba-editor-media-notice">
-                Les médias associés seront conservés
-                lors de l'enregistrement.
-            </div>
             }
-            @*
-            else if (mediaJson?.Trim() == "[]")
-            {
-                @await Html.PartialAsync(
-                    "../Shared/AkibaAdmin/_EmptyState.cshtml",
-                    new EmptyStateVm
-                    {
-                        Title = "Aucun média associé",
-
-                        Description =
-                            "Cette question ne contient " +
-                            "actuellement aucune association multimédia."
-                    })
-            }
-            *@
         </section>
 
 

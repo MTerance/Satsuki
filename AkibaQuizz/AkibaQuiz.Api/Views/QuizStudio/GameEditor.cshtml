@@ -4,7 +4,9 @@
 
 @addTagHelper *, OrchardCore.ResourceManagement
 @{
-    ViewData["Title"] = Model.Id.HasValue ? "Edit Game" : "Create Game";
+    ViewData["Title"] = Model.Id.HasValue
+        ? "Modifier un quiz"
+        : "Créer un quiz";
 }
 @await Html.PartialAsync(
     "../Shared/AkibaAdmin/_AdminResources.cshtml",
@@ -14,65 +16,138 @@
 
         LoadTagAutocomplete = true
     })
+<style asp-src="~/AkibaQuiz.Api/css/akiba-game-editor.css"
+       asp-append-version="true"
+       at="Head">
+</style>
 
-<div class="container-fluid" style="max-width: 1100px;">
+<div class="akiba-admin akiba-game-editor"
+     id="akiba-game-editor">
 
-    <h1>@ViewData["Title"]</h1>
+    @await Html.PartialAsync(
+    "../Shared/AkibaAdmin/_PageHeader.cshtml",
+    new PageHeaderVm
+    {
+        Title = Model.Id.HasValue
+            ? "Modifier un quiz"
+            : "Créer un quiz",
 
-    <div class="alert alert-info">
-        Étape 5.3.5.2 :
-        composition des manches et questions.
-        L'enregistrement sera ajouté ultérieurement.
-    </div>
+        Subtitle =
+            "Composer les manches et sélectionner " +
+            "les questions du quiz."
+    })
 
-    <div class="mb-4">
-        <label for="gameName" class="form-label">
-            Nom du Game
-        </label>
+    <section class="akiba-section akiba-card"
+             aria-labelledby="game-information-title">
 
-        <input id="gameName"
-               class="form-control"
-               value="@Model.Name"
-               minlength="2"
-               maxlength="200" />
-    </div>
-    <h2 class="h4">Manches et questions</h2>
+        <h2 class="akiba-section-title"
+            id="game-information-title">
+
+            Informations générales
+
+        </h2>
+
+        <div class="mt-3">
+
+            <label for="gameName"
+                   class="form-label">
+
+                Nom du quiz *
+
+            </label>
+
+            <input id="gameName"
+                   class="form-control"
+                   value="@Model.Name"
+                   minlength="2"
+                   maxlength="200"
+                   placeholder="Saisir le nom du quiz..." />
+
+            <small class="akiba-muted">
+
+                Indiquer un nom permettant
+                d'identifier facilement le quiz.
+
+            </small>
+
+        </div>
+
+    </section>
+
+    <section class="akiba-section"
+             aria-label="Statistiques de composition">
+        <div class="akiba-grid-3">
+            <article class="akiba-card akiba-game-stat">
+                <span class="akiba-muted">
+                    Manches
+                </span>
+                <strong id="gameRoundCount"
+                        class="akiba-game-stat-value">
+                    @Model.Rounds.Count
+                </strong>
+            </article>
+            <article class="akiba-card akiba-game-stat">
+                <span class="akiba-muted">
+                    Questions
+                </span>
+                <strong id="gameQuestionCount"
+                        class="akiba-game-stat-value
+                    akiba-game-stat-success">
+                    0
+                </strong>
+            </article>
+            <article class="akiba-card akiba-game-stat">
+                <span class="akiba-muted">
+                    QCM
+                </span>
+                <strong id="gameQcmCount"
+                        class="akiba-game-stat-value
+                    akiba-game-stat-qcm">
+                    0
+                </strong>
+            </article>
+        </div>
+    </section>
+
+    <h2 class="akiba-section-title mb-3">
+        Manches et questions
+    </h2>
 
     <div id="gameRounds">
 
         @foreach (var round in Model.Rounds)
         {
-            <article class="game-round card mb-3"
+            <article class="	game-round akiba-card mb-3"
                      data-round-id="@round.Id">
 
-                <div class="card-body">
+                <div class="akiba-game-round-body">
 
                     <div class="d-flex align-items-center gap-2 mb-3">
 
-                        <h3 class="h5 round-title flex-grow-1">
+                        <h3 class="akiba-section-title round-title flex-grow-1">
                             Manche @round.Position
                         </h3>
 
-                        <span class="round-count badge bg-secondary">
+                        <span class="round-count akiba-game-round-count">
                             @round.QuestionCount question(s)
                         </span>
 
                         <button type="button"
-                                class="btn btn-outline-secondary"
+                                class="akiba-btn akiba-btn-secondary"
                                 data-action="up-round"
                                 title="Monter la manche">
                             ↑
                         </button>
 
                         <button type="button"
-                                class="btn btn-outline-secondary"
+                                class="akiba-btn akiba-btn-secondary"
                                 data-action="down-round"
                                 title="Descendre la manche">
                             ↓
                         </button>
 
                         <button type="button"
-                                class="btn btn-outline-danger"
+                                class="akiba-btn akiba-game-btn-danger"
                                 data-action="remove-round">
                             Retirer
                         </button>
@@ -85,7 +160,7 @@
                             var questionId = question.TypeQuestion == "QCM"
                             ? question.QcmQuestionId
                             : question.QuestionId;
-                            <div class="game-question border rounded p-2 mb-2"
+                            <div class="game-question akiba-game-question mb-2"
                                  data-entry-id="@questionId"
                                  data-type="@question.TypeQuestion"
                                  data-question-id="@questionId">
@@ -94,26 +169,36 @@
 
                                     <span class="question-number"></span>
 
+                                    <span class="akiba-game-question-kind">
+
+                                        @(question.TypeQuestion == "QCM"
+                                            ? "QCM"
+                                            : "QA")
+
+                                    </span>
+
                                     <span class="question-label flex-grow-1">
-                                        [@question.TypeQuestion] @question.Label
+
+                                        @question.Label
+
                                     </span>
 
                                     <button type="button"
-                                            class="btn btn-sm btn-outline-secondary"
+                                            class="akiba-btn akiba-btn-secondary akiba-game-btn-sm"
                                             data-action="up-question"
                                             title="Monter la question">
                                         ↑
                                     </button>
 
                                     <button type="button"
-                                            class="btn btn-sm btn-outline-secondary"
+                                            class="akiba-btn akiba-btn-secondary akiba-game-btn-sm"
                                             data-action="down-question"
                                             title="Descendre la question">
                                         ↓
                                     </button>
 
                                     <button type="button"
-                                            class="btn btn-sm btn-outline-danger"
+                                            class="akiba-btn akiba-game-btn-danger akiba-game-btn-sm"
                                             data-action="remove-question">
                                         ×
                                     </button>
@@ -126,7 +211,7 @@
 
                         <div class="mt-2">
                             <button type="button"
-                                    class="btn btn-outline-primary"
+                                    class="akiba-btn akiba-btn-primary"
                                     data-action="open-picker">
                                 + Rechercher et ajouter une question
                             </button>
@@ -139,16 +224,9 @@
 
     <button type="button"
             id="addRound"
-            class="btn btn-outline-primary mb-4">
+            class="akiba-btn akiba-btn-primary mb-4">
         + Ajouter une manche
     </button>
-
-    <h2 class="h5">Prévisualisation JSON</h2>
-
-    <pre id="gamePreview"
-         class="border rounded p-3"
-         style="max-height: 350px; overflow: auto;">
-    </pre>
 
     <div id="saveGameFeedback"
          class="mb-3"
@@ -178,13 +256,57 @@
 
         <button type="submit"
                 id="saveGameButton"
-                class="btn btn-primary">
-            Enregistrer le Game
+                class="akiba-btn akiba-btn-primary">
+            Enregistrer le quiz
         </button>
     </form>
 
+    <footer class="akiba-game-actions">
 
-    <a class="btn btn-outline-secondary"
+        <a class="akiba-btn akiba-btn-secondary"
+           href="@Url.Action(
+               "Index",
+               "GameCatalog",
+               new { area = "AkibaQuiz.Api" })">
+
+            Retour au catalogue des quiz
+
+        </a>
+
+        <form id="saveGameForm"
+              method="post"
+              action="@Url.Action(
+                  "SaveGame",
+                  "QuizStudio",
+                  new { area = "AkibaQuiz.Api" })">
+
+            @Html.AntiForgeryToken()
+
+            <input type="hidden"
+                   name="Id"
+                   value="@Model.Id" />
+
+            <input type="hidden"
+                   name="Revision"
+                   value="@Model.Revision" />
+
+            <input type="hidden"
+                   name="Payload"
+                   id="gamePayload" />
+
+            <button type="submit"
+                    id="saveGameButton"
+                    class="akiba-btn akiba-btn-primary">
+
+                Enregistrer le quiz
+
+            </button>
+
+        </form>
+
+    </footer>
+
+    <a class="akiba-btn akiba-btn-secondary"
        href="@Url.Action(
            "Index",
            "GameCatalog",
@@ -200,23 +322,24 @@
 
 <!-- Modèle HTML : nouvelle manche -->
 <dialog id="gameQuestionDialog"
+        class="akiba-admin akiba-game-picker"
+        aria-labelledby="game-question-dialog-title"
         data-search-url="@Url.Action(
             "GameQuestionSearch",
             "QuizStudio",
-            new { area = "AkibaQuiz.Api" })"
-        class="border rounded shadow p-4"
-        style="width: min(95vw, 900px);
-    max-height: 85vh;">
+            new { area = "AkibaQuiz.Api" })">
 
     <div class="d-flex justify-content-between
         align-items-center mb-3">
-        <h2 class="h5 mb-0">
+
+        <h2 class="akiba-section-title"
+            id="game-question-dialog-title">
             Ajouter une question
         </h2>
 
         <form method="dialog">
             <button type="submit"
-                    class="btn btn-sm btn-outline-secondary">
+                    class="akiba-btn akiba-btn-secondary akiba-game-btn-sm">
                 Fermer
             </button>
         </form>
@@ -261,7 +384,7 @@
                 </option>
 
                 <option value="QuestionAnswer">
-                    QuestionAnswer
+                    Question / Réponse
                 </option>
 
                 <option value="QCM">
@@ -311,8 +434,7 @@
 
         <div class="col-12">
 
-            <div class="akiba-admin"
-                 style="padding: 12px; border-radius: 8px;">
+            <div class="akiba-game-picker-tags">
 
                 @await Html.PartialAsync(
                     "../Shared/AkibaAdmin/_TagAutocomplete.cshtml",
@@ -344,14 +466,14 @@
        aria-live="polite"></p>
 
     <ul id="pickerResults"
-        class="list-group mb-3"></ul>
+        class="akiba-game-picker-results mb-3"></ul>
 
     <div class="d-flex justify-content-between
         align-items-center gap-2">
 
         <button type="button"
                 id="pickerPrevious"
-                class="btn btn-outline-secondary">
+                class="akiba-btn akiba-btn-secondary">
             Précédente
         </button>
 
@@ -359,7 +481,7 @@
 
         <button type="button"
                 id="pickerNext"
-                class="btn btn-outline-secondary">
+                class="akiba-btn akiba-btn-secondary">
             Suivante
         </button>
 
@@ -368,33 +490,33 @@
 
 <template id="roundTemplate">
 
-    <article class="game-round card mb-3"
+    <article class="	game-round akiba-card mb-3"
              data-round-id="0">
 
-        <div class="card-body">
+        <div class="akiba-game-round-body">
 
             <div class="d-flex align-items-center gap-2 mb-3">
 
-                <h3 class="h5 round-title flex-grow-1"></h3>
+                <h3 class="akiba-section-title round-title flex-grow-1"></h3>
 
-                <span class="round-count badge bg-secondary">
+                <span class="round-count akiba-game-round-count">
                     0 question(s)
                 </span>
 
                 <button type="button"
-                        class="btn btn-outline-secondary"
+                        class="akiba-btn akiba-btn-secondary"
                         data-action="up-round">
                     ↑
                 </button>
 
                 <button type="button"
-                        class="btn btn-outline-secondary"
+                        class="akiba-btn akiba-btn-secondary"
                         data-action="down-round">
                     ↓
                 </button>
 
                 <button type="button"
-                        class="btn btn-outline-danger"
+                        class="akiba-btn akiba-game-btn-danger"
                         data-action="remove-round">
                     Retirer
                 </button>
@@ -406,7 +528,7 @@
 
                 <div class="mt-2">
                     <button type="button"
-                            class="btn btn-outline-primary"
+                            class="akiba-btn akiba-btn-primary"
                             data-action="open-picker">
                         + Rechercher et ajouter une question
                     </button>
@@ -420,29 +542,31 @@
 
 <template id="questionTemplate">
 
-    <div class="game-question border rounded p-2 mb-2"
+    <div class="game-question akiba-game-question mb-2"
          data-entry-id="0">
 
         <div class="d-flex align-items-center gap-2">
 
             <span class="question-number"></span>
 
+            <span class="akiba-game-question-kind"></span>
+
             <span class="question-label flex-grow-1"></span>
 
             <button type="button"
-                    class="btn btn-sm btn-outline-secondary"
+                    class="akiba-btn akiba-btn-secondary akiba-game-btn-sm"
                     data-action="up-question">
                 ↑
             </button>
 
             <button type="button"
-                    class="btn btn-sm btn-outline-secondary"
+                    class="akiba-btn akiba-btn-secondary akiba-game-btn-sm"
                     data-action="down-question">
                 ↓
             </button>
 
             <button type="button"
-                    class="btn btn-sm btn-outline-danger"
+                    class="akiba-btn akiba-game-btn-danger akiba-game-btn-sm"
                     data-action="remove-question">
                 ×
             </button>
@@ -467,7 +591,15 @@
 
         const addRoundButton = document.getElementById("addRound");
         const gameName = document.getElementById("gameName");
-        const preview = document.getElementById("gamePreview");
+
+        const gameRoundCount =
+            document.getElementById("gameRoundCount");
+
+        const gameQuestionCount =
+            document.getElementById("gameQuestionCount");
+
+        const gameQcmCount =
+            document.getElementById("gameQcmCount");
 
         const saveForm = document.getElementById("saveGameForm");
         const saveButton = document.getElementById("saveGameButton");
@@ -480,7 +612,6 @@
             questionTemplate,
             addRoundButton,
             gameName,
-            preview,
             saveForm,
             saveButton,
             payloadInput,
@@ -531,18 +662,26 @@
         // =====================================================
 
         function showError(message) {
+
             feedback.textContent = message;
-            feedback.className = "alert alert-danger mb-3";
+
+            feedback.className =
+                "akiba-alert akiba-alert-danger mb-3";
         }
 
         function clearMessage() {
+
             feedback.textContent = "";
+
             feedback.className = "mb-3";
         }
 
         function showSuccess(message) {
+
             feedback.textContent = message;
-            feedback.className = "alert alert-success mb-3";
+
+            feedback.className =
+                "akiba-alert akiba-alert-success mb-3";
         }
 
         // =====================================================
@@ -610,19 +749,28 @@
         // =====================================================
 
         function refresh() {
+
             const rounds = getRounds();
 
+            let questionCount = 0;
+            let qcmCount = 0;
+
             rounds.forEach((round, roundIndex) => {
+
                 const questions = getQuestions(round);
 
-                // Numérotation des manches
+                questionCount += questions.length;
+
+                qcmCount += questions.filter(
+                    question => question.dataset.type === "QCM"
+                ).length;
+
                 round.querySelector(".round-title")
                     .textContent = `Manche ${roundIndex + 1}`;
 
                 round.querySelector(".round-count")
                     .textContent = `${questions.length} question(s)`;
 
-                // Boutons des manches
                 round.querySelector('[data-action="up-round"]')
                     .disabled = roundIndex === 0;
 
@@ -634,8 +782,8 @@
                     rounds.length <= 1 ||
                     questions.length > 0;
 
-                // Numérotation et boutons des questions
                 questions.forEach((question, questionIndex) => {
+
                     question.querySelector(".question-number")
                         .textContent = `${questionIndex + 1}.`;
 
@@ -650,20 +798,16 @@
                 });
             });
 
-            // Prévisualisation du JSON
-            console.log("GameEditor - Prévisualisation JSON :", buildGameRequest());
-            try {
-                preview.textContent = JSON.stringify(
-                    buildGameRequest(),
-                    null,
-                    2
-                );
-            }
-            catch (error) {
-                console.error("GameEditor - Erreur de prévisualisation JSON :", error);
-                preview.textContent =
-                    `Erreur dans la composition : ${error.message}`;
-            }
+            const formatter = new Intl.NumberFormat("fr-FR");
+
+            gameRoundCount.textContent =
+                formatter.format(rounds.length);
+
+            gameQuestionCount.textContent =
+                formatter.format(questionCount);
+
+            gameQcmCount.textContent =
+                formatter.format(qcmCount);
         }
 
         // =====================================================
@@ -943,10 +1087,8 @@
 
                     const row = document.createElement("li");
 
-                    row.className =
-                        "list-group-item d-flex " +
-                        "justify-content-between " +
-                        "align-items-center gap-3";
+                    row.className = "akiba-game-picker-result";
+                    row.dataset.type = item.type;
 
 
                     const textBlock =
@@ -966,10 +1108,14 @@
                     const details =
                         document.createElement("small");
 
-                    details.className = "text-muted";
+                    details.className = "akiba-muted";
+
+                    const kindLabel = item.type === "QCM"
+                        ? "QCM"
+                        : "QA";
 
                     details.textContent =
-                        `${item.type} #${item.id} · ` +
+                        `${kindLabel} #${item.id} · ` +
                         item.categoryName;
 
                     textBlock.append(title, details);
@@ -981,9 +1127,9 @@
                     addButton.type = "button";
 
                     addButton.className =
-                        "btn btn-sm btn-outline-primary";
+                        "akiba-btn akiba-btn-secondary akiba-game-btn-sm";
 
-                    addButton.textContent = "Ajouter";
+                    addButton.textContent = "+ Ajouter";
 
                     addButton.dataset.type = item.type;
 
@@ -1156,8 +1302,11 @@
             newQuestion.dataset.type = type;
             newQuestion.dataset.questionId = String(id);
 
+            newQuestion.querySelector(".akiba-game-question-kind")
+                .textContent = type === "QCM" ? "QCM" : "QA";
+
             newQuestion.querySelector(".question-label")
-                .textContent = `[${type}] ${label}`;
+                .textContent = label;
 
             getQuestionList(targetRound)
                 .appendChild(newQuestion);
@@ -1298,13 +1447,13 @@
 
             if (request.name.length < 2) {
                 throw new Error(
-                    "Le nom du Game doit contenir au moins 2 caractères."
+                    "Le nom du quiz doit contenir au moins 2 caractères."
                 );
             }
 
             if (request.rounds.length === 0) {
                 throw new Error(
-                    "Le Game doit contenir au moins une manche."
+                    "Le quiz doit contenir au moins une manche."
                 );
             }
 
@@ -1392,14 +1541,6 @@
                 return;
             }
 
-            // ---------------------------------------------
-            // Diagnostic dans la console du navigateur
-            // ---------------------------------------------
-
-            console.debug("SaveGame - ID :", gameId);
-            console.debug("SaveGame - Revision :", revision);
-            console.debug("SaveGame - Payload :", payload);
-
             saveButton.disabled = true;
             saveButton.textContent = "Enregistrement...";
 
@@ -1463,12 +1604,12 @@
 
                 if (!result?.redirectUrl) {
                     showError(
-                        "Le serveur n'a pas retourné l'URL du Game enregistré."
+                        "Le serveur n'a pas retourné l'URL du quiz enregistré."
                     );
                     return;
                 }
 
-                showSuccess("Game enregistré avec succès.");
+                showSuccess("Quiz enregistré avec succès.");
 
                 // -----------------------------------------
                 // Recharger depuis SQLite

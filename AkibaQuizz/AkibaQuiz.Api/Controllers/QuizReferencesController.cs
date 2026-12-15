@@ -25,29 +25,39 @@ namespace AkibaQuiz.Api.Controllers
         }
 
         #region Catalogue
-
         [HttpGet]
         [Admin("AkibaQuiz/Studio/References")]
         public async Task<IActionResult> Index(
-            CancellationToken ct)
+            CancellationToken ct,
+            string? tab = null)
         {
             if (!await CanManageReferencesAsync())
             {
                 return Forbid();
             }
 
+            var activeTab = NormalizeTab(tab);
+
             var model = new ReferenceAdminVm
             {
-                Categories =
-                    await _referenceService.GetCategoriesAsync(ct),
-
-                Tags =
-                    await _referenceService.GetTagsAsync(ct)
+                ActiveTab = activeTab
             };
+
+            if (activeTab == "tags")
+            {
+                model.Tags =
+                    await _referenceService
+                        .GetTagsWithUsageAsync(ct);
+            }
+            else
+            {
+                model.Categories =
+                    await _referenceService
+                        .GetCategoriesWithUsageAsync(ct);
+            }
 
             return View(model);
         }
-
         #endregion
 
         #region Categories
@@ -169,7 +179,8 @@ namespace AkibaQuiz.Api.Controllers
                     await _referenceService
                         .CreateTagAsync(name, color, ct),
 
-                "Tag créé.");
+                "Tag créé.",
+                tab: "tags");
         }
 
         [HttpPost]
@@ -190,7 +201,8 @@ namespace AkibaQuiz.Api.Controllers
                 () => _referenceService
                     .UpdateTagAsync(id, name, color, ct),
 
-                "Tag modifié.");
+                "Tag modifié.",
+                tab: "tags");
         }
 
         [HttpPost]
@@ -209,9 +221,9 @@ namespace AkibaQuiz.Api.Controllers
                 () => _referenceService
                     .DeleteTagAsync(id, ct),
 
-                "Tag supprimé.");
+                "Tag supprimé.",
+                tab: "tags");
         }
-
         #endregion
 
         #region Authorization
@@ -227,33 +239,51 @@ namespace AkibaQuiz.Api.Controllers
 
         #region Helpers
 
+        private static string NormalizeTab(string? tab)
+        {
+            return string.Equals(
+                tab,
+                "tags",
+                StringComparison.OrdinalIgnoreCase)
+                ? "tags"
+                : "categories";
+        }
         private async Task<IActionResult> Execute(
             Func<Task> operation,
-            string successMessage)
+            string successMessage,
+            string tab = "categories")
         {
             try
             {
                 await operation();
 
-                TempData["ReferenceNotice"] = successMessage;
+                TempData["ReferenceNotice"] =
+                    successMessage;
             }
             catch (ApiValidationException ex)
             {
-                TempData["ReferenceError"] = ex.Message;
+                TempData["ReferenceError"] =
+                    ex.Message;
             }
             catch (ApiConflictException ex)
             {
-                TempData["ReferenceError"] = ex.Message;
+                TempData["ReferenceError"] =
+                    ex.Message;
             }
             catch (KeyNotFoundException ex)
             {
-                TempData["ReferenceError"] = ex.Message;
+                TempData["ReferenceError"] =
+                    ex.Message;
             }
 
             return RedirectToAction(
                 nameof(Index),
                 "QuizReferences",
-                new { area = "AkibaQuiz.Api" });
+                new
+                {
+                    area = "AkibaQuiz.Api",
+                    tab = NormalizeTab(tab)
+                });
         }
 
         #endregion

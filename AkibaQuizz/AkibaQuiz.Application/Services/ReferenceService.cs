@@ -1,8 +1,9 @@
 
-using System.Text.RegularExpressions;
 using AkibaQuiz.Application.Interfaces;
 using AkibaQuiz.Contracts;
 using AkibaQuiz.Contracts.Models;
+using AkibaQuiz.Contracts.Models.References;
+using System.Text.RegularExpressions;
 
 namespace AkibaQuiz.Application.Services;
 
@@ -16,6 +17,16 @@ public sealed class ReferenceService(
     public Task<IReadOnlyList<TagModel>> GetTagsAsync(
         CancellationToken ct)
         => repository.GetTagsAsync(ct);
+
+    public Task<IReadOnlyList<CategoryUsageModel>>
+    GetCategoriesWithUsageAsync(
+        CancellationToken ct)
+    => repository.GetCategoriesWithUsageAsync(ct);
+
+    public Task<IReadOnlyList<TagUsageModel>>
+        GetTagsWithUsageAsync(
+            CancellationToken ct)
+        => repository.GetTagsWithUsageAsync(ct);
 
     public async Task<long> CreateCategoryAsync(
         string name, CancellationToken ct)

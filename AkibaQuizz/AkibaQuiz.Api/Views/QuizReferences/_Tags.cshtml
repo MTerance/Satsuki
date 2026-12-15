@@ -17,7 +17,10 @@
             StringComparer.Create(culture, true))
         .ThenBy(t => t.Id)
         .ToList();
+    var usedCount = tags.Count(t => t.IsUsed);
 
+    var unusedCount =
+        tags.Count - usedCount;
     var createUrl = Url.Action(
         "CreateTag",
         "QuizReferences",
@@ -76,7 +79,29 @@
             </span>
 
         </div>
+        <div class="akiba-card akiba-ref-stat">
 
+            <span class="akiba-ref-stat-label">
+                Tags utilisés
+            </span>
+
+            <strong class="akiba-ref-stat-value">
+                @usedCount
+            </strong>
+
+        </div>
+
+        <div class="akiba-card akiba-ref-stat">
+
+            <span class="akiba-ref-stat-label">
+                Tags inutilisés
+            </span>
+
+            <strong class="akiba-ref-stat-value">
+                @unusedCount
+            </strong>
+
+        </div>
     </section>
 
 
@@ -364,6 +389,39 @@
 
                                 </div>
 
+                                <div class="akiba-ref-usage-grid">
+
+                                    <div>
+
+                                        <span>QA</span>
+
+                                        <strong class="akiba-ref-usage-qa">
+                                            @tag.QuestionAnswerCount
+                                        </strong>
+
+                                    </div>
+
+                                    <div>
+
+                                        <span>QCM</span>
+
+                                        <strong class="akiba-ref-usage-qcm">
+                                            @tag.QcmCount
+                                        </strong>
+
+                                    </div>
+
+                                </div>
+
+                                <div class="akiba-ref-usage-total">
+
+                                    <span>Questions associées</span>
+
+                                    <strong>
+                                        @tag.TotalQuestionCount
+                                    </strong>
+
+                                </div>
 
                                 <div class="akiba-tag-card-toggle">
 
@@ -567,13 +625,25 @@
                                            name="id"
                                            value="@tag.Id" />
 
-                                    <button type="submit"
-                                            class="akiba-btn akiba-ref-delete-button"
-                                            aria-label="@($"Supprimer le tag {tag.Name}")">
+                                    @if (tag.IsUsed)
+                                    {
+                                        <p class="akiba-ref-protected">
 
-                                        Supprimer
+                                            Ce tag est utilisé et ne peut pas
+                                            être supprimé.
 
-                                    </button>
+                                        </p>
+                                    }
+                                    else
+                                    {
+                                        <button type="submit"
+                                                class="akiba-btn akiba-ref-delete-button"
+                                                aria-label="@($"Supprimer le tag {tag.Name}")">
+
+                                            Supprimer
+
+                                        </button>
+                                    }
 
                                 </form>
 

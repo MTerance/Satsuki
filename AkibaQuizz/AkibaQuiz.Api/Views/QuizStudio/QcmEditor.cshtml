@@ -569,34 +569,7 @@
 
         <section class="akiba-card
             akiba-editor-panel"
-                 aria-labelledby="qcm-media-title">
-
-
-            <div class="akiba-editor-media-header">
-
-                <h2 class="akiba-section-title"
-                    id="qcm-media-title">
-
-                    Médias associés
-
-                </h2>
-
-                <span class="akiba-muted">
-
-                    @Model.ExistingMedias.Count
-                    média(s) existant(s)
-
-                </span>
-
-            </div>
-
-
-            <p class="akiba-editor-help">
-
-                Associations multimédias utilisées
-                pendant la présentation du QCM.
-
-            </p>
+                 aria-labelledby="@(mediaEditorId)-title">
 
                 @await Html.PartialAsync(
                     "../Shared/AkibaAdmin/Media/_MediaAssociationEditor.cshtml",
@@ -611,7 +584,6 @@
                         InitialJson = mediaJson
                     }
                 )
-
         </section>
 
 

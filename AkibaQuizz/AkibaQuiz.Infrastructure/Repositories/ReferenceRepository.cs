@@ -1,6 +1,7 @@
 
 using AkibaQuiz.Application.Interfaces;
 using AkibaQuiz.Contracts.Models;
+using AkibaQuiz.Contracts.Models.References;
 using AkibaQuiz.Infrastructure.Auditing;
 using AkibaQuiz.Infrastructure.Database;
 using Dapper;
@@ -47,6 +48,119 @@ public sealed class ReferenceRepository(
                 cancellationToken: ct)))
             .ToList();
     }
+
+
+    public async Task<IReadOnlyList<CategoryUsageModel>>
+        GetCategoriesWithUsageAsync(
+            CancellationToken ct)
+    {
+        await using var db = await factory.OpenAsync(ct);
+
+        const string sql = """
+        WITH QaUsage AS
+        (
+            SELECT
+                IdCategory,
+                COUNT(*) AS QuestionAnswerCount
+            FROM QuestionsAnswers
+            GROUP BY IdCategory
+        ),
+        QcmUsage AS
+        (
+            SELECT
+                IdCategory,
+                COUNT(*) AS QcmCount
+            FROM QCMQuestion
+            GROUP BY IdCategory
+        )
+        SELECT
+            c.Id,
+            c.Name,
+
+            COALESCE(
+                qa.QuestionAnswerCount, 0
+            ) AS QuestionAnswerCount,
+
+            COALESCE(
+                qcm.QcmCount, 0
+            ) AS QcmCount
+
+        FROM Categories c
+
+        LEFT JOIN QaUsage qa
+            ON qa.IdCategory = c.Id
+
+        LEFT JOIN QcmUsage qcm
+            ON qcm.IdCategory = c.Id
+
+        ORDER BY c.Id;
+        """;
+
+        return (await db.QueryAsync<CategoryUsageModel>(
+            new CommandDefinition(
+                sql,
+                cancellationToken: ct)))
+            .ToList();
+    }
+
+
+    public async Task<IReadOnlyList<TagUsageModel>>
+        GetTagsWithUsageAsync(
+            CancellationToken ct)
+    {
+        await using var db = await factory.OpenAsync(ct);
+
+        const string sql = """
+        WITH TagUsage AS
+        (
+            SELECT
+                IdTag,
+
+                COUNT(DISTINCT IdQuestionAnswer)
+                    AS QuestionAnswerCount,
+
+                COUNT(DISTINCT IdQCM)
+                    AS QcmCount,
+
+                COUNT(*)
+                    AS AssociationCount
+
+            FROM TagQuizz
+
+            GROUP BY IdTag
+        )
+        SELECT
+            t.Id,
+            t.Name,
+            t.Color,
+
+            COALESCE(
+                u.QuestionAnswerCount, 0
+            ) AS QuestionAnswerCount,
+
+            COALESCE(
+                u.QcmCount, 0
+            ) AS QcmCount,
+
+            COALESCE(
+                u.AssociationCount, 0
+            ) AS AssociationCount
+
+        FROM Tags t
+
+        LEFT JOIN TagUsage u
+            ON u.IdTag = t.Id
+
+        ORDER BY t.Id;
+        """;
+
+        return (await db.QueryAsync<TagUsageModel>(
+            new CommandDefinition(
+                sql,
+                cancellationToken: ct)))
+            .ToList();
+    }
+
 
     // ==========================================
     // CATEGORIES - CREATE
