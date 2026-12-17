@@ -3,7 +3,7 @@
 // AKIBA QUIZ SHOW
 // Media Preview Dialog
 // Version 1.0.0
-// TP 5.3.8.3.7.E.15
+// Prévisualisation multimédia
 // ============================================
 
 

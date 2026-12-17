@@ -41,6 +41,13 @@ catch (ApiConflictException) { didRejectBoth = true; }
 Check(didRejectBoth, "Deux references dans RoundQuestion -> conflit");
 fakeGames.BadReference = false;
 
+fakeGames.DuplicateInRound = true;
+var didRejectDuplicate = false;
+try { await service.GetFullAsync(1, CancellationToken.None); }
+catch (ApiConflictException) { didRejectDuplicate = true; }
+Check(didRejectDuplicate, "Doublon QCM dans une manche -> conflit");
+fakeGames.DuplicateInRound = false;
+
 var didRejectWrite = false;
 try
 {
@@ -65,6 +72,7 @@ Console.WriteLine("Tests applicatifs PASS. Exécuter aussi le build Web et les t
 sealed class GameRepo : IGameRepository
 {
     public bool BadReference { get; set; }
+    public bool DuplicateInRound { get; set; }
 
     public Task<IReadOnlyList<GameSummaryModel>> GetSummariesAsync(CancellationToken ct)
         => Task.FromResult<IReadOnlyList<GameSummaryModel>>([
@@ -82,20 +90,28 @@ sealed class GameRepo : IGameRepository
                 new GameRoundModel
                 {
                     Id = 21, IdGame = 1, Position = 2,
-                    Questions = [new RoundQuestionModel { Id = 102, Position = 1, IdQuestionAnswer = 8 }]
+                    Questions =
+                    [
+                        new RoundQuestionModel { Id = 102, Position = 1, IdQuestionAnswer = 8 },
+                        new RoundQuestionModel { Id = 100, Position = 2, IdQCMQuestion = 7 }
+                    ]
                 },
                 new GameRoundModel
                 {
                     Id = 20, IdGame = 1, Position = 1,
                     Questions =
                     [
-                        new RoundQuestionModel { Id = 100, Position = 2, IdQCMQuestion = 7 },
                         new RoundQuestionModel { Id = 101, Position = 1,
                             IdQCMQuestion = 7, IdQuestionAnswer = BadReference ? 8 : null }
                     ]
                 }
             ]
         };
+        if (DuplicateInRound)
+        {
+            game.Rounds.Single(r => r.Position == 1).Questions.Add(
+                new RoundQuestionModel { Id = 103, Position = 2, IdQCMQuestion = 7 });
+        }
         return Task.FromResult<GameModel?>(game);
     }
 

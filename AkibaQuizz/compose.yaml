@@ -28,9 +28,23 @@ services:
 
     volumes:
       - orchard-data:/app/App_Data
-      - ./data:/app/QuizData
-      - media-cache:/app/MediaCache
 
+      - type: bind
+        source: ./data
+        target: /app/QuizData
+        bind:
+          create_host_path: false
+
+      - type: bind
+        source: ./persistence/media
+        target: /app/App_Data/Sites/Default/Media
+        bind:
+          create_host_path: false
+
+      - aspnet-keys:/root/.aspnet/DataProtection-Keys
+
+      - media-cache:/app/MediaCache
+      
     restart: unless-stopped
 
     healthcheck:
@@ -49,4 +63,11 @@ services:
 
 volumes:
   orchard-data:
+    external: true
+    name: akiba-quiz-dev_orchard-data
+
+  aspnet-keys:
+    external: true
+    name: akiba-quiz-dev_aspnet-keys
+
   media-cache:

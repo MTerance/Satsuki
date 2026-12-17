@@ -1,10 +1,14 @@
 using OrchardCore.Modules.Manifest;
 
 [assembly: Module(
-    Name = "Akiba Quiz REST API",
-    Author = "The Orchard Core Team",
-    Website = "https://orchardcore.net",
-    Version = "0.0.1",
-    Description = "API REST pour les questions et les jeux Akiba Quiz",
-    Category = "Akiba Quiz"
+    Name = "AkibaQuizz",
+    Author = "Akiba Quiz Show",
+    Version = "0.4.0",
+    Description =
+        "Module métier Akiba Quiz Show : " +
+        "administration du catalogue de questions et de quiz, " +
+        "gestion des référentiels et des médias, " +
+        "statistiques éditoriales, journal d'audit " +
+        "et API REST d'intégration.",
+    Category = "Akiba Quiz Show"
 )]

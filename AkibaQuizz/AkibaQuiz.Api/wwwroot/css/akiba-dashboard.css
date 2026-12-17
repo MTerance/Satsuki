@@ -1,6 +1,6 @@
 /*
     AkibaQuizz Admin
-    Dashboard V1.0.0
+    Dashboard V1.1.0
 */
 
 /* CARTES STATISTIQUES */
@@ -17,11 +17,11 @@
 }
 
 .akiba-admin .akiba-stat-qcm {
-    --akiba-stat-color: var(--akiba-secondary);
+    --akiba-stat-color: var(--akiba-accent);
 }
 
 .akiba-admin .akiba-stat-games {
-    --akiba-stat-color: var(--akiba-accent);
+    --akiba-stat-color: var(--akiba-secondary);
 }
 
 .akiba-admin .akiba-stat-total {

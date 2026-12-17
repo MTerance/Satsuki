@@ -1,8 +1,33 @@
-
+# Compilation
 **/bin/
 **/obj/
 **/.vs/
-**/App_Data/
 **/TestResults/
+
+# Gestion des sources
 .git/
+
+# Donnees persistantes
+**/App_Data/
+data/
 backups/
+**/*.db
+**/*.db-shm
+**/*.db-wal
+
+# Secrets
+.env
+.env.*
+**/.env
+**/.env.*
+**/*.local
+**/*.pfx
+**/*.key
+
+# Journaux
+**/*.log
+persistence/
+logs/
+**/*.db-journal
+**/DataProtection-Keys/
+**/AspNet-DataProtection-Keys/

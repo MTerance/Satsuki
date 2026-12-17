@@ -2,7 +2,7 @@
 // AKIBA QUIZ SHOW
 // Media Association Validator
 // Version 1.0.0
-// TP 5.3.8.3.7.I.3.6.7.4.3
+// Validation des associations multimédias
 // ============================================
 
 using System;

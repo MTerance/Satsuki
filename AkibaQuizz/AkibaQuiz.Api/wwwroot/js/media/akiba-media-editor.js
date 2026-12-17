@@ -3,7 +3,7 @@
 // AKIBA QUIZ SHOW
 // Media Association Editor
 // Version 1.2.0
-// TP 5.3.8.3.7.I.3.6.7.4.2
+// Gestion des associations multimédias
 // ============================================
 
 import {

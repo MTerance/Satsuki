@@ -142,15 +142,4 @@ public sealed class Startup : StartupBase
         services.AddScoped<AdminApiKeyFilter>();
         services.AddScoped<ApiExceptionFilter>();
     }
-
-    public override void Configure(IApplicationBuilder builder, IEndpointRouteBuilder routes, IServiceProvider serviceProvider)
-    {
-        routes.MapAreaControllerRoute(
-            name: "Home",
-            areaName: "AkibaQuiz.Api",
-            pattern: "Home/Index",
-            defaults: new { controller = "Home", action = "Index" }
-        );
-    }
 }
-

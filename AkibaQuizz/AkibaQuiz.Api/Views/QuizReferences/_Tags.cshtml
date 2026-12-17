@@ -299,6 +299,30 @@
 
                 </div>
 
+                <div class="akiba-ref-field">
+
+                    <label for="akiba-tag-usage-filter">
+                        Utilisation
+                    </label>
+
+                    <select id="akiba-tag-usage-filter"
+                            class="akiba-ref-input">
+
+                        <option value="all">
+                            Tous
+                        </option>
+
+                        <option value="used">
+                            Utilisés
+                        </option>
+
+                        <option value="unused">
+                            Inutilisés
+                        </option>
+
+                    </select>
+
+                </div>
                 <button type="button"
                         id="akiba-tag-search-reset"
                         class="akiba-btn akiba-btn-secondary">
@@ -312,348 +336,89 @@
 
             @* LISTE *@
 
-            <ul id="akiba-tag-list"
-                class="akiba-tag-grid">
-
+            <ul id="akiba-tag-list" class="akiba-tag-grid">
                 @foreach (var tag in tags)
                 {
-                    var nameId = $"tag-name-{tag.Id}";
-                    var colorId = $"tag-color-{tag.Id}";
-                    var statusId = $"tag-color-status-{tag.Id}";
-
-                    var hasValidColor = Regex.IsMatch(
-                        tag.Color ?? "",
-                        @"\A#[0-9a-fA-F]{6}\z");
-
-                    var cardColor = hasValidColor
-                        ? tag.Color
-                        : "#718096";
-
-                    var colorLabel = hasValidColor
-                        ? tag.Color
-                        : string.IsNullOrWhiteSpace(tag.Color)
-                            ? "Sans couleur"
-                            : "Couleur invalide";
-
-                    var deleteMessage =
-                        $"Confirmer la suppression du tag " +
-                        $"« {tag.Name} » ? " +
+                    var hasValidColor = Regex.IsMatch(tag.Color ?? "", @"\A#[0-9a-fA-F]{6}\z");
+                    var cardColor = hasValidColor ? tag.Color : "#718096";
+                    var colorLabel = hasValidColor ? tag.Color :
+                        string.IsNullOrWhiteSpace(tag.Color) ? "Sans couleur" : "Couleur invalide";
+                    var deleteMessage = $"Confirmer la suppression du tag « {tag.Name} » ? " +
                         "Cette opération est définitive.";
-
 
                     <li class="akiba-tag-card"
                         data-tag-item
                         data-tag-id="@tag.Id"
                         data-tag-name="@tag.Name"
-                        data-tag-color="@tag.Color"
+                        data-tag-color="@(tag.Color ?? "")"
+                        data-tag-used="@(tag.IsUsed ? "true" : "false")"
                         style="--akiba-tag-card-color: @cardColor;">
 
-
-                        <details class="akiba-tag-card-details">
-
-
-                            @* =============================
-                   1. MINI-CARTE REPLIEE
-                   ============================= *@
-
-                            <summary class="akiba-tag-card-summary">
-
-                                <div class="akiba-tag-card-header">
-
-                                    <span class="akiba-tag-card-dot"
-                                          aria-hidden="true">
-                                    </span>
-
-                                    <span class="akiba-tag-card-name">
-
-                                        @tag.Name
-
-                                    </span>
-
-                                </div>
-
-
-                                <div class="akiba-tag-card-metadata">
-
-                                    <span class="akiba-tag-card-id">
-
-                                        #@tag.Id
-
-                                    </span>
-
-                                    <span class="akiba-tag-card-color">
-
-                                        @colorLabel
-
-                                    </span>
-
-                                </div>
-
-                                <div class="akiba-ref-usage-grid">
-
-                                    <div>
-
-                                        <span>QA</span>
-
-                                        <strong class="akiba-ref-usage-qa">
-                                            @tag.QuestionAnswerCount
-                                        </strong>
-
-                                    </div>
-
-                                    <div>
-
-                                        <span>QCM</span>
-
-                                        <strong class="akiba-ref-usage-qcm">
-                                            @tag.QcmCount
-                                        </strong>
-
-                                    </div>
-
-                                </div>
-
-                                <div class="akiba-ref-usage-total">
-
-                                    <span>Questions associées</span>
-
-                                    <strong>
-                                        @tag.TotalQuestionCount
-                                    </strong>
-
-                                </div>
-
-                                <div class="akiba-tag-card-toggle">
-
-                                    <span class="akiba-tag-card-label-closed">
-
-                                        Modifier
-
-                                    </span>
-
-                                    <span class="akiba-tag-card-label-open">
-
-                                        Fermer
-
-                                    </span>
-
-                                    <svg class="akiba-tag-card-chevron"
-                                         xmlns="http://www.w3.org/2000/svg"
-                                         width="16"
-                                         height="16"
-                                         viewBox="0 0 24 24"
-                                         fill="none"
-                                         stroke="currentColor"
-                                         stroke-width="2"
-                                         stroke-linecap="round"
-                                         stroke-linejoin="round"
-                                         aria-hidden="true">
-
-                                        <path d="m6 9 6 6 6-6" />
-
-                                    </svg>
-
-                                </div>
-
-                            </summary>
-
-
-                            @* =============================
-                   2. EDITEUR DEPLIABLE
-                   ============================= *@
-
-                            <div class="akiba-tag-card-body">
-
-
-                                @* FORMULAIRE DE MODIFICATION *@
-
-                                <form method="post"
-                                      action="@updateUrl"
-                                      class="akiba-tag-editor"
-                                      data-tag-editor
-                                      data-akiba-submit-once>
-
-                                    @Html.AntiForgeryToken()
-
-                                    <input type="hidden"
-                                           name="id"
-                                           value="@tag.Id" />
-
-
-                                    @* NOM *@
-
-                                    <div class="akiba-ref-field">
-
-                                        <label for="@nameId">
-
-                                            Nom du tag
-
-                                        </label>
-
-                                        <input type="text"
-                                               id="@nameId"
-                                               name="name"
-                                               value="@tag.Name"
-                                               data-tag-name-input
-                                               class="akiba-ref-input"
-                                               minlength="2"
-                                               maxlength="80"
-                                               required />
-
-                                    </div>
-
-
-                                    @* COULEUR *@
-
-                                    <div class="akiba-ref-field">
-
-                                        <label for="@colorId">
-
-                                            Couleur
-
-                                        </label>
-
-                                        <div class="akiba-tag-color-controls">
-
-                                            <input type="text"
-                                                   id="@colorId"
-                                                   name="color"
-                                                   value="@tag.Color"
-                                                   data-tag-color-input
-                                                   class="akiba-ref-input"
-                                                   maxlength="7"
-                                                   pattern="#[0-9a-fA-F]{6}"
-                                                   placeholder="#4287F5"
-                                                   aria-describedby="@statusId" />
-
-
-                                            <div class="akiba-tag-picker-controls"
-                                                 data-tag-picker-controls
-                                                 hidden>
-
-                                                <input type="color"
-                                                       value="#4287F5"
-                                                       data-tag-color-picker
-                                                       class="akiba-tag-color-picker"
-                                                       aria-label="@($"Choisir la couleur du tag {tag.Name}")" />
-
-
-                                                <button type="button"
-                                                        data-tag-clear-color
-                                                        class="akiba-btn akiba-btn-secondary">
-
-                                                    Effacer
-
-                                                </button>
-
-                                            </div>
-
-                                        </div>
-
-
-                                        <small id="@statusId"
-                                               data-tag-color-status
-                                               class="akiba-tag-color-status">
-
-                                            Format #RRGGBB
-
-                                        </small>
-
-                                    </div>
-
-
-                                    @* APERCU DYNAMIQUE *@
-
-                                    <div class="akiba-tag-preview-area">
-
-                                        <span class="akiba-tag-preview-label">
-
-                                            Aperçu :
-
-                                        </span>
-
-                                        <span class="akiba-tag-preview"
-                                              data-tag-preview>
-
-                                            <span class="akiba-tag-swatch"
-                                                  data-tag-swatch
-                                                  aria-hidden="true">
-                                            </span>
-
-                                            <span class="akiba-tag-preview-name"
-                                                  data-tag-preview-name>
-
-                                                @tag.Name
-
-                                            </span>
-
-                                        </span>
-
-                                    </div>
-
-
-                                    @* ENREGISTREMENT *@
-
-                                    <button type="submit"
-                                            class="akiba-btn akiba-btn-tag"
-                                            aria-label="@($"Enregistrer le tag {tag.Name}")">
-
-                                        Enregistrer
-
-                                    </button>
-
-                                </form>
-
-
-                                @* =========================
-                       3. SUPPRESSION
-                       ========================= *@
-
-                                <form method="post"
-                                      action="@deleteUrl"
-                                      class="akiba-ref-delete-form"
-                                      data-akiba-submit-once
-                                      data-akiba-confirm
+                        <header class="akiba-tag-card-header">
+                            <svg class="akiba-tag-card-icon" width="26" height="26"
+                                 viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                 stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"
+                                 aria-hidden="true">
+                                <path d="M3 3h7l11 11-7 7L3 10V3Z" />
+                                <circle cx="7.5" cy="7.5" r="1" />
+                            </svg>
+                            <span class="akiba-ref-id">#@tag.Id</span>
+                        </header>
+
+                        <h3 class="akiba-tag-card-name">@tag.Name</h3>
+                        <div class="akiba-tag-card-metadata">
+                            <span class="akiba-tag-card-dot" aria-hidden="true"></span>
+                            <span class="akiba-tag-card-color">@colorLabel</span>
+                        </div>
+                        <div class="akiba-ref-usage-grid">
+                            <div>
+                                <span>QA</span>
+                                <strong class="akiba-ref-usage-qa">@(tag.QuestionAnswerCount.ToString("N0", culture))</strong>
+                            </div>
+                            <div>
+                                <span>QCM</span>
+                                <strong class="akiba-ref-usage-qcm">@(tag.QcmCount.ToString("N0", culture))</strong>
+                            </div>
+                        </div>
+                        <div class="akiba-ref-usage-total">
+                            <span>Questions associées</span>
+                            <strong>@(tag.TotalQuestionCount.ToString("N0", culture))</strong>
+                        </div>
+                        <footer class="akiba-tag-card-actions">
+                            <button type="button" class="akiba-btn akiba-btn-secondary"
+                                    data-tag-edit data-id="@tag.Id" data-name="@tag.Name"
+                                    data-color="@(tag.Color ?? "")"
+                                    data-qa="@tag.QuestionAnswerCount" data-qcm="@tag.QcmCount"
+                                    data-associations="@tag.AssociationCount"
+                                    aria-label="@($"Modifier le tag {tag.Name}")">
+                                Modifier
+                            </button>
+                            @if (tag.IsUsed)
+                            {
+                                <span class="akiba-ref-protected"
+                                      title="Ce tag est associé à des questions et ne peut pas être supprimé.">
+                                    Utilisé
+                                </span>
+                            }
+                            else
+                            {
+                                <form method="post" action="@deleteUrl" class="akiba-ref-delete-form"
+                                      data-akiba-submit-once data-akiba-confirm
                                       data-akiba-confirm-title="Supprimer ce tag ?"
                                       data-akiba-confirm-message="@deleteMessage"
                                       data-akiba-confirm-label="Supprimer"
                                       data-akiba-confirm-variant="danger">
-
                                     @Html.AntiForgeryToken()
-
-                                    <input type="hidden"
-                                           name="id"
-                                           value="@tag.Id" />
-
-                                    @if (tag.IsUsed)
-                                    {
-                                        <p class="akiba-ref-protected">
-
-                                            Ce tag est utilisé et ne peut pas
-                                            être supprimé.
-
-                                        </p>
-                                    }
-                                    else
-                                    {
-                                        <button type="submit"
-                                                class="akiba-btn akiba-ref-delete-button"
-                                                aria-label="@($"Supprimer le tag {tag.Name}")">
-
-                                            Supprimer
-
-                                        </button>
-                                    }
-
+                                    <input type="hidden" name="id" value="@tag.Id" />
+                                    <button type="submit" class="akiba-btn akiba-ref-delete-button"
+                                            aria-label="@($"Supprimer le tag {tag.Name}")">
+                                        Supprimer
+                                    </button>
                                 </form>
-
-                            </div>
-
-                        </details>
-
+                            }
+                        </footer>
                     </li>
                 }
-
             </ul>
             @* ETAT VIDE DE LA RECHERCHE LOCALE *@
 
@@ -687,5 +452,54 @@
         }
 
     </section>
+
+    <dialog id="tag-edit-dialog" class="akiba-tag-dialog" aria-labelledby="tag-edit-title">
+        <header class="akiba-tag-dialog-header">
+            <h2 id="tag-edit-title" class="akiba-section-title akiba-tags-title">Modifier un tag</h2>
+            <button type="button" id="tag-edit-close" class="akiba-btn akiba-btn-secondary" aria-label="Fermer">×</button>
+        </header>
+        <form method="post" action="@updateUrl"
+              class="akiba-tag-editor akiba-tag-dialog-form" data-tag-editor data-akiba-submit-once>
+            @Html.AntiForgeryToken()
+            <input type="hidden" id="tag-edit-id" name="id" />
+            <div class="akiba-ref-field">
+                <label for="tag-edit-name">Nom du tag *</label>
+                <input type="text" id="tag-edit-name" name="name" data-tag-name-input
+                       class="akiba-ref-input" minlength="2" maxlength="80" required />
+            </div>
+            <div class="akiba-ref-field">
+                <label for="tag-edit-color">Couleur (facultative)</label>
+                <div class="akiba-tag-color-controls">
+                    <input type="text" id="tag-edit-color" name="color" data-tag-color-input
+                           class="akiba-ref-input" maxlength="7" pattern="#[0-9a-fA-F]{6}"
+                           placeholder="#4287F5" aria-describedby="tag-edit-color-status" />
+                    <div class="akiba-tag-picker-controls" data-tag-picker-controls hidden>
+                        <input type="color" value="#4287F5" data-tag-color-picker
+                               class="akiba-tag-color-picker" aria-label="Choisir la couleur du tag" />
+                        <button type="button" data-tag-clear-color class="akiba-btn akiba-btn-secondary">Effacer</button>
+                    </div>
+                </div>
+                <small id="tag-edit-color-status" data-tag-color-status class="akiba-tag-color-status">Format #RRGGBB</small>
+            </div>
+            <div class="akiba-tag-preview-area">
+                <span class="akiba-tag-preview-label">Aperçu :</span>
+                <span class="akiba-tag-preview" data-tag-preview>
+                    <span class="akiba-tag-swatch" data-tag-swatch aria-hidden="true"></span>
+                    <span class="akiba-tag-preview-name" data-tag-preview-name></span>
+                </span>
+            </div>
+            <section class="akiba-tag-dialog-usage" aria-label="Statistiques d'utilisation">
+                <div class="akiba-ref-usage-grid">
+                    <div><span>QA</span><strong id="tag-edit-qa" class="akiba-ref-usage-qa">0</strong></div>
+                    <div><span>QCM</span><strong id="tag-edit-qcm" class="akiba-ref-usage-qcm">0</strong></div>
+                </div>
+                <p id="tag-edit-usage" class="akiba-ref-help"></p>
+            </section>
+            <footer class="akiba-tag-dialog-actions">
+                <button type="button" id="tag-edit-cancel" class="akiba-btn akiba-btn-secondary">Annuler</button>
+                <button type="submit" class="akiba-btn akiba-btn-tag">Enregistrer</button>
+            </footer>
+        </form>
+    </dialog>
 
 </div>
