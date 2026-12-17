@@ -2,7 +2,7 @@
 // AKIBA QUIZ SHOW
 // Media Picker
 // Version 1.3.0
-// TP 5.3.8.3.7.E.14
+// Sélection des médias
 // ============================================
 import {
 

@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/tests/">
+    <Project Path="tests/AkibaQuiz.Consolidation.Smoke/AkibaQuiz.Consolidation.Smoke.csproj" />
+  </Folder>
   <Project Path="AkibaQuiz.Api/AkibaQuiz.Api.csproj" />
   <Project Path="AkibaQuiz.Application/AkibaQuiz.Application.csproj" />
   <Project Path="AkibaQuiz.Contracts/AkibaQuiz.Contracts.csproj" />

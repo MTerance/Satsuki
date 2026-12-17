@@ -1,0 +1,32 @@
+# Compilation
+**/bin/
+**/obj/
+**/.vs/
+**/TestResults/
+
+# Donnees persistantes
+/data/
+/persistence/
+/backups/
+/logs/
+**/App_Data/
+
+# Bases SQLite
+*.db
+*.db-shm
+*.db-wal
+*.db-journal
+
+# Secrets et certificats
+.env
+.env.*
+**/.env
+**/.env.*
+*.local
+*.pfx
+*.key
+**/DataProtection-Keys/
+**/AspNet-DataProtection-Keys/
+
+# Journaux
+*.log

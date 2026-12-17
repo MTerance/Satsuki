@@ -367,7 +367,7 @@ public sealed class MediaPreviewController : Controller
 
     // ========================================
     // BATCH MEDIA PREVIEW
-    // TP 5.3.8.3.7.C
+    // Prévisualisation des médias
     // ========================================
 
     [Admin("AkibaQuizz/Media/PreviewBatch")]
