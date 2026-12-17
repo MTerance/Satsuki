@@ -19,17 +19,17 @@ public sealed class GameModesMigrationTests
         public AuditActor GetCurrent() => new("System", "mvp-a-tests", null);
     }
 
-    private static string MigrationSql()
+    internal static string MigrationSql(string name = "001_MvpA_GameModes.sql")
     {
         for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
         {
-            var path = Path.Combine(dir.FullName, "database", "migrations", "001_MvpA_GameModes.sql");
+            var path = Path.Combine(dir.FullName, "database", "migrations", name);
             if (File.Exists(path)) return File.ReadAllText(path);
         }
         throw new FileNotFoundException("Migration SQL MVP-A-001 not found in the repository.");
     }
 
-    private const string LegacySchema = """
+    internal const string LegacySchema = """
         PRAGMA foreign_keys=ON;
         CREATE TABLE GameModes (
             Id INTEGER PRIMARY KEY AUTOINCREMENT, Name TEXT NOT NULL, Tag TEXT NOT NULL,
@@ -110,6 +110,7 @@ public sealed class GameModesMigrationTests
                 await db.OpenAsync();
                 await db.ExecuteAsync(LegacySchema);
                 await db.ExecuteAsync(MigrationSql());
+                await db.ExecuteAsync(MigrationSql("002_MvpB_GameDraftConfigurations.sql"));
                 await db.ExecuteAsync("""
                     INSERT INTO Games(Id,Name,Author,IdGameMode) VALUES
                         (11,'Rush','test',(SELECT Id FROM GameModes WHERE Tag='AKIBA_RUSH')),

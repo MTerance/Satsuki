@@ -132,6 +132,8 @@ public sealed class Startup : StartupBase
         services.AddScoped<IReferenceRepository, ReferenceRepository>();
         services.AddScoped<IQuestionRepository, QuestionRepository>();
         services.AddScoped<IGameRepository, GameRepository>();
+        services.AddScoped<IMultimodeGameRepository, MultimodeGameRepository>();
+        services.AddScoped<IMultimodeGameService, MultimodeGameService>();
         services.AddScoped<IQuestionService, QuestionService>();
         services.AddScoped<IQcmService, QcmService>();
         services.AddScoped<IGameService, GameService>();

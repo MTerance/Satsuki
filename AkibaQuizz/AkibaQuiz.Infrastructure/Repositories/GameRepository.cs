@@ -58,6 +58,7 @@ public sealed class GameRepository(SqliteConnectionFactory factory, AuditTrail a
             """
             SELECT g.Id FROM Games g
             JOIN GameModes gm ON gm.Id = g.IdGameMode
+            JOIN GameDraftConfigurations d ON d.IdGame=g.Id AND d.LegacyCompatible=1 AND d.SchemaVersion=1
             WHERE gm.Tag = @arcade AND g.IsArchived = 0
             ORDER BY g.Id;
             """,
@@ -88,6 +89,7 @@ public sealed class GameRepository(SqliteConnectionFactory factory, AuditTrail a
                 WHERE gr.IdGame=g.Id) AS QuestionCount
             FROM Games g
             JOIN GameModes gm ON gm.Id = g.IdGameMode
+            JOIN GameDraftConfigurations d ON d.IdGame=g.Id AND d.LegacyCompatible=1 AND d.SchemaVersion=1
             WHERE gm.Tag = @arcade AND g.IsArchived = 0
             ORDER BY g.Name COLLATE NOCASE, g.Id;
             """;
@@ -111,6 +113,7 @@ public sealed class GameRepository(SqliteConnectionFactory factory, AuditTrail a
                    g.IdGameMode, gm.Tag AS ModeTag, g.DraftRevision, g.IsArchived
             FROM Games g
             JOIN GameModes gm ON gm.Id = g.IdGameMode
+            JOIN GameDraftConfigurations d ON d.IdGame=g.Id AND d.LegacyCompatible=1 AND d.SchemaVersion=1
             WHERE g.Id = @id AND gm.Tag = @arcade AND g.IsArchived = 0;
             """,
                 new { id, arcade = GameModeTags.Arcade },
@@ -215,19 +218,6 @@ public sealed class GameRepository(SqliteConnectionFactory factory, AuditTrail a
         };
     }
 
-    private static async Task ValidateQuestions(SqliteConnection db, System.Data.IDbTransaction tx,
-        SaveGameRequest value, CancellationToken ct)
-    {
-        foreach (var round in value.Rounds)
-            foreach (var q in round.Questions)
-            {
-                if (q.IdQuestionAnswer is long qa)
-                    await SqlHelpers.Require(db, tx, "QuestionsAnswers", qa, ct);
-                if (q.IdQCMQuestion is long qcm)
-                    await SqlHelpers.Require(db, tx, "QCMQuestion", qcm, ct);
-            }
-    }
-
     public async Task<long> SaveAsync(long? id, SaveGameRequest value, string author, CancellationToken ct)
     {
         await using var db = await factory.OpenAsync(ct);
@@ -240,7 +230,7 @@ public sealed class GameRepository(SqliteConnectionFactory factory, AuditTrail a
         if (id.HasValue && !await IsLegacyArcadeAsync(db, tx, id.Value, ct))
             throw new ApiConflictException("Ce jeu ne peut pas être modifié via le contrat Arcade historique.");
 
-        await ValidateQuestions(db, tx, value, ct);
+        await ArcadeDraftPersistence.ValidateQuestions(db, tx, value, ct);
         long key;
         if (id.HasValue)
         {
@@ -249,14 +239,12 @@ public sealed class GameRepository(SqliteConnectionFactory factory, AuditTrail a
                 """
                 UPDATE Games SET Name=@name, DraftRevision=DraftRevision+1
                 WHERE Id=@key AND IsArchived=0
-                  AND IdGameMode=(SELECT Id FROM GameModes WHERE Tag=@arcade);
+                  AND IdGameMode=(SELECT Id FROM GameModes WHERE Tag=@arcade)
+                  AND EXISTS (SELECT 1 FROM GameDraftConfigurations d WHERE d.IdGame=Games.Id AND d.LegacyCompatible=1 AND d.SchemaVersion=1);
                 """,
                 new { name = value.Name.Trim(), key, arcade = GameModeTags.Arcade },
                 tx, cancellationToken: ct));
             if (n == 0) throw new KeyNotFoundException("Game introuvable");
-            await db.ExecuteAsync(new CommandDefinition(
-                "DELETE FROM RoundQuestions WHERE IdGameRound IN(SELECT Id FROM GameRounds WHERE IdGame=@key); " +
-                "DELETE FROM GameRounds WHERE IdGame=@key", new { key }, tx, cancellationToken: ct));
         }
         else
         {
@@ -269,18 +257,7 @@ public sealed class GameRepository(SqliteConnectionFactory factory, AuditTrail a
                 new { name = value.Name.Trim(), author, now = SqlHelpers.Now(),
                       arcade = GameModeTags.Arcade }, tx, cancellationToken: ct));
         }
-        foreach (var round in value.Rounds.OrderBy(r => r.Position))
-        {
-            var roundId = await db.ExecuteScalarAsync<long>(new CommandDefinition(
-                "INSERT INTO GameRounds(Position,IdGame) VALUES(@position,@key) RETURNING Id",
-                new { position = round.Position, key }, tx, cancellationToken: ct));
-            foreach (var q in round.Questions.OrderBy(q => q.Position))
-                await db.ExecuteAsync(new CommandDefinition(
-                    "INSERT INTO RoundQuestions(Position,IdGameRound,IdQuestionAnswer,IdQCMQuestion,IdListQuestionsAnswers) " +
-                    "VALUES(@position,@roundId,@qa,@qcm,NULL)",
-                    new { position = q.Position, roundId, qa = q.IdQuestionAnswer, qcm = q.IdQCMQuestion },
-                    tx, cancellationToken: ct));
-        }
+        await ArcadeDraftPersistence.ReplaceRoundsAsync(db, tx, key, value, ct);
         var after = await auditTrail.CaptureAsync(db, tx, AuditEntityType.Game, key, ct);
 
         await auditTrail.RecordAsync(db, tx, AuditEntityType.Game, key, id.HasValue
@@ -298,6 +275,7 @@ public sealed class GameRepository(SqliteConnectionFactory factory, AuditTrail a
             """
             SELECT COUNT(*) FROM Games g
             JOIN GameModes gm ON gm.Id = g.IdGameMode
+            JOIN GameDraftConfigurations d ON d.IdGame=g.Id AND d.LegacyCompatible=1 AND d.SchemaVersion=1
             WHERE g.Id=@id AND gm.Tag=@arcade AND g.IsArchived=0;
             """,
             new { id, arcade = GameModeTags.Arcade }, tx, cancellationToken: ct));
