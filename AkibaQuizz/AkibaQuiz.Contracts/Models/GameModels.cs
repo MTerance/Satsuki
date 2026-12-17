@@ -7,6 +7,10 @@ public sealed class GameModel
     public string Name { get; set; } = string.Empty;
     public string Author { get; set; } = string.Empty;
     public string? CreationDate { get; set; }
+    public long IdGameMode { get; set; }
+    public string ModeTag { get; set; } = GameModeTags.Arcade;
+    public long DraftRevision { get; set; } = 1;
+    public bool IsArchived { get; set; }
     public List<GameRoundModel> Rounds { get; set; } = [];
 }
 
@@ -32,6 +36,9 @@ public sealed class GameSummaryModel
 {
     public long Id { get; set; }
     public string Name { get; set; } = string.Empty;
+    public long IdGameMode { get; set; }
+    public string ModeTag { get; set; } = GameModeTags.Arcade;
+    public long DraftRevision { get; set; } = 1;
     public int RoundCount { get; set; }
     public int QuestionCount { get; set; }
 }

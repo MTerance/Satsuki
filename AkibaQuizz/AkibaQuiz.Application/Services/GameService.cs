@@ -11,6 +11,9 @@ public sealed class GameService(
     IQuestionService questions,
     IQcmService qcms) : IGameService
 {
+    public Task<IReadOnlyList<GameModeModel>> GetModesAsync(CancellationToken ct)
+        => repository.GetModesAsync(ct);
+
     public Task<IReadOnlyList<GameModel>> GetAllAsync(CancellationToken ct)
         => repository.GetAllAsync(ct);
 

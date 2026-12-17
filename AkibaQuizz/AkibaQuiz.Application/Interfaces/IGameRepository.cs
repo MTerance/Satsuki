@@ -5,6 +5,9 @@ namespace AkibaQuiz.Application.Interfaces;
 
 public interface IGameRepository
 {
+    Task<IReadOnlyList<GameModeModel>> GetModesAsync(CancellationToken ct);
+
+    // Les opérations historiques sont limitées aux jeux Arcade non archivés.
     Task<IReadOnlyList<GameModel>> GetAllAsync(CancellationToken ct);
     Task<GameModel?> GetByIdAsync(long id, CancellationToken ct);
     Task<IReadOnlyList<GameSummaryModel>> GetSummariesAsync(CancellationToken ct);
