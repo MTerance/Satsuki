@@ -1,0 +1,347 @@
+@using AkibaQuiz.Api.Admin.Challenges
+@using AkibaQuiz.Api.Admin.Shared
+@using AkibaQuiz.Contracts.Models.Challenges
+@model ChallengeEditVm
+@{
+    const string area = "AkibaQuiz.Api";
+    ViewData["Title"] = Model.Id.HasValue ? "Modifier une épreuve" : "Créer une épreuve";
+    var typeName = Model.Types.FirstOrDefault(t => t.Code == Model.TypeCode)?.Name ?? Model.TypeCode;
+}
+
+@await Html.PartialAsync("../Shared/AkibaAdmin/_AdminResources.cshtml",
+    new AdminResourcesVm { LoadJavaScript = false })
+
+<div class="akiba-admin">
+    @await Html.PartialAsync("../Shared/AkibaAdmin/_PageHeader.cshtml",
+        new PageHeaderVm { Title = Model.Id.HasValue ? "Modifier une épreuve" : "Créer une épreuve",
+            Subtitle = Model.Id.HasValue ? $"Épreuve #{Model.Id} — révision {Model.ExpectedRevision}" : "Référence réutilisable" })
+
+    <form id="challengeForm" method="post"
+          action="@Url.Action("Save", "ChallengeCatalog", new { area })"
+          data-question-url="@Url.Action("QuestionLookup", "ChallengeCatalog", new { area })"
+          data-base-url="@Url.Action("BaseLookup", "ChallengeCatalog", new { area })"
+          data-video-url="@Url.Action("VideoLookup", "ChallengeCatalog", new { area })">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="Id" />
+        <input type="hidden" asp-for="ExpectedRevision" />
+        <div asp-validation-summary="All" class="text-danger" role="alert"></div>
+
+        <section class="akiba-section akiba-card">
+            <h2 class="akiba-section-title">Informations générales</h2>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label" asp-for="Name">Nom de l'épreuve</label>
+                    <input class="form-control" asp-for="Name" required maxlength="200" minlength="2" />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="TypeCode">Type</label>
+                    @if (Model.Id.HasValue)
+                    {
+                        <input type="hidden" asp-for="TypeCode" />
+                        <div>@typeName</div>
+                    }
+                    else
+                    {
+                        <select class="form-select" asp-for="TypeCode" required>
+                            @foreach (var type in Model.Types)
+                            {
+                                <option value="@type.Code">@type.Name</option>
+                            }
+                        </select>
+                    }
+                </div>
+                <fieldset class="col-12">
+                    <legend class="form-label">Modes compatibles</legend>
+                    <div class="d-flex flex-wrap gap-3">
+                        <div class="form-check"><input class="form-check-input" asp-for="Arcade" /><label class="form-check-label" asp-for="Arcade">Arcade</label></div>
+                        <div class="form-check"><input class="form-check-input" asp-for="Rush" /><label class="form-check-label" asp-for="Rush">Akiba Rush</label></div>
+                        <div class="form-check"><input class="form-check-input" asp-for="Quest" /><label class="form-check-label" asp-for="Quest">Akiba Quest</label></div>
+                    </div>
+                </fieldset>
+                <div class="col-12">
+                    <div class="form-check"><input class="form-check-input" asp-for="IsArchived" /><label class="form-check-label" asp-for="IsArchived">Archiver l'épreuve</label></div>
+                </div>
+            </div>
+        </section>
+
+        <fieldset id="questionSection" class="akiba-section akiba-card">
+            <legend class="akiba-section-title">Question source</legend>
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label" asp-for="SourceKind">Banque</label>
+                    <select class="form-select" asp-for="SourceKind">
+                        <option value="">Choisir</option>
+                        <option value="QuestionAnswer">Question ouverte</option>
+                        <option value="QCM">QCM</option>
+                    </select>
+                </div>
+                <div class="col-md-8">
+                    <label class="form-label" asp-for="SourceId">Identifiant de la question</label>
+                    <input class="form-control" asp-for="SourceId" type="number" min="1" />
+                </div>
+            </div>
+            <p class="akiba-muted mt-2 mb-2" id="questionHint"></p>
+            <div class="input-group">
+                <input class="form-control" id="questionText" maxlength="160" aria-label="Rechercher une question" placeholder="Rechercher une question..." />
+                <button class="akiba-btn akiba-btn-secondary" type="button" id="searchQuestions">Rechercher</button>
+            </div>
+            <div id="questionResults" class="mt-2" aria-live="polite"></div>
+        </fieldset>
+
+        <fieldset id="estimationSection" class="akiba-section akiba-card">
+            <legend class="akiba-section-title">Estimation</legend>
+            <div class="row g-3">
+                <div class="col-12">
+                    <label class="form-label" asp-for="EstimationPrompt">Énoncé</label>
+                    <textarea class="form-control" asp-for="EstimationPrompt" maxlength="1000" rows="3"></textarea>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" asp-for="ExpectedValue">Valeur attendue</label>
+                    <input class="form-control" asp-for="ExpectedValue" inputmode="decimal" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" asp-for="Tolerance">Tolérance absolue</label>
+                    <input class="form-control" asp-for="Tolerance" inputmode="decimal" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" asp-for="Unit">Unité (facultative)</label>
+                    <input class="form-control" asp-for="Unit" maxlength="40" />
+                </div>
+            </div>
+        </fieldset>
+
+        <fieldset id="videoSection" class="akiba-section akiba-card">
+            <legend class="akiba-section-title">Extrait vidéo</legend>
+            <div class="row g-3 align-items-end">
+                <div class="col-md-6">
+                    <label class="form-label" asp-for="IdMedia">Identifiant du média vidéo</label>
+                    <input class="form-control" asp-for="IdMedia" type="number" min="1" />
+                </div>
+                <div class="col-md-6">
+                    <button class="akiba-btn akiba-btn-secondary" type="button" id="loadVideos">Voir les vidéos liées</button>
+                </div>
+                <div class="col-12" id="videoResults" aria-live="polite"></div>
+                <div class="col-md-6">
+                    <label class="form-label" asp-for="VideoStartSeconds">Début (secondes)</label>
+                    <input class="form-control" asp-for="VideoStartSeconds" inputmode="decimal" placeholder="0" />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" asp-for="VideoEndSeconds">Fin (secondes, facultative)</label>
+                    <input class="form-control" asp-for="VideoEndSeconds" inputmode="decimal" placeholder="Fin du fichier" />
+                </div>
+            </div>
+            <small class="akiba-muted">La vidéo doit déjà être liée à la question avant ou pendant son affichage.</small>
+        </fieldset>
+
+        <fieldset id="mechanicSection" class="akiba-section akiba-card">
+            <legend class="akiba-section-title">Épreuve de base</legend>
+            <label class="form-label" asp-for="BaseChallengeId">Identifiant d'une épreuve active</label>
+            <input class="form-control mb-2" asp-for="BaseChallengeId" type="number" min="1" />
+            <div class="input-group">
+                <input class="form-control" id="baseText" maxlength="160" aria-label="Rechercher une épreuve de base" placeholder="Rechercher une épreuve de base..." />
+                <button class="akiba-btn akiba-btn-secondary" type="button" id="searchBases">Rechercher</button>
+            </div>
+            <div id="baseResults" class="mt-2" aria-live="polite"></div>
+            <p class="akiba-muted mt-2 mb-0">Le barème et les règles d'exécution de la mécanique seront configurés dans les lots suivants.</p>
+        </fieldset>
+
+        <div class="d-flex flex-wrap gap-2">
+            <a class="akiba-btn akiba-btn-secondary" href="@Url.Action("Index", "ChallengeCatalog", new { area })">Retour au catalogue</a>
+            <button type="submit" class="akiba-btn akiba-btn-primary">Enregistrer l'épreuve</button>
+        </div>
+    </form>
+</div>
+
+<script>
+(() => {
+    "use strict";
+    const form = document.getElementById("challengeForm");
+    const el = id => document.getElementById(id);
+    if (!form) return;
+    const type = el("TypeCode");
+    const sourceKind = el("SourceKind");
+    const sourceId = el("SourceId");
+    const mediaId = el("IdMedia");
+    let lastType = type.value;
+    let lookupSequence = 0;
+    let videoSequence = 0;
+    const qcmTypes = ["QCM_SINGLE", "TRUE_FALSE", "QCM_MULTIPLE"];
+    const hints = {
+        QUESTION_ANSWER: "Choisir une question à réponse ouverte existante.",
+        QCM_SINGLE: "Le QCM doit comporter exactement une bonne réponse.",
+        TRUE_FALSE: "Le QCM doit proposer Vrai et Faux (ou True et False), avec une seule bonne réponse.",
+        QCM_MULTIPLE: "Le QCM doit comporter au moins deux bonnes réponses.",
+        VIDEO_EXTRACT: "Choisir une question ouverte ou un QCM possédant une vidéo liée."
+    };
+    function section(id, visible) {
+        const node = el(id);
+        node.hidden = !visible;
+        node.disabled = !visible;
+    }
+    function sync() {
+        const code = type.value;
+        const isVideo = code === "VIDEO_EXTRACT";
+        const isQcm = qcmTypes.includes(code);
+        section("questionSection", code === "QUESTION_ANSWER" || isQcm || isVideo);
+        section("estimationSection", code === "ESTIMATION");
+        section("videoSection", isVideo);
+        section("mechanicSection", code === "RISK" || code === "ALL_OR_NOTHING");
+        if (code === "QUESTION_ANSWER") sourceKind.value = "QuestionAnswer";
+        else if (isQcm) sourceKind.value = "QCM";
+        else if (isVideo && !sourceKind.value) sourceKind.value = "QuestionAnswer";
+        for (const option of sourceKind.options) {
+            option.disabled = !isVideo && option.value !== sourceKind.value;
+        }
+        if (isVideo && !el("VideoStartSeconds").value) el("VideoStartSeconds").value = "0";
+        el("questionHint").textContent = hints[code] || "";
+    }
+    function clearQuestion() {
+        sourceId.value = "";
+        mediaId.value = "";
+        el("questionResults").replaceChildren();
+        el("videoResults").replaceChildren();
+        lookupSequence++;
+        videoSequence++;
+    }
+    type.addEventListener("change", () => {
+        if (lastType !== type.value) clearQuestion();
+        lastType = type.value;
+        sync();
+    });
+    sourceKind.addEventListener("change", clearQuestion);
+    sourceId.addEventListener("input", () => {
+        mediaId.value = "";
+        el("videoResults").replaceChildren();
+        videoSequence++;
+    });
+
+    async function get(url, params) {
+        if (!url) throw new Error("Route de recherche indisponible.");
+        const target = new URL(url, window.location.href);
+        if (target.origin !== window.location.origin) throw new Error("Route non locale.");
+        Object.entries(params).forEach(([key, value]) => target.searchParams.set(key, value));
+        const response = await fetch(target, { credentials: "same-origin", redirect: "error",
+            cache: "no-store", headers: { Accept: "application/json" } });
+        if (!response.ok) throw new Error("Recherche impossible (HTTP " + response.status + ").");
+        return await response.json();
+    }
+    function button(text, callback) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "btn btn-sm btn-outline-secondary";
+        b.textContent = text;
+        b.addEventListener("click", callback);
+        return b;
+    }
+    function renderPage(container, result, label, select, pageChanged) {
+        container.replaceChildren();
+        if (!result.items || !result.items.length) {
+            container.textContent = "Aucun résultat.";
+            return;
+        }
+        const list = document.createElement("div");
+        list.className = "list-group";
+        for (const item of result.items) {
+            const row = document.createElement("div");
+            row.className = "list-group-item d-flex justify-content-between align-items-center gap-2";
+            const text = document.createElement("span");
+            text.textContent = label(item);
+            row.append(text, button("Sélectionner", () => select(item)));
+            list.append(row);
+        }
+        container.append(list);
+        const nav = document.createElement("div");
+        nav.className = "d-flex gap-2 align-items-center mt-2";
+        if (result.page > 1) nav.append(button("Précédent", () => pageChanged(result.page - 1)));
+        const status = document.createElement("span");
+        status.textContent = "Page " + result.page + " / " + result.totalPages;
+        nav.append(status);
+        if (result.page < result.totalPages) nav.append(button("Suivant", () => pageChanged(result.page + 1)));
+        container.append(nav);
+    }
+    async function searchQuestions(page = 1) {
+        const sequence = ++lookupSequence;
+        const kind = sourceKind.value;
+        const container = el("questionResults");
+        container.textContent = "Recherche...";
+        try {
+            const result = await get(form.dataset.questionUrl, {
+                text: el("questionText").value, kind, page, pageSize: 20
+            });
+            if (sequence !== lookupSequence || kind !== sourceKind.value) return;
+            renderPage(container, result, item => "#" + item.id + " · " + item.question,
+                item => {
+                    if (kind !== sourceKind.value) return;
+                    if (!Number.isSafeInteger(item.id) || item.id <= 0) {
+                        container.textContent = "Identifiant hors de la plage de sélection.";
+                        return;
+                    }
+                    clearQuestion();
+                    sourceId.value = item.id;
+                    container.textContent = "Question sélectionnée : #" + item.id + " — " + item.question;
+                }, searchQuestions);
+        } catch (error) {
+            if (sequence === lookupSequence) container.textContent = error.message;
+        }
+    }
+    let baseSequence = 0;
+    async function searchBases(page = 1) {
+        const sequence = ++baseSequence;
+        const container = el("baseResults");
+        container.textContent = "Recherche...";
+        try {
+            const result = await get(form.dataset.baseUrl, { text: el("baseText").value, page });
+            if (sequence !== baseSequence) return;
+            renderPage(container, result,
+                item => "#" + item.id + " · " + item.name + " (" + item.modeTags.join(", ") + ")",
+                item => {
+                    if (!Number.isSafeInteger(item.id) || item.id <= 0) {
+                        container.textContent = "Identifiant hors de la plage de sélection.";
+                        return;
+                    }
+                    el("BaseChallengeId").value = item.id;
+                    container.textContent = "Épreuve sélectionnée : #" + item.id + " — " + item.name;
+                }, searchBases);
+        } catch (error) {
+            if (sequence === baseSequence) container.textContent = error.message;
+        }
+    }
+    el("searchQuestions").addEventListener("click", () => searchQuestions());
+    el("searchBases").addEventListener("click", () => searchBases());
+    el("loadVideos").addEventListener("click", async () => {
+        const sequence = ++videoSequence;
+        const container = el("videoResults");
+        const id = sourceId.value;
+        const kind = sourceKind.value;
+        if (!/^\d+$/.test(id) || id === "0") {
+            container.textContent = "Sélectionner d'abord une question source.";
+            return;
+        }
+        container.textContent = "Recherche...";
+        try {
+            const videos = await get(form.dataset.videoUrl, { kind, id });
+            if (sequence !== videoSequence || id !== sourceId.value || kind !== sourceKind.value) return;
+            container.replaceChildren();
+            if (!videos.length) container.textContent = "Aucune vidéo liée avant ou pendant la question.";
+            for (const video of videos) {
+                const row = document.createElement("div");
+                row.className = "d-flex align-items-center justify-content-between gap-2 mb-1";
+                const label = document.createElement("span");
+                label.textContent = "#" + video.id + " · " + video.filename;
+                row.append(label, button("Sélectionner", () => {
+                    if (!Number.isSafeInteger(video.id) || video.id <= 0) {
+                        container.textContent = "Identifiant hors de la plage de sélection.";
+                        return;
+                    }
+                    mediaId.value = video.id;
+                    container.textContent = "Vidéo sélectionnée : #" + video.id + " — " + video.filename;
+                }));
+                container.append(row);
+            }
+        } catch (error) {
+            if (sequence === videoSequence) container.textContent = error.message;
+        }
+    });
+    sync();
+})();
+</script>

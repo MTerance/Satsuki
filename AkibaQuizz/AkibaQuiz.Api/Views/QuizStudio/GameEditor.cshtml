@@ -5,8 +5,8 @@
 @addTagHelper *, OrchardCore.ResourceManagement
 @{
     ViewData["Title"] = Model.Id.HasValue
-        ? "Modifier un quiz"
-        : "Créer un quiz";
+        ? "Modifier un quiz Arcade"
+        : "Créer un quiz Arcade";
 }
 @await Html.PartialAsync(
     "../Shared/AkibaAdmin/_AdminResources.cshtml",
@@ -29,8 +29,8 @@
     new PageHeaderVm
     {
         Title = Model.Id.HasValue
-            ? "Modifier un quiz"
-            : "Créer un quiz",
+            ? "Modifier un quiz Arcade"
+            : "Créer un quiz Arcade",
 
         Subtitle =
             "Composer les manches et sélectionner " +
@@ -71,6 +71,31 @@
             </small>
 
         </div>
+
+        <div class="row g-3 mt-2">
+            <div class="col-md-4">
+                <label for="gameMinimumPlayers" class="form-label">Joueurs minimum</label>
+                <input id="gameMinimumPlayers" name="MinimumPlayers" form="saveGameForm"
+                       type="number" class="form-control" min="2" max="8" required
+                       value="@Model.MinimumPlayers" />
+            </div>
+            <div class="col-md-4">
+                <label for="gameMaximumPlayers" class="form-label">Joueurs maximum</label>
+                <input id="gameMaximumPlayers" name="MaximumPlayers" form="saveGameForm"
+                       type="number" class="form-control" min="2" max="8" required
+                       value="@Model.MaximumPlayers" />
+            </div>
+            <div class="col-md-4">
+                <label for="gameSessionTime" class="form-label">Durée de session (secondes)</label>
+                <input id="gameSessionTime" name="SessionTimeLimitSeconds" form="saveGameForm"
+                       type="number" class="form-control" min="1"
+                       value="@Model.SessionTimeLimitSeconds" placeholder="Sans limite" />
+            </div>
+        </div>
+        <p class="akiba-muted mt-2 mb-0">
+            Compatibilité Arcade historique : 2 à 8 joueurs, sans limite de durée.
+            Les autres configurations restent accessibles dans le catalogue multimode.
+        </p>
 
     </section>
 
@@ -233,91 +258,23 @@
          role="alert"
          aria-live="polite"></div>
 
-    <form id="saveGameForm"
-          method="post"
-          action="@Url.Action(
-              "SaveGame",
-              "QuizStudio",
-              new { area = "AkibaQuiz.Api" })">
-
-        @Html.AntiForgeryToken()
-
-        <input type="hidden"
-               name="Id"
-               value="@Model.Id" />
-
-        <input type="hidden"
-               name="Revision"
-               value="@Model.Revision" />
-
-        <input type="hidden"
-               name="Payload"
-               id="gamePayload" />
-
-        <button type="submit"
-                id="saveGameButton"
-                class="akiba-btn akiba-btn-primary">
-            Enregistrer le quiz
-        </button>
-    </form>
-
     <footer class="akiba-game-actions">
-
         <a class="akiba-btn akiba-btn-secondary"
-           href="@Url.Action(
-               "Index",
-               "GameCatalog",
-               new { area = "AkibaQuiz.Api" })">
-
+           href="@Url.Action("Index", "GameCatalog", new { area = "AkibaQuiz.Api" })">
             Retour au catalogue des quiz
-
         </a>
 
-        <form id="saveGameForm"
-              method="post"
-              action="@Url.Action(
-                  "SaveGame",
-                  "QuizStudio",
-                  new { area = "AkibaQuiz.Api" })">
-
+        <form id="saveGameForm" method="post"
+              action="@Url.Action("SaveGame", "QuizStudio", new { area = "AkibaQuiz.Api" })">
             @Html.AntiForgeryToken()
-
-            <input type="hidden"
-                   name="Id"
-                   value="@Model.Id" />
-
-            <input type="hidden"
-                   name="Revision"
-                   value="@Model.Revision" />
-
-            <input type="hidden"
-                   name="Payload"
-                   id="gamePayload" />
-
-            <button type="submit"
-                    id="saveGameButton"
-                    class="akiba-btn akiba-btn-primary">
-
+            <input type="hidden" name="Id" value="@Model.Id" />
+            <input type="hidden" name="Revision" value="@Model.Revision" />
+            <input type="hidden" name="Payload" id="gamePayload" />
+            <button type="submit" id="saveGameButton" class="akiba-btn akiba-btn-primary">
                 Enregistrer le quiz
-
             </button>
-
         </form>
-
     </footer>
-
-    <a class="akiba-btn akiba-btn-secondary"
-       href="@Url.Action(
-           "Index",
-           "GameCatalog",
-           new
-           {
-               area = "AkibaQuiz.Api"
-           })">
-
-        Retour au catalogue des quiz
-
-    </a>
 </div>
 
 <!-- Modèle HTML : nouvelle manche -->
@@ -1535,7 +1492,7 @@
 
             if (gameId && !revision) {
                 showError(
-                    "L'empreinte Revision du Game existant est absente. " +
+                    "La révision du brouillon est absente. " +
                     "Recharge la page avant d'enregistrer."
                 );
                 return;
@@ -1627,7 +1584,7 @@
             }
             finally {
                 saveButton.disabled = false;
-                saveButton.textContent = "Enregistrer le Game";
+                saveButton.textContent = "Enregistrer le quiz";
             }
         });
 

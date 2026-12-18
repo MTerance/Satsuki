@@ -2,6 +2,8 @@
 using AkibaQuiz.Application.Interfaces;
 using AkibaQuiz.Contracts;
 using AkibaQuiz.Contracts.Models;
+using AkibaQuiz.Contracts.Models.Games;
+using System.Globalization;
 using AkibaQuiz.Application.Interfaces.References;
 using AkibaQuiz.Contracts.Requests;
 using AkibaQuiz.Api.Security;
@@ -12,9 +14,6 @@ using OrchardCore.Admin;
 using OrchardCore.Media;
 using System;
 using System.Collections.Generic;
-using System.Security.Cryptography;
-using System.Security.Cryptography.Xml;
-using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using YesSql.Services;
@@ -32,19 +31,19 @@ namespace AkibaQuiz.Api.Controllers
         private readonly IQuestionService _questionService;
         private readonly IQcmService _qcmService;
         private readonly ITagLookupService _tagLookupService;
-        private readonly IGameService _gameService;
+        private readonly IMultimodeGameService _multimodeGameService;
         private readonly IMediaCatalogService _mediaCatalogService;
 
         private readonly IMediaFileStore _mediaFileStore;
 
         private readonly IReferenceService _referenceService;
 
-        public QuizStudioController(IQuestionService questionService, IQcmService qcmService, IGameService gameService, IReferenceService referenceService, IMediaCatalogService mediaCatalogService, IMediaFileStore mediaFileStore, IQuestionCatalogService questionCatalogService, IAuthorizationService authorizationService, ITagLookupService tagLookupService)
+        public QuizStudioController(IQuestionService questionService, IQcmService qcmService, IMultimodeGameService multimodeGameService, IReferenceService referenceService, IMediaCatalogService mediaCatalogService, IMediaFileStore mediaFileStore, IQuestionCatalogService questionCatalogService, IAuthorizationService authorizationService, ITagLookupService tagLookupService)
         {
             _questionService = questionService;
             _qcmService = qcmService;
             _referenceService = referenceService;
-            _gameService = gameService;
+            _multimodeGameService = multimodeGameService;
             _tagLookupService = tagLookupService;
             _mediaCatalogService = mediaCatalogService;
             _mediaFileStore = mediaFileStore;
@@ -640,6 +639,7 @@ namespace AkibaQuiz.Api.Controllers
 
 
         [Admin("AkibaQuiz/Studio/GameEditor")]
+        [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
         [HttpGet]
         public async Task<IActionResult> GameEditor(
             long? id,
@@ -663,17 +663,33 @@ namespace AkibaQuiz.Api.Controllers
                 if (id.Value <= 0)
                     return BadRequest("Identifiant de Game invalide.");
 
-                var game = await _gameService.GetByIdAsync(
-                    id.Value, ct);
+                GameDraft? draft;
+                try
+                {
+                    draft = await _multimodeGameService.GetByIdAsync(id.Value, ct);
+                }
+                catch (ApiConflictException ex)
+                {
+                    return Conflict(ex.Message);
+                }
 
-                if (game is null)
+                if (draft is null)
                     return NotFound();
 
-                model.Id = game.Id;
-                model.Name = game.Name;
-                model.Revision = ComputeGameRevision(game);
+                if (draft.Game.IsArchived)
+                    return Conflict("Un jeu archivé ne peut pas être modifié.");
 
-                var entries = game.Rounds
+                if (draft.Game.ModeTag != GameModeTags.Arcade || draft.Arcade is null)
+                    return BadRequest("Ce jeu n'est pas un quiz Arcade.");
+
+                model.Id = draft.Game.Id;
+                model.Name = draft.Game.Name;
+                model.Revision = draft.Game.DraftRevision.ToString(CultureInfo.InvariantCulture);
+                model.MinimumPlayers = draft.Common.MinimumPlayers;
+                model.MaximumPlayers = draft.Common.MaximumPlayers;
+                model.SessionTimeLimitSeconds = draft.Common.SessionTimeLimitSeconds;
+
+                var entries = draft.Arcade.Rounds
                     .SelectMany(r => r.Questions)
                     .ToList();
 
@@ -694,7 +710,7 @@ namespace AkibaQuiz.Api.Controllers
                     x => (x.Type, x.Id),
                     x => x.Question);
 
-                foreach (var round in game.Rounds
+                foreach (var round in draft.Arcade.Rounds
                     .OrderBy(r => r.Position)
                     .ThenBy(r => r.Id))
                 {
@@ -779,6 +795,7 @@ namespace AkibaQuiz.Api.Controllers
         }
 
         [Admin("AkibaQuiz/Studio/SaveGame")]
+        [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> SaveGame([FromForm] GameSaveFormVm gameSave, CancellationToken ct)
@@ -829,26 +846,22 @@ namespace AkibaQuiz.Api.Controllers
 
             if (input?.Rounds is null || input.Rounds.Count == 0)
                 return BadRequest(new { error = "Le jeu doit contenir au moins un tour." });
+            if (gameSave.MinimumPlayers is null || gameSave.MaximumPlayers is null)
+                return BadRequest(new { error = "Le nombre de joueurs est obligatoire." });
+
+            long? expectedRevision = null;
             if (gameSave.Id.HasValue)
             {
-                if (string.IsNullOrWhiteSpace(gameSave.Revision))
-                    return BadRequest(new { error = "Revision invalide." });
+                if (!long.TryParse(gameSave.Revision, NumberStyles.None,
+                        CultureInfo.InvariantCulture, out var revision) || revision <= 0)
+                    return Conflict(new { error = "Révision invalide. Rechargez la page avant de continuer." });
 
-                var existing = await _gameService.GetByIdAsync(gameSave.Id.Value, ct);
-                if (existing is null)
-                    return NotFound();
-
-
-                if (!string.Equals(ComputeGameRevision(existing),
-                    gameSave.Revision, StringComparison.OrdinalIgnoreCase))
-                {
-                    return Conflict(new { error = "Le jeu a été modifié par un autre utilisateur. Veuillez recharger la page et réessayer." });
-                }
+                expectedRevision = revision;
             }
-
-
-
-
+            else if (!string.IsNullOrEmpty(gameSave.Revision))
+            {
+                return BadRequest(new { error = "Une création ne doit pas contenir de révision." });
+            }
 
             var request = new SaveGameRequest
             {
@@ -886,7 +899,8 @@ namespace AkibaQuiz.Api.Controllers
 
                     if (isQa == isQcm ||
                         question.IdQuestionAnswer is <= 0 ||
-                        question.IdQCMQuestion is <= 0)
+                        question.IdQCMQuestion is <= 0 ||
+                        question.IdListQuestionsAnswers.HasValue)
                     {
                         return BadRequest(new { error = $"La question {j + 1} du tour {i + 1} doit être soit une question à réponse ouverte, soit une question QCM." });
                     }
@@ -912,22 +926,36 @@ namespace AkibaQuiz.Api.Controllers
             }
             try
             {
-                var saved = await _gameService.SaveAsync(
-                            gameSave.Id,
-                            request,
-                            GetAuditActor(),
-                            ct);
+                // The repository checks mode, archive state and numeric revision
+                // atomically in the same transaction as the write.
+                var saved = await _multimodeGameService.SaveAsync(
+                    gameSave.Id,
+                    new SaveMultimodeGameRequest
+                    {
+                        Name = request.Name,
+                        ModeTag = GameModeTags.Arcade,
+                        ExpectedDraftRevision = expectedRevision,
+                        Common = new CommonGameConfiguration
+                        {
+                            MinimumPlayers = gameSave.MinimumPlayers.Value,
+                            MaximumPlayers = gameSave.MaximumPlayers.Value,
+                            SessionTimeLimitSeconds = gameSave.SessionTimeLimitSeconds
+                        },
+                        Arcade = new SaveArcadeConfiguration { Rounds = request.Rounds }
+                    },
+                    GetAuditActor(),
+                    ct);
 
                 return Ok(new
                 {
-                    id = saved.Id,
+                    id = saved.Game.Id,
                     redirectUrl = Url.Action(
                         "GameEditor",
                         "QuizStudio",
                         new
                         {
                             area = "AkibaQuiz.Api",
-                            id = saved.Id
+                            id = saved.Game.Id
                         })
                 });
             }
@@ -1156,39 +1184,6 @@ namespace AkibaQuiz.Api.Controllers
                 QuizPermissions.ManageQuizGames);
         }
 
-
-        private static string ComputeGameRevision(GameModel game)
-        {
-            var snapshot = new
-            {
-                game.Id,
-                game.Name,
-                Rounds = game.Rounds
-                .OrderBy(r => r.Position)
-                .ThenBy(r => r.Id)
-                .Select(r => new
-                {
-                    r.Id,
-                    r.Position,
-                    Questions = r.Questions
-                    .OrderBy(q => q.Position)
-                    .ThenBy(q => q.Id)
-                    .Select(q => new
-                    {
-                        q.Id,
-                        q.Position,
-                        q.IdQuestionAnswer,
-                        q.IdQCMQuestion
-                    })
-                    .ToArray()
-                })
-
-            };
-            var json = System.Text.Json.JsonSerializer.Serialize(snapshot);
-            var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(json));
-
-            return Convert.ToHexString(bytes);
-        }
 
         #endregion
     }

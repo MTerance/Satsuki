@@ -88,6 +88,10 @@ namespace AkibaQuiz.Api.Admin
                 AddDifference(
                     "oldColor", "newColor", "Couleur");
 
+                AddDifference("oldRevision", "newRevision", "Révision");
+                AddDifference("oldArchived", "newArchived", "Archivé");
+                AddDifference("oldModes", "newModes", "Modes");
+
                 AddDifference(
                     "oldCategoryId",
                     "newCategoryId",

@@ -15,6 +15,13 @@ public sealed class SqliteReadinessHealthCheck(
         RequiredSchema = new(
             StringComparer.OrdinalIgnoreCase)
         {
+            ["ChallengeTypes"] = ["Code", "Name", "Family"],
+            ["ChallengeTypeModes"] = ["TypeCode", "IdGameMode"],
+            ["Challenges"] = ["Id", "TypeCode", "Name", "Revision", "IsArchived",
+                "IdQuestionAnswer", "IdQCMQuestion", "IdMedia", "BaseChallengeId",
+                "SchemaVersion", "ConfigurationJson", "Author", "CreatedAtUtc", "UpdatedAtUtc"],
+            ["ChallengeModes"] = ["IdChallenge", "TypeCode", "IdGameMode"],
+
             ["AuditEvents"] =
         [
             "Id",

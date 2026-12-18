@@ -63,7 +63,12 @@ namespace AkibaQuiz.Api.Admin
             set;
         } = [];
 
+        // Numeric DraftRevision encoded as a string for the existing form transport.
         public string Revision { get; set; } = "";
+
+        public int MinimumPlayers { get; set; } = 2;
+        public int MaximumPlayers { get; set; } = 8;
+        public int? SessionTimeLimitSeconds { get; set; }
     }
 
     public sealed class GameSaveFormVm
@@ -71,6 +76,15 @@ namespace AkibaQuiz.Api.Admin
         public long? Id { get; set; }
 
         public string? Revision { get; set; }
+
+        [Required, Range(2, 8)]
+        public int? MinimumPlayers { get; set; }
+
+        [Required, Range(2, 8)]
+        public int? MaximumPlayers { get; set; }
+
+        [Range(1, int.MaxValue)]
+        public int? SessionTimeLimitSeconds { get; set; }
 
         [Required(ErrorMessage = "composition obligatoire.")]
         public string Payload { get; set; } = "";

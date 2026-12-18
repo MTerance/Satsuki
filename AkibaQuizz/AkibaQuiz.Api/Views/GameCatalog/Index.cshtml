@@ -1,286 +1,129 @@
-@using System.Linq
-@using System.Globalization
+@using AkibaQuiz.Api.Admin.GameCatalog
 @using AkibaQuiz.Api.Admin.Shared
-
-@model AkibaQuiz.Api.Admin.GameCatalog.GameCatalogIndexVm
+@using AkibaQuiz.Contracts.Models
+@model GameCatalogIndexVm
 
 @{
     ViewData["Title"] = "Catalogue des quiz";
-
     const string area = "AkibaQuiz.Api";
-
-    var culture = CultureInfo.GetCultureInfo("fr-FR");
-
-    var gameCount = Model.Games.Count;
-
-    var roundCount = Model.Games.Sum(
-        game => (long)game.RoundCount);
-
-    var questionCount = Model.Games.Sum(
-        game => (long)game.QuestionCount);
-
-    var createUrl = Url.Action(
-        "GameEditor",
-        "QuizStudio",
-        new { area });
+    var modeTags = new[] { GameModeTags.Arcade, GameModeTags.Rush, GameModeTags.Quest };
+    var catalogUrl = Url.Action("Index", "GameCatalog", new { area });
 }
 
-@await Html.PartialAsync(
-    "../Shared/AkibaAdmin/_AdminResources.cshtml",
-    new AdminResourcesVm
-    {
-        LoadJavaScript = false
-    })
+@await Html.PartialAsync("../Shared/AkibaAdmin/_AdminResources.cshtml",
+    new AdminResourcesVm { LoadJavaScript = false })
 
-<div class="akiba-admin"
-     id="akiba-game-catalog">
-
-    @await Html.PartialAsync(
-        "../Shared/AkibaAdmin/_PageHeader.cshtml",
-        new PageHeaderVm
-        {
-            Title = "Catalogue des quiz",
-            Subtitle =
-                "Créer, organiser et administrer les quiz du catalogue."
-        })
+<div class="akiba-admin" id="akiba-game-catalog">
+    @await Html.PartialAsync("../Shared/AkibaAdmin/_PageHeader.cshtml",
+        new PageHeaderVm { Title = "Catalogue des quiz", Subtitle = "Arcade, Akiba Rush et Akiba Quest" })
 
     @if (TempData["Notice"] is string notice)
     {
-        <div class="akiba-alert akiba-alert-success"
-             role="status">
-
-            @notice
-
-        </div>
+        <div class="akiba-alert akiba-alert-success" role="status">@notice</div>
     }
 
-    <section class="akiba-section"
-             aria-label="Statistiques du catalogue">
+    @if (Model.CanManageGames)
+    {
+        <section class="akiba-section akiba-card" aria-label="Créer un jeu">
+            <h2 class="akiba-section-title">Nouveau jeu</h2>
+            <div class="d-flex flex-wrap gap-2">
+                <a class="akiba-btn akiba-btn-primary"
+                   href="@Url.Action("GameEditor", "QuizStudio", new { area })">+ Arcade</a>
+                <a class="akiba-btn akiba-btn-primary"
+                   href="@Url.Action("Edit", "BoardDraft", new { area, modeTag = GameModeTags.Rush })">+ Akiba Rush</a>
+                <a class="akiba-btn akiba-btn-primary"
+                   href="@Url.Action("Edit", "BoardDraft", new { area, modeTag = GameModeTags.Quest })">+ Akiba Quest</a>
+            </div>
+        </section>
+    }
 
-        <div class="akiba-grid-3">
-
-            <article class="akiba-card">
-
-                <span class="akiba-muted">
-                    Quiz enregistrés
-                </span>
-
-                <div class="akiba-value-info"
-                     style="font-size: 2rem; font-weight: 700;">
-
-                    @(gameCount.ToString("N0", culture))
-
-                </div>
-
-                <small class="akiba-muted">
-                    Catalogue des quiz
-                </small>
-
-            </article>
-
-            <article class="akiba-card">
-
-                <span class="akiba-muted">
-                    Manches
-                </span>
-
-                <div style="font-size: 2rem;
-                    font-weight: 700;
-                    color: var(--akiba-primary);">
-
-                    @(roundCount.ToString("N0", culture))
-
-                </div>
-
-                <small class="akiba-muted">
-                    Ensemble des quiz
-                </small>
-
-            </article>
-
-            <article class="akiba-card">
-
-                <span class="akiba-muted">
-                    Questions affectées
-                </span>
-
-                <div style="font-size: 2rem;
-                    font-weight: 700;
-                    color: var(--akiba-success);">
-
-                    @(questionCount.ToString("N0", culture))
-
-                </div>
-
-                <small class="akiba-muted">
-                    Occurrences dans les manches
-                </small>
-
-            </article>
-
-        </div>
-
-    </section>
-
-    <nav class="akiba-section d-flex flex-wrap gap-2"
-         aria-label="Actions du catalogue">
-
-        @if (Model.CanManageGames)
-        {
-            <a class="akiba-btn akiba-btn-primary"
-               href="@createUrl">
-
-                + Nouveau quiz
-
-            </a>
-        }
-
-        <a class="akiba-btn akiba-btn-secondary"
-           href="@Url.Action(
-               "Index",
-               "QuestionBank",
-               new { area })">
-
-            Banque de questions
-
-        </a>
-
-        <a class="akiba-btn akiba-btn-secondary"
-           href="@Url.Action(
-               "Index",
-               "QuizDashboard",
-               new { area })">
-
-            Dashboard
-
-        </a>
-
+    <nav class="akiba-section d-flex flex-wrap gap-2" aria-label="Navigation">
+        <a class="akiba-btn akiba-btn-secondary" href="@Url.Action("Index", "QuestionBank", new { area })">Banque de questions</a>
+        <a class="akiba-btn akiba-btn-secondary" href="@Url.Action("Index", "QuizDashboard", new { area })">Dashboard</a>
     </nav>
 
     <section class="akiba-section akiba-card">
+        <form method="get" action="@catalogUrl" class="row g-3 align-items-end mb-4">
+            <div class="col-md-4">
+                <label for="catalogMode" class="form-label">Mode</label>
+                <select id="catalogMode" name="modeTag" class="form-select">
+                    <option value="" selected="@(Model.ModeTag is null)">Tous les modes</option>
+                    @foreach (var tag in modeTags)
+                    {
+                        <option value="@tag" selected="@(Model.ModeTag == tag)">@GameCatalogIndexVm.ModeName(tag)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label for="catalogStatus" class="form-label">Statut</label>
+                <select id="catalogStatus" name="status" class="form-select">
+                    <option value="active" selected="@(Model.Status == "active")">Actifs</option>
+                    <option value="archived" selected="@(Model.Status == "archived")">Archivés</option>
+                    <option value="all" selected="@(Model.Status == "all")">Tous</option>
+                </select>
+            </div>
+            <div class="col-md-4 d-flex flex-wrap gap-2">
+                <button type="submit" class="akiba-btn akiba-btn-primary">Filtrer</button>
+                <a href="@catalogUrl" class="akiba-btn akiba-btn-secondary">Réinitialiser</a>
+            </div>
+        </form>
 
-        <header class="d-flex flex-wrap
-            justify-content-between
-            align-items-center gap-2 mb-3">
-
-            <h2 class="akiba-section-title">
-                Quiz enregistrés
-            </h2>
-
-            <span class="akiba-muted">
-
-                @(gameCount.ToString("N0", culture))
-                quiz
-
-            </span>
-
+        <header class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <h2 class="akiba-section-title mb-0">Jeux enregistrés</h2>
+            <span class="akiba-muted">@Model.Games.Count jeu(x)</span>
         </header>
 
-        @if (gameCount == 0)
+        @if (Model.Games.Count == 0)
         {
-            @await Html.PartialAsync(
-                "../Shared/AkibaAdmin/_EmptyState.cshtml",
-                new EmptyStateVm
-                {
-                    Title = "Aucun quiz disponible",
-
-                    Description =
-                        "Le catalogue ne contient actuellement aucun quiz.",
-
-                    ActionLabel = Model.CanManageGames
-                        ? "Créer un quiz"
-                        : null,
-
-                    ActionUrl = Model.CanManageGames
-                        ? createUrl
-                        : null
-                })
+            <p class="akiba-muted mb-0">Aucun jeu ne correspond aux filtres.</p>
         }
         else
         {
             <div class="akiba-table-wrapper">
-
                 <table class="akiba-table">
-
                     <thead>
                         <tr>
-
                             <th scope="col">ID</th>
-
-                            <th scope="col">Nom du quiz</th>
-
-                            <th scope="col" class="text-end">
-                                Manches
-                            </th>
-
-                            <th scope="col" class="text-end">
-                                Questions
-                            </th>
-
+                            <th scope="col">Nom</th>
+                            <th scope="col">Mode</th>
+                            <th scope="col">Statut</th>
+                            <th scope="col" class="text-end">Révision du brouillon</th>
                             @if (Model.CanManageGames)
                             {
-                                <th scope="col" class="text-end">
-                                    Action
-                                </th>
+                                <th scope="col" class="text-end">Action</th>
                             }
-
                         </tr>
                     </thead>
-
                     <tbody>
-
                         @foreach (var game in Model.Games)
                         {
                             <tr>
-
                                 <td>@game.Id</td>
-
-                                <td>
-                                    <strong>@game.Name</strong>
-                                </td>
-
-                                <td class="text-end">
-                                    @(game.RoundCount.ToString(
-                                        "N0", culture))
-                                </td>
-
-                                <td class="text-end">
-                                    @(game.QuestionCount.ToString(
-                                        "N0", culture))
-                                </td>
-
+                                <td><strong>@game.Name</strong></td>
+                                <td>@GameCatalogIndexVm.ModeName(game.ModeTag)</td>
+                                <td>@(game.IsArchived ? "Archivé" : "Actif")</td>
+                                <td class="text-end">@game.DraftRevision</td>
                                 @if (Model.CanManageGames)
                                 {
                                     <td class="text-end">
-
-                                        <a class="akiba-btn
-                                            akiba-btn-secondary"
-                                           href="@Url.Action(
-                                               "GameEditor",
-                                               "QuizStudio",
-                                               new
-                                               {
-                                                   area,
-                                                   id = game.Id
-                                               })">
-
-                                            Modifier
-
-                                        </a>
-
+                                        @if (!game.IsArchived && GameCatalogIndexVm.IsKnownMode(game.ModeTag))
+                                        {
+                                            var editUrl = game.ModeTag == GameModeTags.Arcade
+                                                ? Url.Action("GameEditor", "QuizStudio", new { area, id = game.Id })
+                                                : Url.Action("Edit", "BoardDraft", new { area, id = game.Id });
+                                            <a class="akiba-btn akiba-btn-secondary" href="@editUrl">Modifier</a>
+                                        }
+                                        else
+                                        {
+                                            <span class="akiba-muted">—</span>
+                                        }
                                     </td>
                                 }
-
                             </tr>
                         }
-
                     </tbody>
-
                 </table>
-
             </div>
         }
-
     </section>
-
 </div>

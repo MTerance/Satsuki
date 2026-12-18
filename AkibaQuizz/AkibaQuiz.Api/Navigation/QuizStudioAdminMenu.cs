@@ -89,6 +89,13 @@ namespace AkibaQuiz.Api.Navigation
                             .Permission(
                                 QuizPermissions.ViewQuizCatalog));
 
+                    menu.Add(
+                        _localizer["Catalogue des épreuves"],
+                        "3.5",
+                        item => item
+                            .Action("Index", "ChallengeCatalog", new { area = "AkibaQuiz.Api" })
+                            .Permission(QuizPermissions.ViewQuizCatalog));
+
                     // ==================================
                     // 4. CATEGORIES ET TAGS
                     // ==================================
