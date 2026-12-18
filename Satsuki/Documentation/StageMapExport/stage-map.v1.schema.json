@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AQW stage orthographic export MVP-F (proposed v1)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "stageId", "name", "scenePath", "captureRevision", "exportedAtUtc", "map"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "stageId": { "type": "string", "pattern": "^uid://[a-z0-9]+$" },
+    "name": { "type": "string", "minLength": 1 },
+    "scenePath": { "type": "string", "pattern": "^res://.+" },
+    "captureRevision": { "$ref": "#/$defs/sha256" },
+    "exportedAtUtc": { "type": "string", "format": "date-time" },
+    "map": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["imageFile", "widthPx", "heightPx", "imageSha256", "bounds", "geometryHeightRange", "projection", "imageXAxis", "imageYAxis"],
+      "properties": {
+        "imageFile": { "const": "stage.png" },
+        "widthPx": { "type": "integer", "minimum": 64, "maximum": 2048 },
+        "heightPx": { "type": "integer", "minimum": 64, "maximum": 2048 },
+        "imageSha256": { "$ref": "#/$defs/sha256" },
+        "bounds": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["minX", "maxX", "minZ", "maxZ"],
+          "properties": {
+            "minX": { "type": "number" }, "maxX": { "type": "number" },
+            "minZ": { "type": "number" }, "maxZ": { "type": "number" }
+          }
+        },
+        "geometryHeightRange": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["minY", "maxY"],
+          "properties": { "minY": { "type": "number" }, "maxY": { "type": "number" } }
+        },
+        "projection": { "const": "orthographic" },
+        "imageXAxis": { "const": "+X" },
+        "imageYAxis": { "const": "+Z" }
+      }
+    }
+  },
+  "$defs": { "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" } }
+}

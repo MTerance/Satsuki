@@ -1,6 +1,7 @@
 using Godot;
 using Satsuki.addons.decor_manager;
 using Satsuki.Models;
+using Satsuki.addons.decor_manager.Tools;
 using System;
 
 #if TOOLS
@@ -9,6 +10,9 @@ using System;
 public partial class StageInfoContainer : Control
 {
 	private Button _loadStageAssetButton;
+	private Button _exportStageMapButton;
+	private bool _mapExportPending;
+	private const string WorkspaceScenePath = "res://addons/decor_manager/DecorManager.tscn";
 	private LineEdit _stageNameLineEdit;
 	private LineEdit _pathStageAssetLineEdit;
 
@@ -28,11 +32,99 @@ public partial class StageInfoContainer : Control
 		}
 		else
 			GD.PrintErr("LoadStageAssetButton not found in StageInfoContainer");
+
+		_exportStageMapButton = new Button
+		{
+			Name = "ExportStageMapButton",
+			Text = "Export Stage (JSON + PNG)",
+			TooltipText = "Export the saved stage as an orthographic map for AQW."
+		};
+		_exportStageMapButton.Pressed += OpenStageMapExportDialog;
+		AddChild(_exportStageMapButton);
+		_exportStageMapButton.Disabled = !CanExportStageMap();
 	}
 
 	// Called every frame. 'delta' is the elapsed time since the previous frame.
 	public override void _Process(double delta)
 	{
+		if (GodotObject.IsInstanceValid(_exportStageMapButton))
+			_exportStageMapButton.Disabled = _mapExportPending || !CanExportStageMap();
+	}
+
+	private bool CanExportStageMap()
+	{
+		var root = EditorInterface.Singleton.GetEditedSceneRoot();
+		return GodotObject.IsInstanceValid(root)
+			&& root.SceneFilePath == WorkspaceScenePath
+			&& GodotObject.IsInstanceValid(_pathStageAssetLineEdit)
+			&& !string.IsNullOrWhiteSpace(_pathStageAssetLineEdit.Text);
+	}
+
+	private void OpenStageMapExportDialog()
+	{
+		if (_mapExportPending || !CanExportStageMap())
+			return;
+
+		string scenePath = _pathStageAssetLineEdit.Text;
+		_mapExportPending = true;
+		var dialog = new EditorFileDialog
+		{
+			Title = "Choose export folder (stage.json + stage.png)",
+			Access = EditorFileDialog.AccessEnum.Filesystem,
+			FileMode = EditorFileDialog.FileModeEnum.OpenDir
+		};
+		dialog.DirSelected += folder =>
+		{
+			dialog.QueueFree();
+			ExportStageMap(scenePath, folder);
+		};
+		dialog.Canceled += () =>
+		{
+			_mapExportPending = false;
+			dialog.QueueFree();
+		};
+		AddChild(dialog);
+		dialog.PopupCentered(new Vector2I(800, 600));
+	}
+
+	private async void ExportStageMap(string scenePath, string destination)
+	{
+		try
+		{
+			if (!CanExportStageMap() || _pathStageAssetLineEdit.Text != scenePath)
+				throw new InvalidOperationException("Return to the Decor Manager and select the stage again.");
+
+			var folder = await StageMapExporter.ExportAsync(this, scenePath, destination);
+			GD.Print($"AQW stage export: {folder}/stage.json + stage.png");
+			if (GodotObject.IsInstanceValid(this) && IsInsideTree())
+			{
+				var confirmation = new AcceptDialog
+				{
+					Title = "AQW stage export complete",
+					DialogText = $"stage.json and stage.png saved in:\n{folder}"
+				};
+				confirmation.Confirmed += () => confirmation.QueueFree();
+				confirmation.Canceled += () => confirmation.QueueFree();
+				AddChild(confirmation);
+				confirmation.PopupCentered();
+			}
+		}
+		catch (Exception ex)
+		{
+			GD.PushError($"AQW stage export failed: {ex.Message}");
+			if (GodotObject.IsInstanceValid(this) && IsInsideTree())
+			{
+				var error = new AcceptDialog { Title = "AQW stage export failed", DialogText = ex.Message };
+				error.Confirmed += () => error.QueueFree();
+				error.Canceled += () => error.QueueFree();
+				AddChild(error);
+				error.PopupCentered();
+			}
+		}
+		finally
+		{
+			_mapExportPending = false;
+		}
 	}
 	
 	public Tuple<string,string> GetStageInfo()
@@ -113,3 +205,4 @@ public partial class StageInfoContainer : Control
 	}
 }
 #endif
+
