@@ -13,7 +13,7 @@ Contrat d'echange **propose v1**, a valider avec le consommateur AkibaQuizz Web 
 ## Utilisation (Windows ou Linux, Godot .NET correspondant au projet)
 
 1. Recuperer la branche `sho/dev/createLobbyMenu`, compiler Satsuki (`dotnet build Satsuki.csproj` depuis `Satsuki/`, puis ouvrir le projet avec Godot .NET).
-2. Enregistrer toute modification de la scene source directement dans son onglet Godot. Revenir a l'onglet `DecorManager.tscn`, charger le decor via **Load Stage Asset**. Pour le premier test utiliser `res://Scenes/Locations/StageTEST.tscn`.
+2. Enregistrer toute modification de la scene source directement dans son onglet Godot. Ouvrir ou revenir a l'onglet `DecorManager.tscn` via **Open / return to Decor Manager** dans le dock, charger le decor via **Load Stage Asset**. Pour le premier test utiliser `res://Scenes/Locations/StageTEST.tscn`.
 3. Cliquer **Export Stage (JSON + PNG)**. Choisir un dossier parent hors du projet Godot. Le dialogue de confirmation indique le sous-dossier cree.
 4. Ouvrir `stage.png` : la photographie doit montrer le decor du dessus sans outils d'edition. Transmettre les deux fichiers `stage.json` et `stage.png` issus **du meme dossier** a AQW.
 5. Depuis `Satsuki/Documentation/StageMapExport`, lancer sous PowerShell :
@@ -70,4 +70,4 @@ Le test de geometrie independant sous `Satsuki-Tools/StageMapGeometryTest` verif
 ```sh
 godot --headless --path Satsuki-Tools/StageMapGeometryTest --script test.gd
 ```
- Il n'est pas un test de compilation C# ni de l'export complet. Exigence avant reception : compiler avec Godot .NET du projet et generer le PNG reel dans l'editeur. L'isolation generale de l'ancien Decor Manager reste un chantier SS; seul ce nouveau service utilise un monde de rendu isole.
+ Il n'est pas un test de compilation C# ni de l'export complet. Exigence avant reception : compiler avec Godot .NET du projet et generer le PNG reel dans l'editeur. Le TP SS-MVP-F.1 centralise egalement l'isolation du dock et de ses indicateurs. Voir [WorkspaceIsolation.md](WorkspaceIsolation.md) pour le fonctionnement et la recette de validation distincte.

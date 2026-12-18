@@ -1,5 +1,5 @@
 using Godot;
-using Microsoft.VisualBasic.FileIO;
+using Satsuki.addons.decor_manager;
 using Satsuki.Models;
 using System;
 
@@ -70,8 +70,18 @@ public partial class PlayerSpawnTemplate : Control
 	}
 
 
+	private bool CanEditSpawn()
+	{
+#if TOOLS
+		return SceneManager.Instance.IsWorkspaceActive() && SceneManager.Instance.IsMarker(_spawnPointNode);
+#else
+		return false;
+#endif
+	}
+
 	private void OnSpawnPointTypeSelected(long index)
 	{
+		if (!CanEditSpawn()) return;
 		var selectedText = _spawnPointTypeOption.GetItemText((int)index);
 
 		SpawnPointType spawnPointType = (SpawnPointType)index;
@@ -85,7 +95,7 @@ public partial class PlayerSpawnTemplate : Control
 	// Called every frame. 'delta' is the elapsed time since the previous frame.
 	public override void _Process(double delta)
 	{
-		if (_spawnPointNode != null &&
+		if (CanEditSpawn() &&
 			(_spawnPointNode.Position != _lastPosition ||
 			_spawnPointNode.RotationDegrees != _lastRotation))
 		{
@@ -107,7 +117,7 @@ public partial class PlayerSpawnTemplate : Control
 
 	private void SetLineEditsFromSpawnPointNode()
 	{
-		if (_spawnPointNode == null)
+		if (!CanEditSpawn())
 			return;
 		if (_positionXLineEdit == null)
 			return;
@@ -123,15 +133,14 @@ public partial class PlayerSpawnTemplate : Control
 	{
 		IdSpawnDataLabel = FindChild("IdSpawnPoint") as Label;
 		IdSpawnDataLabel.Text = spawnPoint.Index.ToString();
-		_deleteButton = FindChild("DeleteButton") as Button;
-		_deleteButton.Pressed += OnDeleteButtonPressed;
-		InitPositionAndRotationLineEdits();
+		InitializeControls();
+		_spawnPointTypeOption?.Select((int)spawnPoint.Type);
 	}
 
 	public void SetSpawnPointNode(Node3D spawnPointNode)
 	{
 		_spawnPointNode = spawnPointNode;
-		if (_spawnPointNode == null)
+		if (!CanEditSpawn())
 			return;
 		UpdateLastPositionAndRotation();
 		SetLineEditsFromSpawnPointNode();
@@ -139,13 +148,8 @@ public partial class PlayerSpawnTemplate : Control
 
 	private void DeleteSpawnPoint()
 	{
-		var parent = GetParent() as VBoxContainer;
-		if (parent != null)
-		{
-			parent.RemoveChild(this);
-			EmitSignal(SignalName.OnDeleteSpawnPoint, _spawnPointNode.Name);
-			this.QueueFree();
-		}
+		if (CanEditSpawn())
+			EmitSignal(SignalName.OnDeleteSpawnPoint, _spawnPointNode.Name.ToString());
 	}
 
 	public void OnDeleteButtonPressed()

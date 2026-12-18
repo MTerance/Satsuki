@@ -1,7 +1,264 @@
-using Godot; using Godot.Collections; using Satsuki.addons.decor_manager; using Satsuki.addons.decor_manager.Tools; using Satsuki.Models; using System; using System.Collections.Generic; using System.ComponentModel; using System.IO; using System.Text.Json; using System.Text.Json.Serialization;  #if TOOLS /// <summary> /// Outil Godot pour gerer les decors et cameras /// Permet de charger des .tscn et configurer les cameras et points d'apparition /// </summary> [Tool] public partial class DecorManagerTool : EditorPlugin { 	private EditorDock _dockPanel; 	private VBoxContainer _mainContainer; 	private StageInfoContainer _stageInfoContainer; 	private GeneralInfoContainer _generalInfoContainer; 	private LobbyMenuContainer _lobbyMenuContainer; 	private GameMenuContainer _gameMenuContainer; 	// 	private StageListContainer _stageListContainer; 	// 	private SpawnPointGizmoPlugin _spawnPointGizmoPlugin; 	// 	private Window _windowEditor; 	// 	private Node3D _currentSceneRoot; 	// Gestion des points d'apparition 	private CheckBox _spawnPointModeCheckbox; 	private OptionButton _spawnPointTypeOption; 	private Button _saveConfigButton; 	private ItemList _spawnPointsList; 	private Button _removeSpawnPointButton;  	private Node3D _loadedScene;  	private bool _isSpawnPointMode = false; 	private string _currentScenePath = "";  	private SceneManager _sceneManager = SceneManager.Instance;   	// 		private int _idStageResource = 0; 		private StageResource _currentStage; 	//   	public override void _EnterTree() 	{ 		GD.Print("DecorManagerTool: Initialisation..."); 		_currentSceneRoot = new Node3D(); 		_currentStage = new StageResource(); 		SetupRootSceneNode(); 		CreateDockPanel(); 		//        AddControlToDock(DockSlot.RightUl, _dockPanel); 		_dockPanel.DefaultSlot = (EditorDock.DockSlot)DockSlot.RightUl; 		AddDock(_dockPanel); 		_spawnPointGizmoPlugin = new SpawnPointGizmoPlugin(); 		AddNode3DGizmoPlugin(_spawnPointGizmoPlugin); 		GD.Print("DecorManagerTool: Dock ajoute"); 	}  	private void Cleanup() 	{ 		if (_spawnPointGizmoPlugin != null) 		{ 			RemoveNode3DGizmoPlugin(_spawnPointGizmoPlugin); 			_spawnPointGizmoPlugin = null; 		}  		if (_dockPanel != null) 		{ 			if (_generalInfoContainer != null) 			{ 				_generalInfoContainer.NewStageResourceRequested -= OnNewStageResourceRequested; 				_generalInfoContainer.LoadStageResourceRequested -= OnLoadStageResourceRequested; 				_generalInfoContainer.SaveStageResourceRequested -= OnSaveStageResourceRequested; 				_generalInfoContainer = null; 			} 			RemoveDock(_dockPanel); 			GetTree().Root.RemoveChild(_currentSceneRoot); 			_dockPanel.QueueFree(); 		} 	}  	public override void _ExitTree() 	{ 		Cleanup(); 		GD.Print("DecorManagerTool: Nettoyage termine"); 	}  	public override bool _Handles(GodotObject @object) 	{ 		return (_isSpawnPointMode) && @object is Node3D; 	}  	private void CreateDockPanel() 	{ 		_dockPanel = new EditorDock(); 		_dockPanel.Name = "Decor Manager"; 		GD.Print("DecorManagerTool: Creation du panneau de dock..."); 		string controlPath = "res://addons/decor_manager/Scenes/control.tscn"; 		if (!ResourceLoader.Exists(controlPath)) 		{ 			GD.PrintErr($"Resource not found: {controlPath}"); 			return; 		} 		PackedScene controlScene = GD.Load<PackedScene>(controlPath); 		Control control = controlScene.Instantiate<Control>(); 		_dockPanel.AddChild(control);  		SetupLobbyMenuContainer(control); 		SetupGameMenuContainer(control); 		SetupGeneralInfoContainer(control); 		SetupStageInfoContainer(control); 		GD.Print("DecorManagerTool: VBoxContainer ajoute"); 	}  	private void SetupGameMenuContainer(Control control) 	{ 		_gameMenuContainer = control.FindChild("GameMenuContainer", true, false) as GameMenuContainer; 		if (_gameMenuContainer != null) 		{ 			// Connecter les signaux du GameInfoContainer si nécessaire 			GD.Print("DecorManagerTool: GameMenuContainer trouve"); 		} 		else 			GD.PrintErr("DecorManagerTool: GameMenuContainer introuvable"); 	}  	private void SetupLobbyMenuContainer(Control control) 	{ 		_lobbyMenuContainer = control.FindChild("LobbyMenuContainer", true, false) as LobbyMenuContainer; 		if (_lobbyMenuContainer != null) 		{ 			_lobbyMenuContainer.SpawnPointCreated += OnSpawnPointCreated; 		} 		else 			GD.PrintErr("DecorManagerTool: LobbyMenuContainer introuvable"); 	}  	private void OnSpawnPointCreated(Node3D node) 	{ 		try 		{ 			SceneManager.Instance.AddNodeToScene(node); 		} 		catch (Exception ex) 		{ 			GD.PrintErr($"DecorManagerTool: Erreur lors de l'ajout du spawn point: {ex.Message}"); 		} 	}  	private void SetupStageInfoContainer(Control control) 	{ 		_stageInfoContainer = control.FindChild("StageInfoContainer", true, false) as StageInfoContainer; 		if (_stageInfoContainer != null) 		{ 			// _stageInfoContainer.LoadStageAssetRequested += OnLoadStageAssetRequested; 			GD.Print("DecorManagerTool: StageInfoContainer trouve et evenement connecte"); 		} 		else 			GD.PrintErr("DecorManagerTool: StageInfoContainer introuvable"); 	}  	private void OnLoadStageAssetRequested(PackedScene scene) 	{ 		if ((scene != null)) 		{ 			SetupRootSceneNode(); 			_loadedScene = scene.Instantiate<Node3D>(); 			if (_currentSceneRoot != null)
-			{
-				_currentSceneRoot.AddChild(_loadedScene);
-				GD.Print($"DecorManagerTool: Scene chargee");
-			} 		} 		else 			GD.PrintErr("DecorManagerTool: Scene a charger est null"); 	}  	private void SetupGeneralInfoContainer(Control control) 	{ 		_generalInfoContainer = control.FindChild("GeneralInfoContainer", true, false) as GeneralInfoContainer; 		if (_generalInfoContainer != null) 		{ 			_generalInfoContainer.NewStageResourceRequested += OnNewStageResourceRequested; 			_generalInfoContainer.LoadStageResourceRequested += OnLoadStageResourceRequested; 			_generalInfoContainer.SaveStageResourceRequested += OnSaveStageResourceRequested; 		} 		else 			GD.PrintErr("DecorManagerTool: GeneralInfoContainer introuvable"); 	}  	/// <summary> 	/// Clears all data and state associated with the current workspace, resetting relevant containers to their default 	/// state. 	/// </summary> 	/// <remarks>Call this method to remove all workspace-specific information before loading a new workspace 	/// or when resetting the current session. This method does not affect global application state outside of the 	/// workspace context.</remarks> 	private void ClearCurrentWorkspace() 	{ 		_lobbyMenuContainer.ClearSpawnPoints(); 		_stageInfoContainer.ClearStageInfo(); 		_generalInfoContainer.ClearGeneralInfo(); 		_currentStage = new StageResource(); 	}  	private void OnNewStageResourceRequested() 	{ 		// Reinitialiser la effacer les spanw points et le decor charge si il y en a un 		ClearCurrentWorkspace(); 		GD.Print("DecorManagerTool: New stage resource requested"); 	}  	public void LoadStageResource(string path) 	{ 		var resource = StageResource.Load(path); 		_currentStage = resource; 		if (resource != null) 		{ 			ClearCurrentWorkspace(); 			_generalInfoContainer.UpdateGeneralInfo(resource.Name, resource.ResourcePath); 			_stageInfoContainer.SetStageInfo(resource.ScenePath); 			_lobbyMenuContainer.SetLobbyInfo(resource.LobbyInfo); 			OnLoadStageAssetRequested(GD.Load<PackedScene>(resource.ScenePath)); 			// Charger les spawn points dans le lobby menu container 		} 		else 		{ 			GD.PrintErr("DecorManagerTool: Erreur lors du chargement de la ressource StageResource"); 		} 	}  	private void OnLoadFileSelected(string path, EditorFileDialog fileDialog) 	{ 		LoadStageResource(path); 		fileDialog.QueueFree(); 	}  	private void OpenLoadStageResourceDialog() 	{ 		GD.Print("DecorManagerTool: Open load stage resource dialog");  		string controlPath = "res://addons/decor_manager/Scenes/stage_list_container.tscn"; 		if (!ResourceLoader.Exists(controlPath)) 		{ 			GD.PrintErr("ERROR"); 			return; 		}  		_windowEditor = new Godot.Window(); 		_windowEditor.Title = "Charger une configuration de scene"; 		_windowEditor.Size = new Vector2I(800, 600); 		_windowEditor.CloseRequested += () => _windowEditor.QueueFree();  		PackedScene controlScene = GD.Load<PackedScene>(controlPath); 		Control control = controlScene.Instantiate<Control>();  		if (control != null) 		{ 			GD.Print($"name : { control.Name }"); 			_stageListContainer = control  as StageListContainer; 			if (_stageListContainer != null) 			{ 				_stageListContainer.CloseStageSelectorWindow += OnClosedStageSelectorWindows; 				_stageListContainer.StageResourceSelected += OnStageResourceSelected; 				_windowEditor.AddChild(control); 			} 			else 			{ 				GD.PrintErr("DecorManagerTool: StageListContainer introuvable"); 			} 		} 		else 		{ 			GD.PrintErr("DecorManagerTool: Impossible d'instancier le control pour le StageListContainer"); 		} 		AddChild(_windowEditor); 		_windowEditor.PopupCentered(); 	}  	private void LoadStageResource(StageResource resource) 	{ 		ClearCurrentWorkspace(); 		_currentStage = resource; 		_generalInfoContainer.UpdateGeneralInfo(resource.Name, resource.ResourcePath); 		_stageInfoContainer.SetStageInfo(resource.ScenePath); 		_lobbyMenuContainer.SetLobbyInfo(resource.LobbyInfo); 		_gameMenuContainer.SetStageInfo(resource.StageInfo); 		OnLoadStageAssetRequested(GD.Load<PackedScene>(resource.ScenePath)); 	}  	private void OnStageResourceSelected(int id) 	{ 		StageResource resource = new StageResource(); 		resource.Load(id); 		LoadStageResource(resource); 		CloseWindows(); 	}  	private void OnClosedStageSelectorWindows() 	{ 		CloseWindows(); 	}  	private void CloseWindows() 	{ 		if (_stageListContainer != null) 		{ 			_stageListContainer.CloseStageSelectorWindow -= OnClosedStageSelectorWindows; 			_stageListContainer.StageResourceSelected -= OnStageResourceSelected; 		} 		_stageListContainer?.QueueFree(); 		_windowEditor?.QueueFree(); 	}  	private void OnLoadStageResourceRequested() 	{ 		GD.Print("DecorManagerTool: Load stage resource requested"); 		OpenLoadStageResourceDialog(); 	}  	private void OnSaveStageResourceRequested() 	{ 		GD.Print("DecorManagerTool: Save stage resource requested");         BuildStageResource(); 		_currentStage.Save();      }  	public void BuildStageResource() 	{ 		var generalInfo = _generalInfoContainer.GetGeneralInfo(); 		var lobbyInfo = _lobbyMenuContainer.GetLobbyInfo(); 		var sceneInfo = _stageInfoContainer.GetStageInfo(); 		var stageRsc = _gameMenuContainer.GetStageInfo(); 		var savedAt = DateTime.Now.ToString();  		_currentStage.Name = generalInfo.Item1; 		_currentStage.SceneName = sceneInfo.Item1; 		_currentStage.ScenePath = sceneInfo.Item2; 		_currentStage.LobbyInfo = lobbyInfo;
-		_currentStage.StageInfo = stageRsc;
-		_currentStage.SavedAt = savedAt; 	}  	private void SetupRootSceneNode() 	{ 		_sceneManager.SetupRootSceneNode(); 	}  	private void ResetRootSceneNode() 	{ 		if (_currentSceneRoot != null) 		{ 			_currentSceneRoot.QueueFree(); 		} 		SetupRootSceneNode(); 	}  	public override void _Process(double delta) 	{ 		base._Process(delta); 	} } #endif 
+using Godot;
+using Satsuki.addons.decor_manager;
+using Satsuki.addons.decor_manager.Tools;
+using Satsuki.Models;
+using System;
+
+#if TOOLS
+[Tool]
+public partial class DecorManagerTool : EditorPlugin
+{
+    private EditorDock _dockPanel;
+    private VBoxContainer _shell;
+    private ScrollContainer _scroll;
+    private Label _contextLabel;
+    private Button _openWorkspaceButton;
+    private Control _content;
+    private StageInfoContainer _stageInfoContainer;
+    private GeneralInfoContainer _generalInfoContainer;
+    private LobbyMenuContainer _lobbyMenuContainer;
+    private GameMenuContainer _gameMenuContainer;
+    private StageListContainer _stageListContainer;
+    private Window _windowEditor;
+    private SpawnPointGizmoPlugin _spawnPointGizmoPlugin;
+    private readonly SceneManager _sceneManager = SceneManager.Instance;
+    private StageResource _currentStage;
+
+    public override void _EnterTree()
+    {
+        _currentStage = new StageResource();
+        _dockPanel = new EditorDock { Name = "Decor Manager" };
+        _shell = new VBoxContainer { Name = "WorkspaceShell" };
+        _shell.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        _contextLabel = new Label { Text = "Decor Manager - open the dedicated scene" };
+        _openWorkspaceButton = new Button { Text = "Open / return to Decor Manager" };
+        _openWorkspaceButton.Pressed += _sceneManager.OpenWorkspace;
+        _shell.AddChild(_contextLabel);
+        _shell.AddChild(_openWorkspaceButton);
+        _scroll = new ScrollContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill };
+        _shell.AddChild(_scroll);
+        _dockPanel.AddChild(_shell);
+        _dockPanel.DefaultSlot = (EditorDock.DockSlot)DockSlot.RightUl;
+        AddDock(_dockPanel);
+        _spawnPointGizmoPlugin = new SpawnPointGizmoPlugin();
+        AddNode3DGizmoPlugin(_spawnPointGizmoPlugin);
+        SetProcess(true);
+        // No scene is opened or recreated implicitly. _Process binds the dedicated tab when ready.
+    }
+
+    public override void _Process(double delta)
+    {
+        if (!GodotObject.IsInstanceValid(_dockPanel)) return;
+        bool active = _sceneManager.SynchronizeContext(out bool rebound);
+        if (active && rebound)
+        {
+            bool hadContent = GodotObject.IsInstanceValid(_content);
+            DestroyContent();
+            if (hadContent)
+                GD.PushWarning("Decor Manager: workspace was reopened; reload the saved profile.");
+            _currentStage = new StageResource();
+        }
+
+        if (active && !GodotObject.IsInstanceValid(_content))
+            CreateWorkspaceContent();
+
+        if (GodotObject.IsInstanceValid(_content))
+        {
+            _scroll.Visible = active;
+            _content.Visible = active;
+            if (active && _content.GetNodeOrNull<VBoxContainer>("VBoxContainer") is VBoxContainer layout)
+                _content.CustomMinimumSize = layout.GetCombinedMinimumSize();
+            _content.ProcessMode = active ? ProcessModeEnum.Inherit : ProcessModeEnum.Disabled;
+        }
+        if (!active)
+        {
+            if (GodotObject.IsInstanceValid(_windowEditor)) CloseWindows();
+            if (GodotObject.IsInstanceValid(_stageInfoContainer)) _stageInfoContainer.CancelPendingDialogs();
+        }
+
+        _contextLabel.Text = active ? "Decor Manager - workspace active" :
+            "Decor Manager - editing locked outside the dedicated scene";
+        _openWorkspaceButton.Visible = !active;
+        _scroll.Visible = active;
+    }
+
+    private bool CanEdit() =>
+        _sceneManager.IsWorkspaceActive() &&
+        GodotObject.IsInstanceValid(_content) &&
+        !_content.IsQueuedForDeletion();
+
+    private void CreateWorkspaceContent()
+    {
+        if (!_sceneManager.IsWorkspaceActive()) return;
+        var packed = GD.Load<PackedScene>("res://addons/decor_manager/Scenes/control.tscn");
+        if (packed == null) { GD.PushError("Decor Manager: missing dock content."); return; }
+        _content = packed.Instantiate<Control>();
+        _content.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        _content.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
+        _stageInfoContainer = _content.FindChild("StageInfoContainer", true, false) as StageInfoContainer;
+        _generalInfoContainer = _content.FindChild("GeneralInfoContainer", true, false) as GeneralInfoContainer;
+        _lobbyMenuContainer = _content.FindChild("LobbyMenuContainer", true, false) as LobbyMenuContainer;
+        _gameMenuContainer = _content.FindChild("GameMenuContainer", true, false) as GameMenuContainer;
+        if (_stageInfoContainer == null || _generalInfoContainer == null ||
+            _lobbyMenuContainer == null || _gameMenuContainer == null)
+        {
+            GD.PushError("Decor Manager: incomplete dock content.");
+            _content.Free();
+            _content = null;
+            return;
+        }
+
+        _generalInfoContainer.NewStageResourceRequested += OnNewStageResourceRequested;
+        _generalInfoContainer.LoadStageResourceRequested += OnLoadStageResourceRequested;
+        _generalInfoContainer.SaveStageResourceRequested += OnSaveStageResourceRequested;
+        // Child _Ready methods build indicators, only now that the workspace is bound.
+        // The existing content has a VBoxContainer inside an ordinary Control.
+        // Give the scroll container its true minimum size.
+        _scroll.AddChild(_content);
+    }
+
+    private void DestroyContent()
+    {
+        if (GodotObject.IsInstanceValid(_generalInfoContainer))
+        {
+            _generalInfoContainer.NewStageResourceRequested -= OnNewStageResourceRequested;
+            _generalInfoContainer.LoadStageResourceRequested -= OnLoadStageResourceRequested;
+            _generalInfoContainer.SaveStageResourceRequested -= OnSaveStageResourceRequested;
+        }
+        if (GodotObject.IsInstanceValid(_content))
+        {
+            _content.Hide();
+            _content.ProcessMode = ProcessModeEnum.Disabled;
+            _content.GetParent()?.RemoveChild(_content);
+            _content.QueueFree();
+        }
+        _content = null;
+        _stageInfoContainer = null;
+        _generalInfoContainer = null;
+        _lobbyMenuContainer = null;
+        _gameMenuContainer = null;
+    }
+
+    private void OnNewStageResourceRequested()
+    {
+        if (!CanEdit()) return;
+        _stageInfoContainer.ClearStageInfo();
+        _generalInfoContainer.ClearGeneralInfo();
+        _currentStage = new StageResource();
+        _lobbyMenuContainer.SetLobbyInfo(_currentStage.LobbyInfo ?? new LobbyInfo());
+        _gameMenuContainer.SetStageInfo(_currentStage.StageInfo ?? new StageInfo());
+    }
+
+    public void LoadStageResource(string path)
+    {
+        if (!CanEdit()) return;
+        var resource = StageResource.Load(path);
+        if (resource == null) { GD.PushError("Decor Manager: unable to load profile."); return; }
+        LoadStageResource(resource);
+    }
+
+    private void LoadStageResource(StageResource resource)
+    {
+        if (!CanEdit() || resource == null) return;
+        // Do not reset the current profile until the replacement décor loaded successfully.
+        if (!_stageInfoContainer.SetStageInfo(resource.ScenePath)) return;
+        _currentStage = resource;
+        _generalInfoContainer.UpdateGeneralInfo(resource.Name, resource.ResourcePath);
+        _lobbyMenuContainer.SetLobbyInfo(resource.LobbyInfo ?? new LobbyInfo());
+        _gameMenuContainer.SetStageInfo(resource.StageInfo ?? new StageInfo());
+    }
+
+    private void OnLoadStageResourceRequested()
+    {
+        if (!CanEdit() || GodotObject.IsInstanceValid(_windowEditor)) return;
+        var packed = GD.Load<PackedScene>("res://addons/decor_manager/Scenes/stage_list_container.tscn");
+        if (packed == null) return;
+        _stageListContainer = packed.Instantiate<StageListContainer>();
+        _windowEditor = new Window
+        {
+            Title = "Charger une configuration de scene",
+            Size = new Vector2I(800, 600)
+        };
+        _windowEditor.CloseRequested += CloseWindows;
+        _stageListContainer.CloseStageSelectorWindow += CloseWindows;
+        _stageListContainer.StageResourceSelected += OnStageResourceSelected;
+        _windowEditor.AddChild(_stageListContainer);
+        AddChild(_windowEditor);
+        _windowEditor.PopupCentered();
+    }
+
+    private void OnStageResourceSelected(int id)
+    {
+        try
+        {
+            if (!CanEdit()) return;
+            var resource = new StageResource();
+            resource.Load(id);
+            if (resource.Id != id)
+            {
+                GD.PushError($"Decor Manager: profile {id} not found.");
+                return;
+            }
+            LoadStageResource(resource);
+        }
+        finally { CloseWindows(); }
+    }
+
+    private void CloseWindows()
+    {
+        if (GodotObject.IsInstanceValid(_stageListContainer))
+        {
+            _stageListContainer.CloseStageSelectorWindow -= CloseWindows;
+            _stageListContainer.StageResourceSelected -= OnStageResourceSelected;
+        }
+        if (GodotObject.IsInstanceValid(_windowEditor))
+        {
+            _windowEditor.CloseRequested -= CloseWindows;
+            _windowEditor.Hide();
+            _windowEditor.QueueFree();
+        }
+        _stageListContainer = null;
+        _windowEditor = null;
+    }
+
+    private void OnSaveStageResourceRequested()
+    {
+        if (!CanEdit()) return;
+        BuildStageResource();
+        _currentStage.Save();
+    }
+
+    public void BuildStageResource()
+    {
+        if (!CanEdit()) return;
+        var generalInfo = _generalInfoContainer.GetGeneralInfo();
+        var sceneInfo = _stageInfoContainer.GetStageInfo();
+        _currentStage.Name = generalInfo.Item1;
+        _currentStage.SceneName = sceneInfo.Item1;
+        _currentStage.ScenePath = sceneInfo.Item2;
+        _currentStage.LobbyInfo = _lobbyMenuContainer.GetLobbyInfo();
+        _currentStage.StageInfo = _gameMenuContainer.GetStageInfo();
+        _currentStage.SavedAt = DateTime.Now.ToString();
+    }
+
+    public override void _ExitTree()
+    {
+        CloseWindows();
+        DestroyContent();
+        if (GodotObject.IsInstanceValid(_spawnPointGizmoPlugin))
+        {
+            RemoveNode3DGizmoPlugin(_spawnPointGizmoPlugin);
+            _spawnPointGizmoPlugin = null;
+        }
+        _sceneManager.ReleaseWorkspace();
+        if (GodotObject.IsInstanceValid(_dockPanel))
+        {
+            if (GodotObject.IsInstanceValid(_openWorkspaceButton))
+                _openWorkspaceButton.Pressed -= _sceneManager.OpenWorkspace;
+            RemoveDock(_dockPanel);
+            _dockPanel.QueueFree();
+            _dockPanel = null;
+        }
+    }
+}
+#endif

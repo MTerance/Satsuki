@@ -56,14 +56,8 @@ namespace Satsuki.addons.decor_manager.Models
 		private void CreateZone(Vector3 center, float size)
 		{
 			GD.Print("PlayerZone: CreateZone called");
-			var existing = GetNodeOrNull<MeshInstance3D>($"PlayerZone_Mesh");
-			if (existing != null && IsInstanceValid(existing))
-			{
-				GD.Print("PlayerZone: Removing existing zone mesh");
-				//SceneManager.Instance.RemoveNodeFromScene(existing);
-				//RemoveChild(existing);
-				//existing.QueueFree();
-			}
+			// The preview owner manages lifetime; exiting the editor tree is not deletion.
+			if (IsInstanceValid(_zone)) { SetZoneSize(size); return; }
 
 			var meshInstance = new MeshInstance3D();
 			meshInstance.Name = $"PlayerZone_Mesh";
@@ -88,20 +82,6 @@ namespace Satsuki.addons.decor_manager.Models
 			_zone = meshInstance;
 			_zone.Name = "PlayerZoneForMainScene";
 			AddChild(_zone);
-			if (Owner != null)
-			{
-				_zone.Owner = Owner;
-			}
-		}
-
-		public override void _ExitTree()
-		{
-			if (_zone != null && IsInstanceValid(_zone) && IsAncestorOf(_zone))
-			{
-				RemoveChild(_zone);
-				_zone.QueueFree();
-				_zone = null;
-			}
 		}
 	}
 #endif

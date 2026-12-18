@@ -12,7 +12,8 @@ public partial class StageInfoContainer : Control
 	private Button _loadStageAssetButton;
 	private Button _exportStageMapButton;
 	private bool _mapExportPending;
-	private const string WorkspaceScenePath = "res://addons/decor_manager/DecorManager.tscn";
+	private EditorFileDialog _stageDialog;
+	private EditorFileDialog _exportDialog;
 	private LineEdit _stageNameLineEdit;
 	private LineEdit _pathStageAssetLineEdit;
 
@@ -53,9 +54,7 @@ public partial class StageInfoContainer : Control
 
 	private bool CanExportStageMap()
 	{
-		var root = EditorInterface.Singleton.GetEditedSceneRoot();
-		return GodotObject.IsInstanceValid(root)
-			&& root.SceneFilePath == WorkspaceScenePath
+		return SceneManager.Instance.IsWorkspaceActive()
 			&& GodotObject.IsInstanceValid(_pathStageAssetLineEdit)
 			&& !string.IsNullOrWhiteSpace(_pathStageAssetLineEdit.Text);
 	}
@@ -67,7 +66,7 @@ public partial class StageInfoContainer : Control
 
 		string scenePath = _pathStageAssetLineEdit.Text;
 		_mapExportPending = true;
-		var dialog = new EditorFileDialog
+		var dialog = _exportDialog = new EditorFileDialog
 		{
 			Title = "Choose export folder (stage.json + stage.png)",
 			Access = EditorFileDialog.AccessEnum.Filesystem,
@@ -75,12 +74,16 @@ public partial class StageInfoContainer : Control
 		};
 		dialog.DirSelected += folder =>
 		{
+			if (_exportDialog != dialog) return;
+			_exportDialog = null;
 			dialog.QueueFree();
 			ExportStageMap(scenePath, folder);
 		};
 		dialog.Canceled += () =>
 		{
+			if (_exportDialog != dialog) return;
 			_mapExportPending = false;
+			_exportDialog = null;
 			dialog.QueueFree();
 		};
 		AddChild(dialog);
@@ -96,7 +99,7 @@ public partial class StageInfoContainer : Control
 
 			var folder = await StageMapExporter.ExportAsync(this, scenePath, destination);
 			GD.Print($"AQW stage export: {folder}/stage.json + stage.png");
-			if (GodotObject.IsInstanceValid(this) && IsInsideTree())
+			if (GodotObject.IsInstanceValid(this) && IsInsideTree() && SceneManager.Instance.IsWorkspaceActive())
 			{
 				var confirmation = new AcceptDialog
 				{
@@ -112,7 +115,7 @@ public partial class StageInfoContainer : Control
 		catch (Exception ex)
 		{
 			GD.PushError($"AQW stage export failed: {ex.Message}");
-			if (GodotObject.IsInstanceValid(this) && IsInsideTree())
+			if (GodotObject.IsInstanceValid(this) && IsInsideTree() && SceneManager.Instance.IsWorkspaceActive())
 			{
 				var error = new AcceptDialog { Title = "AQW stage export failed", DialogText = ex.Message };
 				error.Confirmed += () => error.QueueFree();
@@ -135,15 +138,11 @@ public partial class StageInfoContainer : Control
 
 	public void ClearStageInfo()
 	{
+		if (!SceneManager.Instance.ClearLoadedScene()) return;
 		_stageNameLineEdit.Text = string.Empty;
 		_pathStageAssetLineEdit.Text = string.Empty;
-		ClearLoadedStage();
 	}
 
-	private void ClearLoadedStage()
-	{
-		SceneManager.Instance.ClearLoadedScene();
-	}
 
 
 	private void OnLoadStageAssetButtonPressed()
@@ -153,16 +152,28 @@ public partial class StageInfoContainer : Control
 
 	private void OpenFileLoadStageScene()
 	{
-		var fileDialog = new EditorFileDialog();
+		if (!SceneManager.Instance.IsWorkspaceActive() || GodotObject.IsInstanceValid(_stageDialog)) return;
+		var fileDialog = _stageDialog = new EditorFileDialog();
 		fileDialog.FileMode = EditorFileDialog.FileModeEnum.OpenFile;
 		fileDialog.Filters = new string[] { "*.tscn" };
 		fileDialog.Access = EditorFileDialog.AccessEnum.Resources;
 		fileDialog.CurrentDir = "res://Scenes/Locations/";
 		fileDialog.Title = "Charger une scene";
 
-		fileDialog.FileSelected += OnStageFileSelected;
-		fileDialog.Canceled += () => fileDialog.QueueFree();
-		EditorInterface.Singleton.GetBaseControl().AddChild(fileDialog);
+		fileDialog.FileSelected += path =>
+		{
+			if (_stageDialog != fileDialog) return;
+			_stageDialog = null;
+			fileDialog.QueueFree();
+			SetStageInfo(path);
+		};
+		fileDialog.Canceled += () =>
+		{
+			if (_stageDialog != fileDialog) return;
+			_stageDialog = null;
+			fileDialog.QueueFree();
+		};
+		AddChild(fileDialog);
 		fileDialog.PopupCentered(new Vector2I(800, 600));
 
 	}
@@ -185,24 +196,34 @@ public partial class StageInfoContainer : Control
 		return _stageName;
 	}
 
-	public void SetStageInfo(string path)
+	public bool SetStageInfo(string path)
 	{
+		if (!SceneManager.Instance.IsWorkspaceActive() || string.IsNullOrWhiteSpace(path) ||
+			path == SceneManager.WorkspaceScenePath) return false;
 		var scene = LoadStageScene(path);
-
-		if (scene != null)
-		{
-			var stageName = GetStageNameFromPath(path);
-			_stageNameLineEdit.Text = stageName;
-			_pathStageAssetLineEdit.Text = path;
-			SceneManager.Instance.LoadMainStage(scene);
-			// EmitSignal(SignalName.LoadStageAssetRequested,scene);   // Do something with the loaded scene
-		}
+		if (scene == null || !SceneManager.Instance.LoadMainStage(scene)) return false;
+		_stageNameLineEdit.Text = GetStageNameFromPath(path);
+		_pathStageAssetLineEdit.Text = path;
+		return true;
 	}
 
-	private void OnStageFileSelected(string path)
+	public void CancelPendingDialogs()
 	{
-		SetStageInfo(path);
+		if (GodotObject.IsInstanceValid(_stageDialog))
+		{
+			var dialog = _stageDialog;
+			_stageDialog = null;
+			dialog.Hide();
+			dialog.QueueFree();
+		}
+		if (GodotObject.IsInstanceValid(_exportDialog))
+		{
+			var dialog = _exportDialog;
+			_exportDialog = null;
+			dialog.Hide();
+			dialog.QueueFree();
+			_mapExportPending = false;
+		}
 	}
 }
 #endif
-

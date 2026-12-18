@@ -1,0 +1,8 @@
+; Native scene-tree lifecycle smoke test, independent of .NET.
+config_version=5
+
+[application]
+config/name="DecorManagerIsolationTest"
+
+[rendering]
+renderer/rendering_method="gl_compatibility"

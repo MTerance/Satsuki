@@ -1,346 +1,190 @@
 using Godot;
-using Godot.NativeInterop;
 using Satsuki.addons.decor_manager;
 using Satsuki.Models;
-using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Security.Cryptography;
 
 #if TOOLS
 [Tool]
-
 public partial class LobbyMenuContainer : VBoxContainer
 {
+    private readonly List<SpawnPointData> _spawnPoints = new();
+    private readonly Dictionary<SpawnPointData, Control> _spawnPointToUIControl = new();
+    private readonly Dictionary<Node3D, SpawnPointData> _nodeToSpawnPoint = new();
+    private CameraPlacementTemplate _cameraPlacementPanel;
+    private Button _addSpawnPointButton;
+    private SceneManager Manager => SceneManager.Instance;
 
-	private readonly List<SpawnPointData> _spawnPoints = new List<SpawnPointData>();
+    [Signal]
+    public delegate void SpawnPointCreatedEventHandler(Node3D node);
 
-	private readonly System.Collections.Generic.Dictionary<SpawnPointData, Control> _spawnPointToUIControl = new();
+    public override void _Ready()
+    {
+        _addSpawnPointButton = FindChild("AddPlayerSpawnButton", true, false) as Button;
+        if (_addSpawnPointButton != null)
+            _addSpawnPointButton.Pressed += OnSpawnPointButtonPressed;
+        _cameraPlacementPanel = FindChild("CameraPlacementContainer", true, false) as CameraPlacementTemplate;
+        _cameraPlacementPanel?.Init("lobby");
+    }
 
-	private readonly System.Collections.Generic.Dictionary<Node3D, SpawnPointData> _nodeToSpawnPoint = new();
+    public override void _Process(double delta) => SyncSelectedMarkers();
 
-	//
+    public override void _ExitTree()
+    {
+        if (GodotObject.IsInstanceValid(_addSpawnPointButton))
+            _addSpawnPointButton.Pressed -= OnSpawnPointButtonPressed;
+    }
 
-	CameraPlacementTemplate _cameraPlacementPanel;
+    public LobbyInfo GetLobbyInfo()
+    {
+        SyncSelectedMarkers();
+        var points = new Godot.Collections.Array<SpawnPointData>();
+        foreach (var spawn in _spawnPoints) points.Add(spawn);
+        CameraPlacement camera = new CameraPlacement();
+        _cameraPlacementPanel?.GetCameraPlacementInfo(out camera);
+        return new LobbyInfo { SpawnPoints = points, CameraPlacement = camera };
+    }
 
-	//
-	private Button _addSpawnPointButton;
+    public void LoadLobbyInfo(LobbyInfo lobbyInfo)
+    {
+        if (!Manager.IsWorkspaceActive()) return;
+        ClearSpawnPoints();
+        if (lobbyInfo?.SpawnPoints != null)
+            foreach (var spawnPoint in lobbyInfo.SpawnPoints) LoadSpawnPoint(spawnPoint);
+        var camera = lobbyInfo?.CameraPlacement ?? new CameraPlacement();
+        if (string.IsNullOrWhiteSpace(camera.TypeTemplateCamera)) camera.TypeTemplateCamera = "Lobby";
+        _cameraPlacementPanel?.Load(camera);
+    }
 
-	[Signal]
-	public delegate void SpawnPointCreatedEventHandler(Node3D node);
+    public void SetLobbyInfo(LobbyInfo lobbyInfo) => LoadLobbyInfo(lobbyInfo);
 
-	// Called when the node enters the scene tree for the first time.
-	public override void _Ready()
-	{
-		CreateSpawnPointPanel();
-		CreateCameraPlacementPanel();
-	}
+    public void ClearSpawnPoints()
+    {
+        if (!Manager.IsWorkspaceActive()) return;
+        // Snapshot: deletion modifies both dictionaries.
+        foreach (var pair in _nodeToSpawnPoint.ToArray()) ClearSpawn(pair);
+    }
 
-	// Called every frame. 'delta' is the elapsed time since the previous frame.
-	public override void _Process(double delta)
-	{
-		SyncSelectedMarkers();
-	}
+    private void ClearSpawn(KeyValuePair<Node3D, SpawnPointData> pair)
+    {
+        if (!Manager.IsWorkspaceActive()) return;
+        if (Manager.IsMarker(pair.Key) && !Manager.RemoveNodeFromScene(pair.Key)) return;
+        _nodeToSpawnPoint.Remove(pair.Key);
+        _spawnPoints.Remove(pair.Value);
+        if (_spawnPointToUIControl.Remove(pair.Value, out var control) && GodotObject.IsInstanceValid(control))
+        {
+            control.Hide();
+            control.QueueFree();
+        }
+    }
 
-	public override void _ExitTree()
-	{
-		Cleanup();
-	}
+    private void OnSpawnPointDeleted(string name)
+    {
+        if (!Manager.IsWorkspaceActive()) return;
+        foreach (var pair in _nodeToSpawnPoint.ToArray())
+            if (Manager.IsMarker(pair.Key) && pair.Key.Name.ToString() == name)
+            {
+                ClearSpawn(pair);
+                break;
+            }
+    }
 
-	private void CreateCameraPlacementPanel()
-	{
-		_cameraPlacementPanel = FindChild("CameraPlacementContainer", true, false) as CameraPlacementTemplate;
-		if (_cameraPlacementPanel != null)
-			_cameraPlacementPanel.Init("lobby");
-	}
+    private void LoadSpawnPoint(SpawnPointData spawnPoint)
+    {
+        if (!Manager.IsWorkspaceActive() || spawnPoint == null) return;
+        var packed = GD.Load<PackedScene>("res://addons/decor_manager/Scenes/player_spawn_container.tscn");
+        var container = FindChild("PlayersSpawnsContainer", true, false) as VBoxContainer;
+        if (packed == null || container == null) return;
+        var control = packed.Instantiate<PlayerSpawnTemplate>();
+        var node = new Node3D
+        {
+            Name = $"gizmo_inter_SpawnPoint_{spawnPoint.Index}",
+            Position = spawnPoint.Position,
+            RotationDegrees = spawnPoint.Rotation
+        };
+        node.AddChild(new Label3D
+        {
+            Name = "MarkerLabel",
+            Position = new Vector3(0, 1.5f, 0),
+            FontSize = 24,
+            NoDepthTest = true
+        });
+        node.AddChild(new Sprite3D
+        {
+            Name = $"SpawnPoint_{spawnPoint.Index}",
+            Texture = GD.Load<Texture2D>("res://addons/decor_manager/Icons/blue-user.png"),
+            Scale = new Vector3(0.5f, 0.5f, 0.5f),
+            RotationDegrees = new Vector3(90, 90, 90)
+        });
+        if (!Manager.AddNodeToScene(node))
+        {
+            node.Free();
+            control.Free();
+            return;
+        }
+        // Register only after the actual parent was validated.
+        _spawnPoints.Add(spawnPoint);
+        _nodeToSpawnPoint[node] = spawnPoint;
+        _spawnPointToUIControl[spawnPoint] = control;
+        control.InitPlayerSpawnTemplate(spawnPoint);
+        control.OnSpawnPointTypeChanged += OnSpawnPointTypeChanged;
+        control.onSpawnPointPositionChanged += OnSpawnPointPositionChanged;
+        control.OnDeleteSpawnPoint += OnSpawnPointDeleted;
+        control.SetSpawnPointNode(node);
+        container.AddChild(control);
+        UpdateLabel(node, spawnPoint);
+        node.UpdateGizmos();
+        EmitSignal(SignalName.SpawnPointCreated, node);
+    }
 
+    private void OnSpawnPointButtonPressed()
+    {
+        if (!Manager.IsWorkspaceActive()) return;
+        LoadSpawnPoint(new SpawnPointData(Satsuki.addons.decor_manager.Tools.Tool.GenerateStageId(),
+            Vector3.Zero, Vector3.Zero, SpawnPointType.Standard_Idle));
+    }
 
-	public LobbyInfo GetLobbyInfo()
-	{
-		Godot.Collections.Array<SpawnPointData> spawnPointsArray = new Godot.Collections.Array<SpawnPointData>();
-		foreach (var spawn in _spawnPoints)
-		{
-			spawnPointsArray.Add(spawn);
-		}
+    public List<SpawnPointData> GetSpawnsPoints() => _spawnPoints;
 
-		CameraPlacement cameraPlacement = null;
+    private void OnSpawnPointPositionChanged(string name, Vector3 position, Vector3 rotation)
+    {
+        SyncSelectedMarkers();
+    }
 
-		_cameraPlacementPanel.GetCameraPlacementInfo(out cameraPlacement);
+    private static void UpdateLabel(Node3D node, SpawnPointData spawn)
+    {
+        var label = node.GetNodeOrNull<Label3D>("MarkerLabel");
+        if (label != null)
+            label.Text = $"SpawnPoint_{spawn.Index}\nPos: {node.Position}\nRot: {node.RotationDegrees}\n Type: {spawn.Type}";
+    }
 
-		return new LobbyInfo
-		{
-			SpawnPoints = spawnPointsArray,
-			CameraPlacement = cameraPlacement,
-		};
-	}
+    private void SyncSelectedMarkers()
+    {
+        if (!Manager.IsWorkspaceActive()) return;
+        foreach (var pair in _nodeToSpawnPoint.ToArray())
+        {
+            var node = pair.Key;
+            var spawn = pair.Value;
+            if (!Manager.IsMarker(node)) { ClearSpawn(pair); continue; }
+            if (node.Position != spawn.Position || node.RotationDegrees != spawn.Rotation)
+            {
+                spawn.Position = node.Position;
+                spawn.Rotation = node.RotationDegrees;
+                UpdateLabel(node, spawn);
+            }
+        }
+    }
 
-	private void LoadCameraPlacement(CameraPlacement camera)
-	{
-		if (camera.TypeTemplateCamera == string.Empty)
-			camera.TypeTemplateCamera = "Lobby";
-		_cameraPlacementPanel.Load(camera);
-	}
-
-
-	public void LoadLobbyInfo(LobbyInfo lobbyInfo)
-	{
-		ClearSpawnPoints();
-		foreach (var spawnPoint in lobbyInfo.SpawnPoints)
-		{
-			LoadSpawnPoint(spawnPoint);
-		}
-		LoadCameraPlacement(lobbyInfo.CameraPlacement);
-	}
-
-	public void SetLobbyInfo(LobbyInfo lobbyInfo)
-	{
-		LoadLobbyInfo(lobbyInfo);
-	}
-
-	private void Cleanup()
-	{
-		if (_addSpawnPointButton != null)
-		{
-			_addSpawnPointButton.Pressed -= OnSpawnPointButtonPressed;
-			_addSpawnPointButton = null;
-		}
-	}
-
-	private void CreateSpawnPointPanel()
-	{
-		_addSpawnPointButton = FindChild("AddPlayerSpawnButton", true, false) as Button;
-		if (_addSpawnPointButton != null &&
-			!_addSpawnPointButton.IsConnected(Button.SignalName.Pressed, Callable.From(OnSpawnPointButtonPressed)))
-		{
-			_addSpawnPointButton.Pressed += OnSpawnPointButtonPressed;
-		}
-		else
-			GD.PrintErr("LobbyMenuContainer: AddSpawnPointButton trouve");
-	}
-
-	public void ClearSpawnPoints()
-	{
-		foreach (var kvp in _nodeToSpawnPoint)
-		{
-			ClearSpawn(kvp);
-		}
-		_spawnPoints.Clear();
-		_nodeToSpawnPoint.Clear();
-		_spawnPointToUIControl.Clear();
-	}
-
-	private void ClearSpawn(KeyValuePair<Node3D, SpawnPointData> kvp)
-	{
-		var node = kvp.Key;
-		var spawnPoint = kvp.Value;
-		if (node != null)
-		{
-			node.QueueFree();
-			DeleteSpawnPoint(spawnPoint);
-			SceneManager.Instance.RemoveNodeFromScene(node);
-			_nodeToSpawnPoint.Remove(node);
-		}
-	}
-
-	private void DeleteSpawnPoint(SpawnPointData spawnPoint)
-	{
-		_spawnPoints.Remove(spawnPoint);
-
-		if (_spawnPointToUIControl.TryGetValue(spawnPoint, out var uiControl))
-		{
-			uiControl.QueueFree();
-			_spawnPointToUIControl.Remove(spawnPoint);
-		}
-	}
-
-	private void OnSpawnPointDeleted(string nodename)
-	{
-		GD.Print($"OnSpawnPointDeleted: Suppression du spawn point {nodename}");
-
-		_nodeToSpawnPoint.TryGetValue(_nodeToSpawnPoint.Keys.FirstOrDefault(k => k.Name == nodename), out var spawnPoint);
-		if (spawnPoint != null)
-		{
-			var kvp = _nodeToSpawnPoint.FirstOrDefault(k => k.Value == spawnPoint);
-			ClearSpawn(kvp);
-		}
-	}
-
-	private void BuildSpawnPointControl(SpawnPointData spawnPoint, Control control)
-	{
-		var playerSpawnTemplate = control as PlayerSpawnTemplate;
-		playerSpawnTemplate.InitPlayerSpawnTemplate(spawnPoint);
-		playerSpawnTemplate.OnSpawnPointTypeChanged += OnSpawnPointTypeChanged;
-		playerSpawnTemplate.onSpawnPointPositionChanged += OnSpawnPointPositionChanged;
-		playerSpawnTemplate.OnDeleteSpawnPoint += OnSpawnPointDeleted;
-	}
-
-	private void LoadSpawnPoint(SpawnPointData spawnPoint)
-	{
-		_spawnPoints.Add(spawnPoint);
-
-		var spawnPointControlPath = "res://addons/decor_manager/Scenes/player_spawn_container.tscn";
-		var controlScene = GetModel(spawnPointControlPath);
-
-		Control control = controlScene.Instantiate<Control>();
-		var container = FindChild("PlayersSpawnsContainer", true, false) as VBoxContainer;
-
-		if (container != null)
-		{
-			GD.Print("AddNewSpawnPoint: Ajout du spawn point dans la liste");
-
-			BuildSpawnPointControl(spawnPoint, control);
-
-			_spawnPointToUIControl[spawnPoint] = control;
-			var node = new Node3D();
-			node.Name = $"gizmo_inter_SpawnPoint_{spawnPoint.Index}";
-			node.AddChild(CreateLabelForPointMarker(spawnPoint));
-			node.AddChild(CreateSpawnPointMarker(spawnPoint));
-			if (node != null)
-			{
-				_nodeToSpawnPoint[node] = spawnPoint;
-				((PlayerSpawnTemplate)control).SetSpawnPointNode(node);
-				container.AddChild(control);
-				EmitSignal(SignalName.SpawnPointCreated, node);
-				GD.Print("AddNewSpawnPoint: Spawn point ajoute dans la liste");
-			}
-			else
-			{
-				GD.PrintErr("AddNewSpawnPoint: Erreur lors de la creation du node pour le spawn point");
-			}
-		}
-		else
-			GD.PrintErr("AddNewSpawnPoint: Container pour les spawn points introuvable");
-	}
-
-	private PackedScene GetModel(string path)
-	{
-		if (!ResourceLoader.Exists(path))
-		{
-			GD.PrintErr("GetModel: Resource introuvable a l'adresse " + path);
-			return null;
-		}
-
-		PackedScene controlScene = GD.Load<PackedScene>(path);
-		return controlScene;
-	}
-
-	private void AddNewSpawnPoint()
-	{
-		GD.Print("AddNewSpawnPoint: Begin");
-		var spawnPoint = new SpawnPointData(Satsuki.addons.decor_manager.Tools.Tool.GenerateStageId(), Vector3.Zero, Vector3.Zero, SpawnPointType.Standard_Idle);
-		LoadSpawnPoint(spawnPoint);
-	}
-
-	private void OnSpawnPointPositionChanged(string nodeName, Vector3 newPosition, Vector3 newRotation)
-	{
-		var tmpSbstrNameId = nodeName.Split('_');
-		var id = int.Parse(tmpSbstrNameId.Last());
-		GD.Print($"OnSpawnPointPositionChanged: Position a changer pour {id}\n New Pos: {newPosition}, New Rot: {newRotation}");
-
-		var node = _nodeToSpawnPoint.FirstOrDefault(kvp => kvp.Value.Index == id).Key;
-		if (node != null &&
-			_nodeToSpawnPoint.TryGetValue(node, out var spawnPoint))
-		{
-			UpdateLabelForPointMarker(node);
-			GD.Print($"OnSpawnPointPositionChanged: Position changee pour {nodeName}\n Old Pos : {node.Position} - Old Rot : {node.RotationDegrees}\n New Pos: {newPosition}, New Rot: {newRotation}");
-		}
-	}
-
-	private void OnSpawnPointButtonPressed()
-	{
-		AddNewSpawnPoint();
-	}
-
-	public List<SpawnPointData> GetSpawnsPoints()
-	{
-		return _spawnPoints;
-	}
-
-
-	private Label3D CreateLabelForPointMarker(SpawnPointData spawnPoint)
-	{
-		var label = new Label3D();
-		var labelText = $"SpawnPoint_{spawnPoint.Index}\nPos: {spawnPoint.Position}\nRot: {spawnPoint.Rotation}\n Type: {spawnPoint.Type}";
-		label.Text = labelText;
-		label.Position = spawnPoint.Position + new Vector3(0, 1.5f, 0); // Positionner le label au-dessus du marqueur
-		label.FontSize = 24;
-		label.NoDepthTest = true;
-
-		return label;
-	}
-
-	private void UpdateLabelForPointMarker(Node3D node)
-	{
-		GD.Print($"[LobbyMenuContainer] UpdateLabelForPointMarker called for node: {node?.Name}");
-
-		if (_nodeToSpawnPoint.TryGetValue(node, out var spawnPoint))
-		{
-			Label3D label = null;
-			for (int i = 0; i < node.GetChildCount(); i++)
-			{
-				if (node.GetChild(i) is Label3D foundLabel)
-				{
-					label = foundLabel;
-					break;
-				}
-			}
-
-			if (label != null)
-			{
-				label.Text = $"SpawnPoint_{spawnPoint.Index}\nPos: {node.Position}\nRot: {node.RotationDegrees}\n Type: {spawnPoint.Type}";
-				GD.Print($"Label updated for SpawnPoint_{spawnPoint.Index}");
-			}
-		}
-	}
-
-	private Sprite3D CreateSpawnPointMarker(SpawnPointData spawnPoint)
-	{
-		Sprite3D marker = new Sprite3D();
-		marker.Name = $"SpawnPoint_{spawnPoint.Index}";
-		marker.Texture = GD.Load<Texture2D>("res://addons/decor_manager/Icons/blue-user.png");
-		marker.Scale = new Vector3(0.5f, 0.5f, 0.5f);
-		marker.Position = spawnPoint.Position;
-		marker.RotationDegrees = new Vector3(90, 90, 90);
-
-		return marker;
-	}
-
-	private void UpdateSpawnPointFromMarker(Node3D node)
-	{
-		if (_nodeToSpawnPoint.TryGetValue(node, out var spawnPoint))
-		{
-			spawnPoint.Position = node.Position;
-			spawnPoint.Rotation = node.RotationDegrees;
-		}
-	}
-
-
-	private void SyncSelectedMarkers()
-	{
-		foreach (var kvp in _nodeToSpawnPoint)
-		{
-			var node = kvp.Key;
-			var spawnPoint = kvp.Value;
-
-			// Verifier si la position ou rotation a change
-			if (node.Position != spawnPoint.Position
-				|| node.RotationDegrees != spawnPoint.Rotation)
-			{
-				UpdateSpawnPointFromMarker(node);
-			}
-		}
-	}
-
-	private void OnSpawnPointTypeChanged(int id, int type)
-	{
-		var node = _nodeToSpawnPoint.FirstOrDefault(kvp => kvp.Value.Index == id).Key;
-		if (node != null &&
-			_nodeToSpawnPoint.TryGetValue(node, out var spawnPoint))
-		{
-			spawnPoint.Type = (SpawnPointType)type;
-			UpdateLabelForPointMarker(node);
-			GD.Print($"Spawn point {spawnPoint.Index} type changed to {type}");
-		}
-	}
+    private void OnSpawnPointTypeChanged(int id, int type)
+    {
+        if (!Manager.IsWorkspaceActive()) return;
+        foreach (var pair in _nodeToSpawnPoint)
+            if (pair.Value.Index == id && Manager.IsMarker(pair.Key))
+            {
+                pair.Value.Type = (SpawnPointType)type;
+                UpdateLabel(pair.Key, pair.Value);
+                break;
+            }
+    }
 }
 #endif

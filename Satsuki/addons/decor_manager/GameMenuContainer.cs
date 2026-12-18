@@ -1,5 +1,6 @@
 using Godot;
 using Satsuki.Models;
+using Satsuki.addons.decor_manager;
 using System;
 
 
@@ -17,7 +18,7 @@ public partial class GameMenuContainer : VBoxContainer
 		_cameraPlacementPanel = FindChild("CameraPlacementContainer", true, false) as CameraPlacementTemplate;
 		if (_cameraPlacementPanel == null)
 			GD.PrintErr("CameraPlacementContainer node not found.");
-		_cameraPlacementPanel.Init("GameMainScene");
+		_cameraPlacementPanel?.Init("GameMainScene");
 		_playerZonePlacementContainer = FindChild("PlayerZonePlacementContainer", true, false) as PlayerZonePlacementContainer;
 		if (_playerZonePlacementContainer == null)
 			GD.PrintErr("PlayerZonePlacementContainer node not found.");
@@ -25,9 +26,9 @@ public partial class GameMenuContainer : VBoxContainer
 
 	public void SetStageInfo(StageInfo stageInfo)
 	{
-		// Implémentation pour définir les informations de la scène
-		_cameraPlacementPanel.Load(stageInfo.CameraPlacement);
-		_playerZonePlacementContainer.Load(stageInfo.PositionZonePlayer, stageInfo.RotationZonePlayer, stageInfo.SizeZonePlayer);
+		if (!SceneManager.Instance.IsWorkspaceActive() || stageInfo == null) return;
+		_cameraPlacementPanel?.Load(stageInfo.CameraPlacement ?? new CameraPlacement());
+		_playerZonePlacementContainer?.Load(stageInfo.PositionZonePlayer, stageInfo.RotationZonePlayer, stageInfo.SizeZonePlayer);
 	}
 
 	public StageInfo GetStageInfo()

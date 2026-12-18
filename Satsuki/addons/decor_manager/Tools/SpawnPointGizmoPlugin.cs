@@ -1,4 +1,4 @@
-﻿using Godot;
+using Godot;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -30,11 +30,8 @@ namespace Satsuki.addons.decor_manager.Tools
 
         public override bool _HasGizmo(Node3D forNode3D)
         {
-            // Le gizmo s'affiche pour les nodes dont le nom commence par "SpawnPoint"
-            var result = forNode3D.Name.ToString().StartsWith("gizmo_inter_");
-            if (result)
-                GD.Print($"SpawnPointGizmoPlugin: Gizmo detecte pour {forNode3D.Name}");
-            return result;
+            return SceneManager.Instance.IsMarker(forNode3D) &&
+                forNode3D.Name.ToString().StartsWith("gizmo_inter_", StringComparison.Ordinal);
         }
 
         public override void _Redraw(EditorNode3DGizmo gizmo)
@@ -42,7 +39,7 @@ namespace Satsuki.addons.decor_manager.Tools
             gizmo.Clear();
 
             var node = gizmo.GetNode3D();
-            if (node == null)
+            if (!SceneManager.Instance.IsWorkspaceActive() || !_HasGizmo(node))
                 return;
 
             var material = GetMaterial("main", gizmo);

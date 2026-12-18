@@ -1,158 +1,176 @@
-﻿using Godot;
-using Satsuki.addons.decor_manager.Tools;
+using Godot;
 using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace Satsuki.addons.decor_manager
 {
 #if TOOLS
-    [Tool]
-    public class SceneManager
+    /// <summary>
+    /// Sole owner of the Decor Manager preview context. The current editor tab is
+    /// only a context check, never an arbitrary destination for generated nodes.
+    /// </summary>
+    public sealed class SceneManager
     {
-        #region Singleton Implementation
-        private static SceneManager _instance;
-        private static readonly object _lock = new object();
+        public const string WorkspaceScenePath = "res://addons/decor_manager/DecorManager.tscn";
+        private const string PreviewName = "__DecorManagerPreview";
+        private const string PreviewMeta = "satsuki_decor_manager_preview";
+        private static readonly SceneManager _instance = new SceneManager();
+        public static SceneManager Instance => _instance;
 
-        public static SceneManager Instance
-        {
-            get
-            {
-                lock (_lock)
-                {
-                    if (_instance == null)
-                    {
-                        _instance = new SceneManager();
-                    }
-                    return _instance;
-                }
-            }
-        }
-
-        #endregion
-
-        private Node3D _currentSceneRoot;
+        private Node3D _workspaceRoot;
+        private Node3D _preview;
         private Node3D _loadedScene;
-        private SceneManager()
+        private bool _visible;
+        private SceneManager() { }
+
+        private static bool IsAlive(Node node) =>
+            GodotObject.IsInstanceValid(node) && !node.IsQueuedForDeletion();
+
+        private static bool IsWorkspaceRoot(Node node) =>
+            IsAlive(node) && node is Node3D && node.SceneFilePath == WorkspaceScenePath;
+
+        private bool HasPreview() =>
+            IsWorkspaceRoot(_workspaceRoot) && IsAlive(_preview) &&
+            _preview.GetParent() == _workspaceRoot && _preview.HasMeta(PreviewMeta);
+
+        public bool IsWorkspaceActive() =>
+            HasPreview() && _workspaceRoot.IsInsideTree() &&
+            EditorInterface.Singleton.GetEditedSceneRoot() == _workspaceRoot;
+
+        public void OpenWorkspace()
         {
-            // Private constructor to prevent instantiation
+            // DecorManager.tscn already belongs to the project. Never overwrite it.
+            if (!ResourceLoader.Exists(WorkspaceScenePath))
+            {
+                GD.PushError($"Decor Manager: missing workspace {WorkspaceScenePath}");
+                return;
+            }
+            if (!IsWorkspaceRoot(EditorInterface.Singleton.GetEditedSceneRoot()))
+                EditorInterface.Singleton.OpenSceneFromPath(WorkspaceScenePath);
+            // Do not assume that OpenSceneFromPath switched the tab synchronously.
         }
 
-        public void SetupRootSceneNode()
+        /// <summary>
+        /// Called on editor frames. A wrong or null root can never be bound.
+        /// rebound indicates a fresh preview (e.g. the workspace tab was closed and reopened).
+        /// </summary>
+        public bool SynchronizeContext(out bool rebound)
         {
-            var editedSceneNode = EditorInterface.Singleton.GetEditedSceneRoot() as Node3D;
-            if (editedSceneNode != null)
+            rebound = false;
+            var candidate = EditorInterface.Singleton.GetEditedSceneRoot();
+            if (!IsWorkspaceRoot(candidate) || !candidate.IsInsideTree())
             {
-                _currentSceneRoot = editedSceneNode;
-                editedSceneNode = null;
+                SetPreviewVisible(false);
+                return false;
             }
-
-            var currentSceneRoot = new Node3D();
-            currentSceneRoot.Name = "DecorManagerSetup";
-            currentSceneRoot.Position = Vector3.Zero;
-            // ----------------
-            
-            var packedScene = new PackedScene();
-            packedScene.Pack(currentSceneRoot);
-            var tempScenePath = "res://addons/decor_manager/DecorManager.tscn";
-            ResourceSaver.Save(packedScene, tempScenePath);
-            EditorInterface.Singleton.OpenSceneFromPath(tempScenePath);
-            
-
-            // ----------------
-
-             _currentSceneRoot = EditorInterface.Singleton.GetEditedSceneRoot() as Node3D;
-            //_currentSceneRoot = currentSceneRoot;
-            if (_currentSceneRoot == null)
+            if (!HasPreview() || candidate != _workspaceRoot)
             {
-                GD.PrintErr("Failed to set up the root scene node. The current scene root is null.");
+                ReleaseWorkspace();
+                _workspaceRoot = (Node3D)candidate;
+                // Reclaim only a tagged preview saved accidentally in THIS dedicated scene.
+                // Never delete arbitrary nodes or legacy markers from other scenes.
+                foreach (Node child in _workspaceRoot.GetChildren())
+                {
+                    if (child is Node3D && child.HasMeta(PreviewMeta))
+                    {
+                        _workspaceRoot.RemoveChild(child);
+                        child.QueueFree();
+                    }
+                }
+                _preview = new Node3D { Name = PreviewName };
+                _preview.SetMeta(PreviewMeta, true);
+                _workspaceRoot.AddChild(_preview);
+                // Owner is needed for editor scene-tree selection and native 3D tools.
+                _preview.Owner = _workspaceRoot;
+                rebound = true;
             }
+            SetPreviewVisible(true);
+            return true;
         }
 
-        public void AddNodeToScene(Node3D node)
+        private void SetPreviewVisible(bool visible)
         {
-            var editedSceneRoot = EditorInterface.Singleton.GetEditedSceneRoot();
-            if (editedSceneRoot != null)
-            {
-                editedSceneRoot.AddChild(node);
-                node.Owner = editedSceneRoot;
-            }
-            else
-                _currentSceneRoot.AddChild(node);
+            if (!HasPreview()) { _visible = false; return; }
+            if (_visible == visible && _preview.Visible == visible) return;
+            _visible = visible;
+            _preview.Visible = visible;
+            if (_preview.IsInsideTree())
+                foreach (Node child in _preview.GetChildren())
+                    if (child is Node3D marker && IsMarker(marker)) marker.UpdateGizmos();
         }
 
-        public void RemoveNodeFromScene(Node3D node)
+        public bool IsManagedNode(Node node) =>
+            HasPreview() && IsAlive(node) &&
+            node != _preview && _preview.IsAncestorOf(node);
+
+        public bool IsMarker(Node3D node) =>
+            IsManagedNode(node) && node.GetParent() == _preview && node != _loadedScene;
+
+        public bool AddNodeToScene(Node3D node)
         {
-            var editedSceneRoot = EditorInterface.Singleton.GetEditedSceneRoot();
-            if (editedSceneRoot != null)
+            if (!IsWorkspaceActive() || !IsAlive(node) || node.GetParent() != null)
             {
-                editedSceneRoot.RemoveChild(node);
+                GD.PushWarning("Decor Manager: add rejected (inactive workspace or invalid node).");
+                return false;
             }
-            else
-                _currentSceneRoot.RemoveChild(node);
+            _preview.AddChild(node);
+            node.Owner = _workspaceRoot;
+            return true;
+        }
+
+        public bool RemoveNodeFromScene(Node3D node)
+        {
+            // Only direct, generated preview items may be removed by editing commands.
+            if (!IsWorkspaceActive() || !IsMarker(node))
+                return false;
+            _preview.RemoveChild(node);
             node.QueueFree();
+            return true;
         }
 
-        public void LoadMainStage(PackedScene scene)
+        public bool LoadMainStage(PackedScene scene)
         {
-            if (scene == null)
+            if (!IsWorkspaceActive() || scene == null ||
+                scene.ResourcePath == WorkspaceScenePath)
+                return false;
+            var instance = scene.Instantiate();
+            if (instance is not Node3D stage)
             {
-                GD.PrintErr("PackedScene is null. Cannot add to scene.");
-                return;
+                instance?.Free();
+                GD.PushError("Decor Manager: stage must have a Node3D root.");
+                return false;
             }
-            SetupRootSceneNode();
-            _loadedScene = scene.Instantiate<Node3D>();
-            _currentSceneRoot.AddChild(_loadedScene);
-
+            if (!ClearLoadedScene()) { stage.Free(); return false; }
+            // The décor is not an editable marker. Keep it out of the saved preview.
+            _preview.AddChild(stage);
+            _loadedScene = stage;
+            return true;
         }
 
-        public void ClearLoadedScene()
+        public bool ClearLoadedScene()
         {
-            if (_loadedScene != null)
+            if (!IsWorkspaceActive()) return false;
+            if (IsAlive(_loadedScene))
             {
-                _currentSceneRoot.RemoveChild(_loadedScene);
+                if (_loadedScene.GetParent() != _preview) return false;
+                _preview.RemoveChild(_loadedScene);
                 _loadedScene.QueueFree();
-                _loadedScene = null;
             }
+            _loadedScene = null;
+            return true;
         }
 
-        private void CleanupScene()
+        /// <summary>Plugin shutdown/rebind: free only the group created by this manager.</summary>
+        public void ReleaseWorkspace()
         {
-            if (_currentSceneRoot != null)
+            if (HasPreview())
             {
-                _currentSceneRoot.QueueFree();
-                _currentSceneRoot = null;
+                _workspaceRoot.RemoveChild(_preview);
+                _preview.QueueFree();
             }
-        }
-
-        public void ResetScene()
-        {
-            CleanupScene();
-            SetupRootSceneNode();
-        }
-
-        public void LoadStageScene(string scenePath)
-        {
-            if (_currentSceneRoot == null)
-            {
-                GD.PrintErr("Current scene root is not set. Call SetupRootSceneNode() first.");
-                return;
-            }
-            var packedScene = ResourceLoader.Load<PackedScene>(scenePath);
-            if (packedScene == null)
-            {
-                GD.PrintErr($"Failed to load scene at path: {scenePath}");
-                return;
-            }
-            _loadedScene = packedScene.Instantiate<Node3D>();
-            if (_loadedScene == null)
-            {
-                GD.PrintErr($"Failed to instantiate scene from path: {scenePath}");
-                return;
-            }
-            _currentSceneRoot.AddChild(_loadedScene);
+            _preview = null;
+            _loadedScene = null;
+            _workspaceRoot = null;
+            _visible = false;
         }
     }
 #endif
