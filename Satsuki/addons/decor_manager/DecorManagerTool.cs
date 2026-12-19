@@ -23,6 +23,7 @@ public partial class DecorManagerTool : EditorPlugin
     private SpawnPointGizmoPlugin _spawnPointGizmoPlugin;
     private readonly SceneManager _sceneManager = SceneManager.Instance;
     private StageResource _currentStage;
+    private GameSurfaceDesignerPanel _surfaceDesigner;
 
     public override void _EnterTree()
     {
@@ -74,6 +75,7 @@ public partial class DecorManagerTool : EditorPlugin
         {
             if (GodotObject.IsInstanceValid(_windowEditor)) CloseWindows();
             if (GodotObject.IsInstanceValid(_stageInfoContainer)) _stageInfoContainer.CancelPendingDialogs();
+            if (GodotObject.IsInstanceValid(_surfaceDesigner)) _surfaceDesigner.CancelPendingDialogs();
         }
 
         _contextLabel.Text = active ? "Decor Manager - workspace active" :
@@ -114,11 +116,23 @@ public partial class DecorManagerTool : EditorPlugin
         // Child _Ready methods build indicators, only now that the workspace is bound.
         // The existing content has a VBoxContainer inside an ordinary Control.
         // Give the scroll container its true minimum size.
+        _surfaceDesigner = new GameSurfaceDesignerPanel { Name = "GameSurfaceDesigner" };
+        _content.GetNode<VBoxContainer>("VBoxContainer").AddChild(_surfaceDesigner);
+        _stageInfoContainer.CanChangeStageAsset = path => _surfaceDesigner.CanChangeStage(path, _currentStage.Id > 0);
+        _stageInfoContainer.StageAssetChanged += _surfaceDesigner.OnStageAssetChanged;
         _scroll.AddChild(_content);
     }
 
     private void DestroyContent()
     {
+        if (GodotObject.IsInstanceValid(_stageInfoContainer))
+        {
+            _stageInfoContainer.CanChangeStageAsset = null;
+            if (GodotObject.IsInstanceValid(_surfaceDesigner))
+                _stageInfoContainer.StageAssetChanged -= _surfaceDesigner.OnStageAssetChanged;
+        }
+        if (GodotObject.IsInstanceValid(_surfaceDesigner)) _surfaceDesigner.CancelPendingDialogs();
+        _surfaceDesigner = null;
         if (GodotObject.IsInstanceValid(_generalInfoContainer))
         {
             _generalInfoContainer.NewStageResourceRequested -= OnNewStageResourceRequested;
@@ -141,7 +155,7 @@ public partial class DecorManagerTool : EditorPlugin
 
     private void OnNewStageResourceRequested()
     {
-        if (!CanEdit()) return;
+        if (!CanEdit() || _surfaceDesigner.ExportInProgress) return;
         _stageInfoContainer.ClearStageInfo();
         _generalInfoContainer.ClearGeneralInfo();
         _currentStage = new StageResource();
@@ -159,9 +173,18 @@ public partial class DecorManagerTool : EditorPlugin
 
     private void LoadStageResource(StageResource resource)
     {
-        if (!CanEdit() || resource == null) return;
+        if (!CanEdit() || resource == null || _surfaceDesigner.ExportInProgress) return;
+        // Parse and validate the stored surface profile before touching the current stage.
+        GameSurfaceProfile surfaceProfile;
+        try
+        {
+            surfaceProfile = GameSurfaceDesignerPanel.PrepareProfile(resource.ScenePath,
+                resource.StageInfo?.GameSurfaceProfileJson);
+        }
+        catch (Exception ex) { _surfaceDesigner.ShowError(ex.Message); return; }
         // Do not reset the current profile until the replacement décor loaded successfully.
-        if (!_stageInfoContainer.SetStageInfo(resource.ScenePath)) return;
+        if (!_stageInfoContainer.SetStageInfo(resource.ScenePath, true)) return;
+        _surfaceDesigner.SetProfile(resource.ScenePath, surfaceProfile);
         _currentStage = resource;
         _generalInfoContainer.UpdateGeneralInfo(resource.Name, resource.ResourcePath);
         _lobbyMenuContainer.SetLobbyInfo(resource.LobbyInfo ?? new LobbyInfo());
@@ -170,7 +193,7 @@ public partial class DecorManagerTool : EditorPlugin
 
     private void OnLoadStageResourceRequested()
     {
-        if (!CanEdit() || GodotObject.IsInstanceValid(_windowEditor)) return;
+        if (!CanEdit() || _surfaceDesigner.ExportInProgress || GodotObject.IsInstanceValid(_windowEditor)) return;
         var packed = GD.Load<PackedScene>("res://addons/decor_manager/Scenes/stage_list_container.tscn");
         if (packed == null) return;
         _stageListContainer = packed.Instantiate<StageListContainer>();
@@ -224,8 +247,13 @@ public partial class DecorManagerTool : EditorPlugin
     private void OnSaveStageResourceRequested()
     {
         if (!CanEdit()) return;
-        BuildStageResource();
-        _currentStage.Save();
+        try
+        {
+            BuildStageResource();
+            if (!_currentStage.Save()) throw new InvalidOperationException("La sauvegarde du profil a echoue.");
+            GD.Print($"Decor Manager: profil {_currentStage.Id} sauvegarde.");
+        }
+        catch (Exception ex) { _surfaceDesigner.ShowError(ex.Message); }
     }
 
     public void BuildStageResource()
@@ -233,11 +261,13 @@ public partial class DecorManagerTool : EditorPlugin
         if (!CanEdit()) return;
         var generalInfo = _generalInfoContainer.GetGeneralInfo();
         var sceneInfo = _stageInfoContainer.GetStageInfo();
+        string surfaceJson = _surfaceDesigner.Snapshot(sceneInfo.Item2);
         _currentStage.Name = generalInfo.Item1;
         _currentStage.SceneName = sceneInfo.Item1;
         _currentStage.ScenePath = sceneInfo.Item2;
         _currentStage.LobbyInfo = _lobbyMenuContainer.GetLobbyInfo();
         _currentStage.StageInfo = _gameMenuContainer.GetStageInfo();
+        _currentStage.StageInfo.GameSurfaceProfileJson = surfaceJson;
         _currentStage.SavedAt = DateTime.Now.ToString();
     }
 

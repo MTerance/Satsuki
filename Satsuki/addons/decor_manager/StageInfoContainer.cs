@@ -17,6 +17,9 @@ public partial class StageInfoContainer : Control
 	private LineEdit _stageNameLineEdit;
 	private LineEdit _pathStageAssetLineEdit;
 
+	public Func<string, bool> CanChangeStageAsset { get; set; }
+	public event Action<string> StageAssetChanged;
+
 	private string _stageAssetPath;
 	private string _stageName;
 
@@ -27,6 +30,7 @@ public partial class StageInfoContainer : Control
 		_loadStageAssetButton = FindChild("LoadStageAssetButton") as Button;
 		_stageNameLineEdit = FindChild("StageNameLineEdit") as LineEdit;
 		_pathStageAssetLineEdit = FindChild("PathStageAssetLineEdit") as LineEdit;
+		if (_pathStageAssetLineEdit != null) _pathStageAssetLineEdit.Editable = false;
 		if (_loadStageAssetButton != null)
 		{
 			_loadStageAssetButton.Pressed += OnLoadStageAssetButtonPressed;
@@ -141,6 +145,7 @@ public partial class StageInfoContainer : Control
 		if (!SceneManager.Instance.ClearLoadedScene()) return;
 		_stageNameLineEdit.Text = string.Empty;
 		_pathStageAssetLineEdit.Text = string.Empty;
+		StageAssetChanged?.Invoke(string.Empty);
 	}
 
 
@@ -196,14 +201,18 @@ public partial class StageInfoContainer : Control
 		return _stageName;
 	}
 
-	public bool SetStageInfo(string path)
+	public bool SetStageInfo(string path) => SetStageInfo(path, false);
+
+	public bool SetStageInfo(string path, bool replacingProfile)
 	{
 		if (!SceneManager.Instance.IsWorkspaceActive() || string.IsNullOrWhiteSpace(path) ||
 			path == SceneManager.WorkspaceScenePath) return false;
+		if (!replacingProfile && CanChangeStageAsset != null && !CanChangeStageAsset(path)) return false;
 		var scene = LoadStageScene(path);
 		if (scene == null || !SceneManager.Instance.LoadMainStage(scene)) return false;
 		_stageNameLineEdit.Text = GetStageNameFromPath(path);
 		_pathStageAssetLineEdit.Text = path;
+		if (!replacingProfile) StageAssetChanged?.Invoke(path);
 		return true;
 	}
 

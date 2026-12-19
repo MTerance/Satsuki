@@ -25,6 +25,9 @@ namespace Satsuki.Models
         public CameraPlacement CameraPlacement { get; set; } = new CameraPlacement();
 
 
+        [Export]
+        public string GameSurfaceProfileJson { get; set; } = string.Empty;
+
         public StageInfo()
         {
             PositionZonePlayer = Vector3.Zero;
@@ -43,6 +46,8 @@ namespace Satsuki.Models
         public Tuple<float, float, float> PositionTargetMainCamera { get; set; }
         public Tuple<float, float, float> PositionMainCamera { get; set; }
         public CameraPlacementResource CameraPlacement { get; set; } = new CameraPlacementResource();
+
+        public string GameSurfaceProfileJson { get; set; } = string.Empty;
 
         public StageInfoResource()
         {
