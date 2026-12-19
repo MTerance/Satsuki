@@ -1,4 +1,4 @@
-﻿@using System.Globalization
+@using System.Globalization
 @using AkibaQuiz.Api.Admin
 @using AkibaQuiz.Api.Admin.Shared
 
@@ -53,6 +53,8 @@
         "Game" => "Quiz",
         "Category" => "Catégorie",
         "Tag" => "Tag",
+        "Challenge" => "Épreuve",
+        "StageCapture" => "Capture de décor",
         _ => value
     };
 
@@ -153,7 +155,9 @@
                             "QCM",
                             "Game",
                             "Category",
-                            "Tag"
+                            "Tag",
+                            "Challenge",
+                            "StageCapture"
                         })
                         {
                             <option value="@type"

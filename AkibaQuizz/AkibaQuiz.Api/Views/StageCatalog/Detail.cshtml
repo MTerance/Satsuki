@@ -1,0 +1,48 @@
+@using System.Globalization
+@using AkibaQuiz.Api.Admin.Shared
+@using AkibaQuiz.Contracts.Models.Stages
+@model StageCaptureDetail
+@{
+    const string area = "AkibaQuiz.Api";
+    var c=Model.Capture;
+    var b=Model.Manifest.Map.Bounds;
+    var h=Model.Manifest.Map.GeometryHeightRange;
+    string Num(double value)=>value.ToString("0.######",CultureInfo.GetCultureInfo("fr-FR"));
+    ViewData["Title"]=c.Name;
+}
+@await Html.PartialAsync("../Shared/AkibaAdmin/_AdminResources.cshtml",new AdminResourcesVm { LoadJavaScript=false })
+<div class="akiba-admin">
+    @await Html.PartialAsync("../Shared/AkibaAdmin/_PageHeader.cshtml",new PageHeaderVm { Title=c.Name, Subtitle=$"Capture v{c.VersionNumber} — #{c.Id}" })
+    <nav class="akiba-section d-flex flex-wrap gap-2">
+        <a class="akiba-btn akiba-btn-secondary" href="@Url.Action("Index","StageCatalog",new {area})">Catalogue des décors</a>
+        <a class="akiba-btn akiba-btn-secondary" href="@Url.Action("History","StageCatalog",new {area,id=c.IdStage})">Historique</a>
+        <a class="akiba-btn akiba-btn-primary" href="@Url.Action("Package","StageCatalog",new {area,id=c.Id})">Exporter JSON + PNG</a>
+    </nav>
+    <div class="row g-3">
+        <section class="col-lg-7">
+            <div class="akiba-section akiba-card">
+                <h2 class="akiba-section-title">Plan orthographique</h2>
+                <img style="max-width:100%;max-height:75vh;width:auto;height:auto;display:block;margin:auto;object-fit:contain"
+                    src="@Url.Action("Map","StageCatalog",new {area,id=c.Id})" alt="Plan orthographique de @c.Name" />
+                <p class="akiba-muted mt-2 mb-0">Droite : +X • Bas : +Z — @c.WidthPx × @c.HeightPx px</p>
+            </div>
+        </section>
+        <section class="col-lg-5">
+            <div class="akiba-section akiba-card">
+                <h2 class="akiba-section-title">Métadonnées spatiales</h2>
+                <dl>
+                    <dt>UID Godot</dt><dd><code>@c.StageId</code></dd>
+                    <dt>Scène</dt><dd style="overflow-wrap:anywhere">@c.ScenePath</dd>
+                    <dt>Bornes X</dt><dd>@Num(b.MinX) → @Num(b.MaxX)</dd>
+                    <dt>Bornes Z</dt><dd>@Num(b.MinZ) → @Num(b.MaxZ)</dd>
+                    <dt>Hauteur de géométrie Y</dt><dd>@Num(h.MinY) → @Num(h.MaxY)</dd>
+                    <dt>Export SSS (UTC)</dt><dd>@c.ExportedAtUtc</dd>
+                    <dt>Import AQW (UTC)</dt><dd>@c.ImportedAtUtc</dd>
+                    <dt>Révision SSS</dt><dd style="overflow-wrap:anywhere"><code>@c.CaptureRevision</code></dd>
+                    <dt>SHA-256 du PNG</dt><dd style="overflow-wrap:anywhere"><code>@c.ImageSha256</code></dd>
+                </dl>
+                <p class="akiba-muted mb-0">Cette capture est une référence spatiale immuable ; elle ne contient pas de cases, de connexions ou d'arènes.</p>
+            </div>
+        </section>
+    </div>
+</div>

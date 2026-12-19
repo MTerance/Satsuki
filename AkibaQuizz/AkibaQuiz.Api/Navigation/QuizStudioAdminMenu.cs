@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Threading.Tasks;
 using AkibaQuiz.Api.Security;
 using Microsoft.Extensions.Localization;
@@ -94,6 +94,13 @@ namespace AkibaQuiz.Api.Navigation
                         "3.5",
                         item => item
                             .Action("Index", "ChallengeCatalog", new { area = "AkibaQuiz.Api" })
+                            .Permission(QuizPermissions.ViewQuizCatalog));
+
+                    menu.Add(
+                        _localizer["Catalogue des décors"],
+                        "3.6",
+                        item => item
+                            .Action("Index", "StageCatalog", new { area = "AkibaQuiz.Api" })
                             .Permission(QuizPermissions.ViewQuizCatalog));
 
                     // ==================================

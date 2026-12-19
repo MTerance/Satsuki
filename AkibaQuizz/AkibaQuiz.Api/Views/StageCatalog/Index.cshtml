@@ -1,0 +1,79 @@
+@using AkibaQuiz.Api.Admin.Stages
+@using AkibaQuiz.Api.Admin.Shared
+@model StageCatalogVm
+@{
+    const string area = "AkibaQuiz.Api";
+    ViewData["Title"] = "Catalogue des décors";
+    string? PageUrl(int page) => Url.Action("Index", "StageCatalog", new { area, text=Model.Query.Text, page, pageSize=Model.Query.PageSize });
+}
+@await Html.PartialAsync("../Shared/AkibaAdmin/_AdminResources.cshtml",new AdminResourcesVm { LoadJavaScript=false })
+<div class="akiba-admin">
+    @await Html.PartialAsync("../Shared/AkibaAdmin/_PageHeader.cshtml",new PageHeaderVm { Title="Catalogue des décors", Subtitle="Captures orthographiques importées de Satsuki Stage Studio" })
+    @if (Model.CanManage)
+    {
+        <section class="akiba-section akiba-card">
+            <h2 class="akiba-section-title">Importer un décor</h2>
+            <form method="post" enctype="multipart/form-data" action="@Url.Action("Import","StageCatalog",new {area})">
+                @Html.AntiForgeryToken()
+                <div asp-validation-summary="All" class="text-danger" role="alert"></div>
+                <label for="stagePackage" class="form-label">Package SSS (.zip, stage.json + stage.png, 18 Mio maximum)</label>
+                <div class="d-flex flex-wrap gap-2">
+                    <input type="file" id="stagePackage" name="package" required accept=".zip,application/zip" class="form-control" />
+                    <button class="akiba-btn akiba-btn-primary" type="submit">Importer la capture</button>
+                </div>
+            </form>
+        </section>
+    }
+    <section class="akiba-section akiba-card">
+        <form class="row g-2 align-items-end mb-4" method="get" action="@Url.Action("Index","StageCatalog",new {area})">
+            <div class="col-md-7">
+                <label class="form-label" for="stageSearch">Nom, UID Godot ou chemin de scène</label>
+                <input class="form-control" id="stageSearch" name="text" value="@Model.Query.Text" maxlength="200" />
+            </div>
+            <div class="col-auto"><button class="akiba-btn akiba-btn-primary" type="submit">Rechercher</button></div>
+            @if(Model.CanViewAudit)
+            {
+                <div class="col-auto"><a class="akiba-btn akiba-btn-secondary" href="@Url.Action("Index","QuizAudit",new {area,entityType="StageCapture"})">Journal des imports</a></div>
+            }
+        </form>
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="akiba-section-title mb-0">Décors</h2>
+            <span class="akiba-muted">@Model.Results.TotalCount résultat(s)</span>
+        </div>
+        @if (Model.Results.Items.Count == 0)
+        {
+            <p class="akiba-muted">Aucun décor ne correspond à la recherche.</p>
+        }
+        else
+        {
+            <div class="akiba-table-wrapper">
+            <table class="akiba-table">
+                <thead><tr><th>Décor</th><th>UID Godot</th><th>Dernier import</th><th>Captures</th><th>Actions</th></tr></thead>
+                <tbody>
+                @foreach(var item in Model.Results.Items)
+                {
+                    <tr>
+                        <td><strong>@item.LastImported.Name</strong><br/><small>@item.LastImported.ScenePath</small></td>
+                        <td><code>@item.StageId</code></td>
+                        <td>v@(item.LastImported.VersionNumber) — @item.LastImported.WidthPx × @item.LastImported.HeightPx</td>
+                        <td>@item.CaptureCount</td>
+                        <td>
+                            <a class="akiba-btn akiba-btn-secondary" href="@Url.Action("Detail","StageCatalog",new {area,id=item.LastImported.Id})">Voir le plan</a>
+                            <a class="akiba-btn akiba-btn-secondary" href="@Url.Action("History","StageCatalog",new {area,id=item.Id})">Historique</a>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+            </div>
+        }
+        @if (Model.Results.Page > 1 || Model.Results.TotalPages > 1)
+        {
+            <nav class="d-flex gap-2 align-items-center mt-3" aria-label="Pagination">
+                @if (Model.Results.Page>1) { <a href="@PageUrl(Model.Results.Page-1)" class="akiba-btn akiba-btn-secondary">Précédent</a> }
+                <span>Page @Model.Results.Page / @Math.Max(1L,Model.Results.TotalPages)</span>
+                @if (Model.Results.Page<Model.Results.TotalPages && Model.Results.Page<int.MaxValue) { <a href="@PageUrl(Model.Results.Page+1)" class="akiba-btn akiba-btn-secondary">Suivant</a> }
+            </nav>
+        }
+    </section>
+</div>

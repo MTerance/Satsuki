@@ -1,0 +1,36 @@
+@using AkibaQuiz.Api.Admin.Shared
+@using AkibaQuiz.Contracts.Models.Stages
+@model StageHistoryPage
+@{
+    const string area = "AkibaQuiz.Api";
+    ViewData["Title"]="Historique des captures";
+    string? PageUrl(int page)=>Url.Action("History","StageCatalog",new {area,id=Model.IdStage,page,pageSize=Model.PageSize});
+}
+@await Html.PartialAsync("../Shared/AkibaAdmin/_AdminResources.cshtml",new AdminResourcesVm { LoadJavaScript=false })
+<div class="akiba-admin">
+    @await Html.PartialAsync("../Shared/AkibaAdmin/_PageHeader.cshtml",new PageHeaderVm { Title="Historique des captures", Subtitle=Model.StageId })
+    <nav class="akiba-section"><a class="akiba-btn akiba-btn-secondary" href="@Url.Action("Index","StageCatalog",new {area})">Catalogue des décors</a></nav>
+    <section class="akiba-section akiba-card">
+        <p>Les numéros de version reflètent l'ordre d'import AQW, pas une publication officielle.</p>
+        <div class="akiba-table-wrapper">
+        <table class="akiba-table">
+            <thead><tr><th>Version</th><th>Décor</th><th>Export SSS (UTC)</th><th>Import AQW (UTC)</th><th>Action</th></tr></thead>
+            <tbody>
+            @foreach(var c in Model.Items)
+            {
+                <tr><td>v@(c.VersionNumber)</td><td>@c.Name</td><td>@c.ExportedAtUtc</td><td>@c.ImportedAtUtc</td>
+                    <td><a class="akiba-btn akiba-btn-secondary" href="@Url.Action("Detail","StageCatalog",new {area,id=c.Id})">Voir</a></td></tr>
+            }
+            </tbody>
+        </table>
+        </div>
+        @if (Model.Page > 1 || Model.TotalPages > 1)
+        {
+            <nav class="d-flex gap-2 align-items-center mt-3" aria-label="Pagination">
+                @if (Model.Page>1) { <a class="akiba-btn akiba-btn-secondary" href="@PageUrl(Model.Page-1)">Précédent</a> }
+                <span>Page @Model.Page / @Math.Max(1L,Model.TotalPages)</span>
+                @if (Model.Page<Model.TotalPages && Model.Page<int.MaxValue) { <a class="akiba-btn akiba-btn-secondary" href="@PageUrl(Model.Page+1)">Suivant</a> }
+            </nav>
+        }
+    </section>
+</div>

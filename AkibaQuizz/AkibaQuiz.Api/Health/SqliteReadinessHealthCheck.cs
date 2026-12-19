@@ -1,4 +1,4 @@
-﻿
+
 using AkibaQuiz.Infrastructure.Database;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
@@ -15,6 +15,10 @@ public sealed class SqliteReadinessHealthCheck(
         RequiredSchema = new(
             StringComparer.OrdinalIgnoreCase)
         {
+            ["StageDecorations"] = ["Id", "StageId", "CreatedAtUtc"],
+            ["StageMapImages"] = ["Sha256", "WidthPx", "HeightPx", "Png"],
+            ["StageCaptures"] = ["Id", "IdStage", "VersionNumber", "CaptureRevision", "Name", "ScenePath",
+                "ExportedAtUtc", "ImportedAtUtc", "ImageSha256", "SemanticSha256", "ManifestJson"],
             ["ChallengeTypes"] = ["Code", "Name", "Family"],
             ["ChallengeTypeModes"] = ["TypeCode", "IdGameMode"],
             ["Challenges"] = ["Id", "TypeCode", "Name", "Revision", "IsArchived",
