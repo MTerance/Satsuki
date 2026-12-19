@@ -94,7 +94,7 @@ namespace Satsuki.addons.decor_manager.Tools
                     LightEnergy = 0.8f,
                     ShadowEnabled = false
                 });
-                var camera = new Camera3D { KeepAspect = Camera3D.KeepAspectEnum.KeepHeight };
+                var camera = new Camera3D { KeepAspect = Camera3D.KeepAspectEnum.Height };
                 viewport.AddChild(camera);
                 host.AddChild(viewport);
                 camera.Position = new Vector3(center.X, cameraY, center.Z);

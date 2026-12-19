@@ -1,0 +1,30 @@
+[gd_scene format=3 uid="uid://b4r30oe4jailx"]
+
+[ext_resource type="PackedScene" uid="uid://dhn3xwxmnfpy0" path="res://Assets/Batiments/ice_scream_3_shopping_center_map.glb" id="1_o5o4q"]
+
+[sub_resource type="Environment" id="Environment_mqlo2"]
+background_mode = 1
+background_color = Color(0.6212175, 0.7464418, 1, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.48178947, 0.48178947, 0.48178947, 1)
+ssr_enabled = true
+ssao_enabled = true
+ssao_radius = 6.06
+ssao_intensity = 3.0
+ssil_enabled = true
+
+[node name="Scene" type="Node3D" unique_id=1971538113]
+
+[node name="Sketchfab_Scene" parent="." unique_id=1619014576 instance=ExtResource("1_o5o4q")]
+transform = Transform3D(6, 0, 0, 0, 6, 0, 0, 0, 6, 0, 0, 0.0001373291)
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1408104946]
+transform = Transform3D(0.87069625, 0.3335568, 0.36142474, -6.4244404e-08, -0.7348703, 0.6782077, 0.49182108, -0.59051293, -0.6398488, 0, 397.28677, 574.6449)
+light_energy = 0.215
+shadow_enabled = true
+
+[node name="Camera3D" type="Camera3D" parent="." unique_id=1352449817]
+transform = Transform3D(0.997339, 0, -0.07290393, 0, 1, 0, 0.07290393, 0, 0.997339, 0, 25.506516, 98.473206)
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1691180418]
+environment = SubResource("Environment_mqlo2")

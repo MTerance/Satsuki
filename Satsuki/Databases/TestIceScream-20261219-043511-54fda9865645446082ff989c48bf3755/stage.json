@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "stageId": "uid://b4r30oe4jailx",
+  "name": "TestIceScream",
+  "scenePath": "res://Scenes/Locations/TestIceScream.tscn",
+  "captureRevision": "9afa9973bda311be6ae884e159d00e610f59a6c5d3e4822f213d9e6776a5e16b",
+  "exportedAtUtc": "2026-12-19T04:35:11.7558465Z",
+  "map": {
+    "imageFile": "stage.png",
+    "widthPx": 1360,
+    "heightPx": 2048,
+    "imageSha256": "62a6246b71f4093c3509df44f6b4204b50751d733728633338b91ccb85996126",
+    "bounds": {
+      "minX": -208.16959,
+      "maxX": 148.50687,
+      "minZ": -193.58023,
+      "maxZ": 343.53256
+    },
+    "geometryHeightRange": {
+      "minY": -3.5898132,
+      "maxY": 97.97212
+    },
+    "projection": "orthographic",
+    "imageXAxis": "\u002BX",
+    "imageYAxis": "\u002BZ"
+  }
+}
