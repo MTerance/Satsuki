@@ -104,6 +104,13 @@ namespace AkibaQuiz.Api.Navigation
                             .Permission(QuizPermissions.ViewQuizCatalog));
 
                     // ==================================
+                    menu.Add(
+                        _localizer["Plateaux"],
+                        "3.7",
+                        item => item
+                            .Action("Index", "BoardLayoutCatalog", new { area = "AkibaQuiz.Api" })
+                            .Permission(QuizPermissions.ViewQuizCatalog));
+
                     // 4. CATEGORIES ET TAGS
                     // ==================================
 

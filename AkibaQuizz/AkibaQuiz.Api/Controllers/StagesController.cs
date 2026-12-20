@@ -60,11 +60,13 @@ public sealed class StagesController(IStageService stages) : ControllerBase
     public async Task<IActionResult> Import([FromForm(Name="package")] IFormFile? package,CancellationToken ct)
     {
         if (package is null || package.Length<=0 || package.Length>StagePackageReader.MaxArchiveBytes)
-            return BadRequest(new {error="Un package ZIP SSS est requis (18 Mio maximum)."});
+            return BadRequest(new {error="Un package ZIP SSS est requis (22 Mio maximum)."});
         await using var stream=package.OpenReadStream();
         var result=await stages.ImportAsync(stream,ct);
-        return result.Created
-            ? CreatedAtAction(nameof(Capture),new {id=result.Detail.Capture.Id},result)
-            : Ok(result);
+        if (!result.Created) return Ok(result);
+        if (result.Geometry is not null)
+            return CreatedAtAction(nameof(StageGeometriesController.Detail),"StageGeometries",
+                new {id=result.Geometry.Geometry.Id},result);
+        return CreatedAtAction(nameof(Capture),new {id=result.Detail.Capture.Id},result);
     }
 }

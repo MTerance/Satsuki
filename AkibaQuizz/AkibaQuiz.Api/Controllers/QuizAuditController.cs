@@ -47,7 +47,7 @@ namespace AkibaQuiz.Api.Controllers
             if (!string.IsNullOrEmpty(query.EntityType) &&
                 query.EntityType is not
                     ("QuestionAnswer" or "QCM" or
-                     "Game" or "Category" or "Tag" or "Challenge" or "StageCapture"))
+                     "Game" or "Category" or "Tag" or "Challenge" or "StageCapture" or "StageGeometryRevision" or "BoardLayout"))
             {
                 return BadRequest(
                     "Type d'entité invalide.");

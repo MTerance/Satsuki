@@ -15,6 +15,13 @@ public sealed class SqliteReadinessHealthCheck(
         RequiredSchema = new(
             StringComparer.OrdinalIgnoreCase)
         {
+            ["BoardLayouts"] = ["Id","IdGeometry","Name","Revision","CreatedAtUtc","UpdatedAtUtc"],
+            ["BoardLayoutCells"] = ["IdBoard","IdGeometry","CellId","SurfaceId","U","V","RotationDegrees","Label"],
+            ["BoardLayoutGrids"] = ["IdBoard","IdGeometry","SurfaceId","Snap","Step"],
+            ["StageGeometryRevisions"] = ["Id","IdStage","IdCapture","ProfileId","VersionNumber","SurfaceRevision",
+                "ExportedAtUtc","ImportedAtUtc","ManifestJson","SurfaceCount","ConnectionCount"],
+            ["StageGeometrySurfaces"] = ["IdGeometry","SurfaceId","Name","Level","PlacementAllowed","TraversalAllowed"],
+            ["StageGeometryConnections"] = ["IdGeometry","ConnectionId","Name","Kind","Bidirectional","FromSurfaceId","ToSurfaceId","FromU","FromV","ToU","ToV"],
             ["StageDecorations"] = ["Id", "StageId", "CreatedAtUtc"],
             ["StageMapImages"] = ["Sha256", "WidthPx", "HeightPx", "Png"],
             ["StageCaptures"] = ["Id", "IdStage", "VersionNumber", "CaptureRevision", "Name", "ScenePath",

@@ -16,7 +16,7 @@
             <form method="post" enctype="multipart/form-data" action="@Url.Action("Import","StageCatalog",new {area})">
                 @Html.AntiForgeryToken()
                 <div asp-validation-summary="All" class="text-danger" role="alert"></div>
-                <label for="stagePackage" class="form-label">Package SSS (.zip, stage.json + stage.png, 18 Mio maximum)</label>
+                <label for="stagePackage" class="form-label">Package SSS (.zip, stage.json + stage.png, surfaces et liaisons en option, 22 Mio maximum)</label>
                 <div class="d-flex flex-wrap gap-2">
                     <input type="file" id="stagePackage" name="package" required accept=".zip,application/zip" class="form-control" />
                     <button class="akiba-btn akiba-btn-primary" type="submit">Importer la capture</button>

@@ -1,0 +1,22 @@
+@using AkibaQuiz.Contracts.Models.Stages
+@using AkibaQuiz.Api.Admin.Shared
+@model StageGeometryDetail
+@{
+    const string area="AkibaQuiz.Api";
+    ViewData["Title"]="Créer un plateau";
+}
+@await Html.PartialAsync("../Shared/AkibaAdmin/_AdminResources.cshtml",new AdminResourcesVm { LoadJavaScript=false })
+<div class="akiba-admin">
+    @await Html.PartialAsync("../Shared/AkibaAdmin/_PageHeader.cshtml",new PageHeaderVm { Title="Créer un plateau", Subtitle=$"Géométrie #{Model.Geometry.Id} — v{Model.Geometry.VersionNumber}" })
+    <section class="akiba-section akiba-card">
+        <p>Ce plateau restera attaché à cette révision. La géométrie du décor ne sera pas modifiée.</p>
+        <form method="post" action="@Url.Action("CreateSave",new{area})">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="idGeometry" value="@Model.Geometry.Id" />
+            <label for="boardName" class="form-label">Nom du plateau</label>
+            <input id="boardName" class="form-control mb-3" name="name" required maxlength="120" />
+            <button type="submit" class="akiba-btn akiba-btn-primary">Créer le brouillon</button>
+            <a class="akiba-btn akiba-btn-secondary" href="@Url.Action("Detail","StageGeometryCatalog",new{area,id=Model.Geometry.Id})">Annuler</a>
+        </form>
+    </section>
+</div>

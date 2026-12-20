@@ -134,7 +134,11 @@ public sealed class Startup : StartupBase
         services.AddScoped<IGameRepository, GameRepository>();
         services.AddScoped<IMultimodeGameRepository, MultimodeGameRepository>();
         services.AddScoped<IMultimodeGameService, MultimodeGameService>();
+        services.AddScoped<IBoardLayoutRepository, BoardLayoutRepository>();
+        services.AddScoped<IBoardLayoutService, BoardLayoutService>();
         services.AddScoped<IStageRepository, StageRepository>();
+        services.AddScoped<IStageGeometryRepository, StageGeometryRepository>();
+        services.AddScoped<IStageGeometryService, StageGeometryService>();
         services.AddScoped<IStageService, StageService>();
         services.AddScoped<IChallengeRepository, ChallengeRepository>();
         services.AddScoped<IChallengeService, ChallengeService>();

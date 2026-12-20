@@ -1,0 +1,86 @@
+@using AkibaQuiz.Contracts.Models.Boards
+@using AkibaQuiz.Api.Admin.Shared
+@model BoardLayoutEditor
+@{
+    const string area="AkibaQuiz.Api";
+    var b=Model.Draft.Board;
+    var canEdit=ViewData["CanEdit"] is true;
+    ViewData["Title"]="Board Designer";
+}
+@await Html.PartialAsync("../Shared/AkibaAdmin/_AdminResources.cshtml",new AdminResourcesVm { LoadJavaScript=false })
+<style asp-src="~/AkibaQuiz.Api/css/akiba-board-layout.css" asp-append-version="true" at="Head"></style>
+<script asp-src="~/AkibaQuiz.Api/js/akiba-board-layout.js" asp-append-version="true" type="module" at="Foot"></script>
+<div class="akiba-admin board-layout" id="board-layout"
+     data-data-url="@Url.Action("Data",new{area,id=b.Id})"
+     data-save-url="@Url.Action("Save",new{area,id=b.Id})"
+     data-map-url="@Url.Action("Map","StageCatalog",new{area,id=b.IdCapture})"
+     data-can-edit="@(canEdit?"true":"false")">
+    <div class="bl-heading">
+        <div>
+            <a href="@Url.Action("Index",new{area})">← Plateaux</a>
+            <h1>Board Designer</h1>
+            <div>@b.StageName · Géométrie #@b.IdGeometry v@b.GeometryVersion · Brouillon <span id="bl-revision">@b.Revision</span></div>
+        </div>
+        <button id="bl-save" type="button" class="akiba-btn akiba-btn-primary" disabled>Enregistrer</button>
+    </div>
+    <form id="bl-token" hidden>@Html.AntiForgeryToken()</form>
+    <div class="bl-toolbar">
+        <label>Plateau <input id="bl-name" maxlength="120" value="@b.Name" /></label>
+        <label>Niveau <select id="bl-level"></select></label>
+        <label><input id="bl-transit" type="checkbox" checked /> Transit</label>
+        <label><input id="bl-links" type="checkbox" checked /> Liaisons SSS</label>
+        <button type="button" id="bl-fit">Ajuster</button>
+        <button type="button" id="bl-minus" aria-label="Dézoomer">−</button>
+        <span id="bl-zoom">100 %</span>
+        <button type="button" id="bl-plus" aria-label="Zoomer">+</button>
+    </div>
+    <div class="bl-workspace">
+        <section class="bl-map">
+            <canvas id="bl-canvas" tabindex="0" aria-label="Plan du décor et cases. Utiliser aussi les champs U et V pour modifier les positions."></canvas>
+            <div class="bl-mapfooter">
+                <span><i class="bl-play"></i> Jeu</span><span><i class="bl-transit"></i> Transit</span><span><i class="bl-only"></i> Cases seules</span><span><i class="bl-other"></i> Non jouable</span>
+                <span id="bl-pointer">X — · Y — · Z —</span>
+            </div>
+        </section>
+        <aside class="bl-inspector">
+            <fieldset id="bl-surface-fields" disabled>
+                <legend>Surface active</legend>
+                <label>Surface <select id="bl-surface"></select></label>
+                <div id="bl-surface-info" class="bl-info"></div>
+                <button id="bl-focus" type="button">Centrer et zoomer</button>
+                <label><input type="checkbox" id="bl-snap" checked /> Grille magnétique</label>
+                <label>Pas local (unités Godot) <input type="number" id="bl-step" min=".05" max="1000" step="any" value="2" /></label>
+            </fieldset>
+            <fieldset id="bl-tools" disabled>
+                <legend>Outils</legend>
+                <div class="bl-tools">
+                    <button id="bl-select" type="button" aria-pressed="true">Sélection</button>
+                    <button id="bl-add" type="button" aria-pressed="false">+ Case</button>
+                    <button id="bl-move" type="button" aria-pressed="false">Déplacer</button>
+                    <button id="bl-pan" type="button" aria-pressed="false">Défiler</button>
+                </div>
+                <p id="bl-help">Sélectionnez un niveau et une surface.</p>
+            </fieldset>
+            <fieldset id="bl-cell-fields" disabled>
+                <legend>Case sélectionnée</legend>
+                <label>Libellé <input id="bl-label" maxlength="80" /></label>
+                <div class="bl-coords">
+                    <label>U <input id="bl-u" type="number" min="0" max="1" step="any" /></label>
+                    <label>V <input id="bl-v" type="number" min="0" max="1" step="any" /></label>
+                </div>
+                <label>Rotation locale (°) <input id="bl-rotation" type="number" min="0" max="359.999999" step="any" /></label>
+                <div id="bl-position" class="bl-info">X — · Y — · Z —</div>
+                <div class="bl-tools">
+                    <button id="bl-duplicate" type="button">Dupliquer puis placer</button>
+                    <button id="bl-delete" type="button">Supprimer</button>
+                </div>
+            </fieldset>
+            <fieldset>
+                <legend>Cases <span id="bl-count">0</span></legend>
+                <label>Choisir une case <select id="bl-cell-list" size="6"></select></label>
+            </fieldset>
+        </aside>
+    </div>
+    <div class="bl-status" id="bl-status" role="status" aria-live="polite">Chargement du plateau…</div>
+    <small>Vue orthographique de référence, non découpée par étage. Les coordonnées Y proviennent des surfaces SSS ; les symboles représentent les centres des cases, pas leur encombrement physique.</small>
+</div>

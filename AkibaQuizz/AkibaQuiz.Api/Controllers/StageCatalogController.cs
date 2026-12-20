@@ -42,13 +42,15 @@ public sealed class StageCatalogController(IStageService stages,IAuthorizationSe
     {
         if (!await CanViewAsync() || !await CanManageAsync()) return Forbid();
         if (package is null || package.Length<=0 || package.Length>StagePackageReader.MaxArchiveBytes)
-            ModelState.AddModelError("","Sélectionner un ZIP Stage Studio de 18 Mio maximum.");
+            ModelState.AddModelError("","Sélectionner un ZIP Stage Studio de 22 Mio maximum.");
         if (ModelState.IsValid)
         {
             try
             {
                 await using var stream=package!.OpenReadStream();
                 var result=await stages.ImportAsync(stream,ct);
+                if(result.Geometry is not null)
+                    return RedirectToAction("Detail","StageGeometryCatalog",new {area="AkibaQuiz.Api",id=result.Geometry.Geometry.Id});
                 return RedirectToAction(nameof(Detail),new {area="AkibaQuiz.Api",id=result.Detail.Capture.Id});
             }
             catch (ApiValidationException ex) { ModelState.AddModelError("",ex.Message); }

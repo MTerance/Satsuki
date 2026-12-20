@@ -59,8 +59,14 @@ public sealed record StageHistoryPage(long IdStage, string StageId, IReadOnlyLis
     public long TotalPages => (TotalCount + PageSize - 1) / PageSize;
 }
 public sealed record StageCaptureDetail(StageCaptureSummary Capture, StageManifest Manifest);
-public sealed record StageImportResult(bool Created, StageCaptureDetail Detail);
+public sealed record StageImportResult(bool Created, StageCaptureDetail Detail)
+{
+    public StageGeometryImportResult? Geometry { get; init; }
+}
 
 // Binary data never included in catalogue/detail JSON.
-public sealed record StagePackage(StageManifest Manifest, string ManifestJson, string SemanticSha256, byte[] Png);
+public sealed record StagePackage(StageManifest Manifest, string ManifestJson, string SemanticSha256, byte[] Png)
+{
+    public StageGeometryPackage? Geometry { get; init; }
+}
 public sealed record StageCaptureFile(StageCaptureDetail Detail, byte[] Png);

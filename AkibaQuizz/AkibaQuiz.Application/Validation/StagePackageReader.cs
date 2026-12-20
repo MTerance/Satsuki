@@ -13,8 +13,8 @@ public static class StagePackageReader
 {
     public const int MaxManifestBytes = 64 * 1024;
     public const int MaxPngBytes = 16 * 1024 * 1024;
-    public const int MaxArchiveBytes = 18 * 1024 * 1024;
-    public const int MaxRequestBytes = 19 * 1024 * 1024;
+    public const int MaxArchiveBytes = 22 * 1024 * 1024;
+    public const int MaxRequestBytes = 23 * 1024 * 1024;
     public const int MaxDimension = 4096;
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -59,7 +59,7 @@ public static class StagePackageReader
         return result;
     }
 
-    // Only the two exact filenames, at the root or inside a single top-level directory.
+    // Exact F1 pair or F2.3 triple, at root or inside one top-level directory.
     // No extraction to disk and no user-controlled destination paths.
     public static async Task<StagePackage> ReadAsync(Stream input, CancellationToken ct)
     {
@@ -68,8 +68,8 @@ public static class StagePackageReader
             var archiveBytes = await ReadBoundedAsync(input, MaxArchiveBytes, ct);
             using var mem = new MemoryStream(archiveBytes, writable: false);
             using var zip = new ZipArchive(mem, ZipArchiveMode.Read);
-            if (zip.Entries.Count is < 2 or > 3) throw Invalid("Le ZIP doit contenir stage.json et stage.png uniquement.");
-            ZipArchiveEntry? jsonEntry = null, pngEntry = null;
+            if (zip.Entries.Count is < 2 or > 4) throw Invalid("Le ZIP doit contenir stage.json, stage.png et éventuellement stage-surfaces.json.");
+            ZipArchiveEntry? jsonEntry = null, pngEntry = null, geometryEntry = null;
             string? prefix = null, directory = null;
             foreach (var entry in zip.Entries)
             {
@@ -88,11 +88,12 @@ public static class StagePackageReader
                 }
                 var entryPrefix = parts.Length == 2 ? parts[0] + "/" : "";
                 prefix ??= entryPrefix;
-                if (prefix != entryPrefix) throw Invalid("Les deux fichiers doivent se trouver dans le même répertoire.");
+                if (prefix != entryPrefix) throw Invalid("Tous les fichiers doivent se trouver dans le même répertoire.");
                 switch (parts[^1])
                 {
                     case "stage.json" when jsonEntry is null: jsonEntry = entry; break;
                     case "stage.png" when pngEntry is null: pngEntry = entry; break;
+                    case "stage-surfaces.json" when geometryEntry is null: geometryEntry = entry; break;
                     default: throw Invalid("Fichier ZIP inattendu ou dupliqué.");
                 }
             }
@@ -110,7 +111,15 @@ public static class StagePackageReader
             // must not create another version. Every other normalized field participates.
             var semantic = Serialize(manifest with { ExportedAtUtc = DateTimeOffset.UnixEpoch });
             var digest = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(semantic))).ToLowerInvariant();
-            return new StagePackage(manifest, Serialize(manifest), digest, png);
+            StageGeometryPackage? geometry = null;
+            if (geometryEntry is not null)
+            {
+                var bytes=await ReadEntryAsync(geometryEntry,StageGeometryReader.MaxManifestBytes,ct);
+                var geometryJson=new UTF8Encoding(false,true).GetString(bytes);
+                if (geometryJson.StartsWith('\uFEFF')) geometryJson=geometryJson[1..];
+                geometry=StageGeometryReader.Read(geometryJson,manifest,ct);
+            }
+            return new StagePackage(manifest, Serialize(manifest), digest, png) { Geometry=geometry };
         }
         catch (Exception ex) when (ex is InvalidDataException or JsonException or DecoderFallbackException
             or EndOfStreamException or NotSupportedException)

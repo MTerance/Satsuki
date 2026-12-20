@@ -138,9 +138,19 @@ public sealed class StageRepository(SqliteConnectionFactory factory, IAuditActor
         {
             if (previous.SemanticSha256 != package.SemanticSha256)
                 throw new ApiConflictException("Cette révision SSS existe avec un autre contenu. Aucun écrasement effectué.");
+            // The retained image must still be identical before attaching a new revision.
+            if (package.Geometry is not null)
+            {
+                var png=await db.ExecuteScalarAsync<byte[]>(new CommandDefinition(
+                    "SELECT Png FROM StageMapImages WHERE Sha256=@ImageSha256",new {previous.ImageSha256},tx,cancellationToken:ct));
+                if(png is null||!png.AsSpan().SequenceEqual(package.Png))
+                    throw new ApiConflictException("Le PNG conservé ne correspond plus à la capture.");
+            }
             var detail = previous.Detail();
+            var geometry = package.Geometry is null ? null : await StageGeometryRepository.ImportAsync(
+                db,tx,detail.Capture,package.Geometry,actorProvider.GetCurrent(),ct);
             tx.Commit();
-            return new StageImportResult(false,detail);
+            return new StageImportResult(geometry?.Created==true,detail) { Geometry=geometry };
         }
 
         // Deduplicate exact PNGs by SHA-256. Still verify the existing binary for integrity.
@@ -174,7 +184,9 @@ public sealed class StageRepository(SqliteConnectionFactory factory, IAuditActor
         await AuditSqlWriter.WriteAsync(db,tx,actor,"StageCapture",captureId,"Create",ct,
             JsonSerializer.Serialize(new {newName=m.Name,newRevision=version,
                 stageId=m.StageId,captureRevision=m.CaptureRevision,imageSha256=m.Map.ImageSha256}));
+        var importedGeometry = package.Geometry is null ? null : await StageGeometryRepository.ImportAsync(
+            db,tx,result.Capture,package.Geometry,actor,ct);
         tx.Commit();
-        return new StageImportResult(true,result);
+        return new StageImportResult(true,result) { Geometry=importedGeometry };
     }
 }

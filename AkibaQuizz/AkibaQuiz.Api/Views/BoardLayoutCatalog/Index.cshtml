@@ -1,0 +1,39 @@
+@using AkibaQuiz.Contracts.Models.Boards
+@using AkibaQuiz.Api.Admin.Shared
+@model BoardLayoutPage
+@{
+    const string area="AkibaQuiz.Api";
+    ViewData["Title"]="Plateaux";
+}
+@await Html.PartialAsync("../Shared/AkibaAdmin/_AdminResources.cshtml",new AdminResourcesVm { LoadJavaScript=false })
+<div class="akiba-admin">
+    @await Html.PartialAsync("../Shared/AkibaAdmin/_PageHeader.cshtml",new PageHeaderVm { Title="Plateaux", Subtitle="Akiba Rush / Akiba Quest — brouillons géométriques" })
+    <div class="akiba-section akiba-card">
+        <p>Pour créer un plateau, ouvrez un décor, puis une révision de géométrie et cliquez sur Créer un plateau.</p>
+        <a class="akiba-btn akiba-btn-primary" href="@Url.Action("Index","StageCatalog",new{area})">Choisir un décor</a>
+    </div>
+    <div class="akiba-section akiba-card">
+        <h2 class="akiba-section-title">Brouillons (@Model.TotalCount)</h2>
+        @if(Model.Items.Count==0){<p>Aucun plateau créé.</p>}
+        else
+        {
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead><tr><th>Nom</th><th>Décor</th><th>Géométrie</th><th>Cases</th><th>Révision</th><th></th></tr></thead>
+                    <tbody>
+                    @foreach(var b in Model.Items)
+                    {
+                        <tr><td>@b.Name</td><td>@b.StageName</td><td><a href="@Url.Action("Detail","StageGeometryCatalog",new{area,id=b.IdGeometry})">#@b.IdGeometry / v@b.GeometryVersion</a></td><td>@b.CellCount</td><td>@b.Revision</td>
+                            <td><a class="akiba-btn akiba-btn-secondary" href="@Url.Action("Edit",new{area,id=b.Id})">Ouvrir</a></td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+            <nav class="d-flex align-items-center gap-3">
+                @if(Model.Page>1){<a href="@Url.Action("Index",new{area,page=Model.Page-1,pageSize=Model.PageSize})">Précédent</a>}
+                <span>Page @Model.Page / @Math.Max(1L,Model.TotalPages)</span>
+                @if(Model.Page<Model.TotalPages){<a href="@Url.Action("Index",new{area,page=Model.Page+1,pageSize=Model.PageSize})">Suivant</a>}
+            </nav>
+        }
+    </div>
+</div>

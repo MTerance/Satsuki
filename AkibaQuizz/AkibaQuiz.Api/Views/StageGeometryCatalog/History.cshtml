@@ -1,0 +1,50 @@
+@using AkibaQuiz.Api.Admin.Shared
+@using AkibaQuiz.Contracts.Models.Stages
+@model StageGeometryPage
+@{
+    const string area="AkibaQuiz.Api";
+    ViewData["Title"]="Révisions des surfaces";
+    string PageUrl(int page)=>Url.Action("History","StageGeometryCatalog",new {area,id=Model.IdCapture,page,pageSize=Model.PageSize}) ?? "#";
+}
+@await Html.PartialAsync("../Shared/AkibaAdmin/_AdminResources.cshtml",new AdminResourcesVm { LoadJavaScript=false })
+<div class="akiba-admin">
+    @await Html.PartialAsync("../Shared/AkibaAdmin/_PageHeader.cshtml",new PageHeaderVm { Title="Révisions des surfaces", Subtitle=$"Capture #{Model.IdCapture} — {Model.TotalCount} révision(s)" })
+    <nav class="akiba-section d-flex flex-wrap gap-2">
+        <a class="akiba-btn akiba-btn-secondary" href="@Url.Action("Detail","StageCatalog",new {area,id=Model.IdCapture})">Retour au plan</a>
+        <a class="akiba-btn akiba-btn-secondary" href="@Url.Action("Index","StageCatalog",new {area})">Catalogue des décors</a>
+    </nav>
+    <section class="akiba-section akiba-card">
+        <p>Les révisions sont importées, immuables et distinctes des plateaux publiés.</p>
+        @if(Model.Items.Count==0)
+        {
+            <p>Aucune géométrie importée pour cette capture. Importer un ZIP avec stage-surfaces.json depuis le catalogue des décors.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead><tr><th>Révision AQW</th><th>Profil SSS</th><th>Surfaces</th><th>Liaisons</th><th>Import UTC</th><th></th></tr></thead>
+                    <tbody>
+                    @foreach(var item in Model.Items)
+                    {
+                        <tr>
+                            <td>v@(item.VersionNumber) (#@item.Id)</td>
+                            <td><code>@item.ProfileId</code></td>
+                            <td>@item.SurfaceCount</td><td>@item.ConnectionCount</td><td>@item.ImportedAtUtc</td>
+                            <td><a class="akiba-btn akiba-btn-primary" href="@Url.Action("Detail","StageGeometryCatalog",new {area,id=item.Id})">Consulter</a></td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+        @if(Model.Page>1||Model.TotalPages>1)
+        {
+            <nav class="d-flex gap-2 align-items-center" aria-label="Pagination">
+                @if(Model.Page>1){<a class="akiba-btn akiba-btn-secondary" href="@PageUrl(Model.Page-1)">Précédent</a>}
+                <span>Page @Model.Page / @Math.Max(1L,Model.TotalPages)</span>
+                @if(Model.Page<Model.TotalPages&&Model.Page<int.MaxValue){<a class="akiba-btn akiba-btn-secondary" href="@PageUrl(Model.Page+1)">Suivant</a>}
+            </nav>
+        }
+    </section>
+</div>

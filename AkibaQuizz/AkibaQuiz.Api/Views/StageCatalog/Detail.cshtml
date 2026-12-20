@@ -16,6 +16,7 @@
     <nav class="akiba-section d-flex flex-wrap gap-2">
         <a class="akiba-btn akiba-btn-secondary" href="@Url.Action("Index","StageCatalog",new {area})">Catalogue des décors</a>
         <a class="akiba-btn akiba-btn-secondary" href="@Url.Action("History","StageCatalog",new {area,id=c.IdStage})">Historique</a>
+        <a class="akiba-btn akiba-btn-secondary" href="@Url.Action("History","StageGeometryCatalog",new {area,id=c.Id})">Révisions des surfaces</a>
         <a class="akiba-btn akiba-btn-primary" href="@Url.Action("Package","StageCatalog",new {area,id=c.Id})">Exporter JSON + PNG</a>
     </nav>
     <div class="row g-3">
@@ -41,7 +42,7 @@
                     <dt>Révision SSS</dt><dd style="overflow-wrap:anywhere"><code>@c.CaptureRevision</code></dd>
                     <dt>SHA-256 du PNG</dt><dd style="overflow-wrap:anywhere"><code>@c.ImageSha256</code></dd>
                 </dl>
-                <p class="akiba-muted mb-0">Cette capture est une référence spatiale immuable ; elle ne contient pas de cases, de connexions ou d'arènes.</p>
+                <p class="akiba-muted mb-0">Cette capture est une référence spatiale immuable ; ses révisions de surfaces et liaisons sont consultables séparément. Elle ne contient pas de cases de jeu ni d’arènes.</p>
             </div>
         </section>
     </div>
