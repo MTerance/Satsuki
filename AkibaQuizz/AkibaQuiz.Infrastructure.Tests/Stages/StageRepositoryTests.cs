@@ -470,6 +470,7 @@ public sealed class StageRepositoryTests
             await db.OpenAsync();
             var oldAudit=await db.ExecuteScalarAsync<long>("SELECT seq FROM sqlite_sequence WHERE name='AuditEvents'");
             await db.ExecuteAsync(ReadRepoFile("database/migrations/006_MvpF4_BoardDesigner.sql"));
+            await db.ExecuteAsync(ReadRepoFile("database/migrations/007_MvpF5_BoardNetwork.sql"));
             Assert.Equal(oldAudit,await db.ExecuteScalarAsync<long>("SELECT seq FROM sqlite_sequence WHERE name='AuditEvents'"));
             Assert.Equal(2L,await db.ExecuteScalarAsync<long>("SELECT count(*) FROM StageGeometrySurfaces"));
             Assert.Equal(1L,await db.ExecuteScalarAsync<long>("SELECT count(*) FROM StageMapImages"));
@@ -551,6 +552,7 @@ public sealed class StageRepositoryTests
         await using(var db=fx.Open())
         {
             await db.OpenAsync();await db.ExecuteAsync(ReadRepoFile("database/migrations/006_MvpF4_BoardDesigner.sql"));
+            await db.ExecuteAsync(ReadRepoFile("database/migrations/007_MvpF5_BoardNetwork.sql"));
         }
         var service=new BoardLayoutService(new BoardLayoutRepository(new SqliteConnectionFactory(fx.Pathname)),fx.Geometry,fx.Service,new Actor("mvp-f4"));
         var editor=await service.CreateAsync(new(){IdGeometry=imported.Geometry!.Geometry.Id,Name="Test réel"},Ct);
@@ -563,5 +565,135 @@ public sealed class StageRepositoryTests
         Assert.Equal(33,saved.Geometry.Manifest.Surfaces.Count);
         Assert.Equal(45,saved.Geometry.Manifest.Connections.Count);
         Assert.Equal(imported.Detail.Manifest.Map.ImageSha256,saved.Capture.Manifest.Map.ImageSha256);
+    }
+
+    [Fact]
+    public async Task F5_MigratesExistingDraftAndPersistsTraversalsAtomically()
+    {
+        var path=Environment.GetEnvironmentVariable("AKIBA_MVP_F3_STAGE_ZIP");
+        if(string.IsNullOrEmpty(path))return;
+        await using var fx=new Fixture();await fx.InitializeAsync(geometry:true);
+        await using var stream=File.OpenRead(path);
+        var imported=await fx.Service.ImportAsync(stream,Ct);
+        var g=(await fx.Geometry.GetAsync(imported.Geometry!.Geometry.Id,Ct))!;
+        var manifest=g.Manifest;
+        var a=manifest.Surfaces.Single(s=>s.Name=="Surface 8");
+        var transit=manifest.Surfaces.Single(s=>s.Name=="Surface 17");
+        var b=manifest.Surfaces.Single(s=>s.Name=="Surface 12");
+        var cidA=Guid.NewGuid().ToString("D");var cidB=Guid.NewGuid().ToString("D");
+        const long id=1;
+        await using(var db=fx.Open())
+        {
+            await db.OpenAsync();
+            await db.ExecuteAsync(ReadRepoFile("database/migrations/006_MvpF4_BoardDesigner.sql"));
+            await db.ExecuteAsync("""
+                INSERT INTO BoardLayouts(Id,IdGeometry,Name,Revision,CreatedAtUtc,UpdatedAtUtc) VALUES(1,@geometry,'Old',2,'x','y');
+                INSERT INTO BoardLayoutCells(IdBoard,IdGeometry,CellId,SurfaceId,U,V,RotationDegrees,Label)
+                    VALUES(1,@geometry,@cidA,@sa,.5,.5,90,'Old A'),(1,@geometry,@cidB,@sb,.5,.5,0,'Old B');
+                INSERT INTO BoardLayoutGrids(IdBoard,IdGeometry,SurfaceId,Snap,Step) VALUES(1,@geometry,@sa,1,2);
+                """,new{geometry=g.Geometry.Id,cidA,cidB,sa=a.Id.ToLowerInvariant(),sb=b.Id.ToLowerInvariant()});
+            var oldAudit=await db.ExecuteScalarAsync<long>("SELECT count(*) FROM AuditEvents");
+            await db.ExecuteAsync(ReadRepoFile("database/migrations/007_MvpF5_BoardNetwork.sql"));
+            Assert.Equal(2L,await db.ExecuteScalarAsync<long>("SELECT Revision FROM BoardLayouts"));
+            Assert.Equal(2L,await db.ExecuteScalarAsync<long>("SELECT count(*) FROM BoardLayoutCells WHERE Diameter IS NULL AND Role='Normal'"));
+            Assert.Equal(oldAudit,await db.ExecuteScalarAsync<long>("SELECT count(*) FROM AuditEvents"));
+            Assert.Empty(await db.QueryAsync("PRAGMA foreign_key_check"));
+        }
+        var service=new BoardLayoutService(new BoardLayoutRepository(new SqliteConnectionFactory(fx.Pathname)),fx.Geometry,fx.Service,new Actor("mvp-f5"));
+        var old=(await service.GetAsync(id,Ct))!;
+        Assert.Equal(2,old.Draft.Network.DefaultDiameter);
+        Assert.Equal(2,old.Draft.Cells.Count);Assert.Single(old.Draft.Grids);Assert.Empty(old.Draft.Network.Links);
+        Assert.Equal(90,old.Draft.Cells.Single(c=>c.Placement.CellId==cidA).Placement.RotationDegrees);
+        BoardLinkStep Step(StageSurface x,StageSurface y)
+        {
+            var c=manifest.Connections.First(c=>
+                (c.From.SurfaceId==x.Id&&c.To.SurfaceId==y.Id)||(c.From.SurfaceId==y.Id&&c.To.SurfaceId==x.Id));
+            return new(){ConnectionId=c.Id,Reverse=c.From.SurfaceId!=x.Id};
+        }
+        var link=new BoardLinkInput{LinkId=Guid.NewGuid().ToString("D"),FromCellId=cidA,ToCellId=cidB,
+            Bidirectional=true,Steps=[Step(a,transit),Step(transit,b)]};
+        var placements=old.Draft.Cells.Select(c=>c.Placement.CellId==cidA
+            ?c.Placement with{Diameter=3,Role="Start"}:c.Placement with{Role="Finish"}).ToList();
+        var request=new SaveBoardLayoutRequest{ExpectedRevision=2,Name="F5",Cells=placements,Grids=old.Draft.Grids.ToList(),
+            Network=new(){DefaultDiameter=4,MinimumSpacing=.25,Links=[link]}};
+        await Assert.ThrowsAsync<ApiValidationException>(()=>service.SaveAsync(id,request with
+        {Network=request.Network! with{Links=[link with{Steps=[]}]}},Ct));
+        await Assert.ThrowsAsync<ApiValidationException>(()=>service.SaveAsync(id,request with
+        {Network=request.Network! with{Links=[link with{Steps=[link.Steps[1],link.Steps[0]]}]}},Ct));
+        await Assert.ThrowsAsync<ApiValidationException>(()=>service.SaveAsync(id,request with{Cells=[placements[0]]},Ct));
+        var saved=await service.SaveAsync(id,request,Ct);
+        Assert.Equal(3L,saved.Draft.Board.Revision);
+        Assert.Equal(4,saved.Draft.Network.DefaultDiameter);Assert.Equal(.25,saved.Draft.Network.MinimumSpacing);
+        Assert.Equal(2,Assert.Single(saved.Draft.Network.Links).Steps.Count);
+        var points=Assert.Single(saved.Draft.Paths).Points;
+        Assert.Equal(6,points.Count);
+        Assert.Equal(a.Center,points[0]);Assert.Equal(b.Center,points[^1]);
+        Assert.NotEqual(points[0].Y,points[^1].Y);
+        Assert.Contains(saved.Draft.Validation.Rush,x=>x.Code=="FORCED_REVERSE");
+        await Assert.ThrowsAsync<ApiConflictException>(()=>service.SaveAsync(id,request,Ct));
+        await Assert.ThrowsAsync<ApiConflictException>(()=>service.SaveAsync(id,request with{ExpectedRevision=3,Network=null},Ct));
+        await using(var db=fx.Open())
+        {
+            await db.OpenAsync();
+            Assert.Equal(1L,await db.ExecuteScalarAsync<long>("SELECT count(*) FROM BoardLayoutLinks"));
+            Assert.Equal(2L,await db.ExecuteScalarAsync<long>("SELECT count(*) FROM BoardLayoutLinkSteps"));
+            await db.ExecuteAsync("""
+                CREATE TRIGGER TestFailF5 BEFORE INSERT ON AuditEvents
+                WHEN NEW.EntityType='BoardLayout' AND NEW.Action='Update'
+                BEGIN SELECT RAISE(ABORT,'test audit failure'); END;
+                """);
+        }
+        await Assert.ThrowsAsync<SqliteException>(()=>service.SaveAsync(id,request with
+        {ExpectedRevision=3,Network=request.Network! with{Links=[],DefaultDiameter=10}},Ct));
+        var after=(await service.GetAsync(id,Ct))!;
+        Assert.Equal(3L,after.Draft.Board.Revision);
+        Assert.Equal(4,after.Draft.Network.DefaultDiameter);
+        Assert.Single(after.Draft.Network.Links);
+        Assert.Equal(points.ToArray(),Assert.Single(after.Draft.Paths).Points.ToArray());
+        await using var verify=fx.Open();await verify.OpenAsync();
+        Assert.Empty(await verify.QueryAsync("PRAGMA foreign_key_check"));
+        Assert.Equal("ok",await verify.ExecuteScalarAsync<string>("PRAGMA integrity_check"));
+    }
+
+    [Fact]
+    public void F5_PhysicalFootprintsAndGraphDiagnostics()
+    {
+        var sid=Guid.NewGuid().ToString("D");
+        var surface=new StageSurface
+        {
+            Id=sid,Name="Plan",Level="1",Center=new(){X=0,Y=10,Z=0},RotationDegrees=new(){X=0,Y=0,Z=0},
+            Width=20,Depth=20,PlacementAllowed=true,TraversalAllowed=true,
+            AxisU=new(){X=1,Y=0,Z=0},AxisV=new(){X=0,Y=0,Z=1},Normal=new(){X=0,Y=1,Z=0},
+            Vertices=[],TriangleIndices=[]
+        };
+        var other=surface with{Id=Guid.NewGuid().ToString("D"),Level="2",Center=new(){X=0,Y=20,Z=0}};
+        var manifest=new StageGeometryManifest{SchemaVersion=2,StageId="test",CaptureRevision="",ImageSha256="",
+            ProfileId="",CoordinateSystem=new(){Handedness="right",Up="+Y",Forward="-Z",Right="+X",Units="world_units",EulerOrder="YXZ"},
+            SpatialValidation="test",Surfaces=[surface,other],Connections=[],SurfaceRevision="",ExportedAtUtc=DateTimeOffset.UtcNow};
+        BoardCell Cell(StageSurface s,double u,double v,string role="Normal",double? d=null,double rotation=0)
+        {
+            var p=new BoardCellInput{CellId=Guid.NewGuid().ToString("D"),SurfaceId=s.Id,U=u,V=v,RotationDegrees=rotation,
+                Role=role,Diameter=d};
+            return new(p,BoardPlacement.Position(s,u,v));
+        }
+        BoardLinkInput Link(BoardCell a,BoardCell b)=>new(){LinkId=Guid.NewGuid().ToString("D"),FromCellId=a.Placement.CellId,
+            ToCellId=b.Placement.CellId,Bidirectional=true,Steps=[]};
+        var a=Cell(surface,.3,.3,"Start");var b=Cell(surface,.7,.3);var c=Cell(surface,.5,.7,"Finish");
+        var n=new BoardNetworkInput{DefaultDiameter=2,MinimumSpacing=.5,Links=[Link(a,b),Link(b,c),Link(c,a)]};
+        var report=BoardNetwork.Report([a,b,c],n,manifest);
+        Assert.Empty(report.Geometry);Assert.Empty(report.Rush);Assert.Empty(report.Quest);
+        var overlap=Cell(surface,.31,.3,d:4,rotation:30);
+        var edge=Cell(surface,1,.5);
+        var upper=Cell(other,.3,.3);
+        report=BoardNetwork.Report([a,overlap,edge,upper],new(){DefaultDiameter=2},manifest);
+        Assert.Single(report.Geometry.Where(i=>i.Code=="OVERLAP"));
+        Assert.Contains(report.Geometry,i=>i.Code=="OUTSIDE_SURFACE"&&i.CellId==edge.Placement.CellId);
+        Assert.DoesNotContain(report.Geometry,i=>i.CellId==upper.Placement.CellId||i.OtherCellId==upper.Placement.CellId);
+        var separated=Cell(surface,.415,.3);
+        report=BoardNetwork.Report([a,separated],new(){MinimumSpacing=.5},manifest);
+        Assert.Contains(report.Geometry,i=>i.Code=="SPACING");
+        Assert.DoesNotContain(report.Geometry,i=>i.Code=="OVERLAP");
+        report=BoardNetwork.Report([a,b,c],n with{Links=[Link(a,b),Link(b,c)]},manifest);
+        Assert.Contains(report.Rush,i=>i.Code=="FORCED_REVERSE");
     }
 }

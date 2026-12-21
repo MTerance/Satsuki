@@ -24,7 +24,12 @@ public sealed class BoardLayoutService(IBoardLayoutRepository repository,IStageG
             ?? throw new ApiConflictException("Capture de référence absente.");
         var surfaces=BoardPlacement.Surfaces(g.Manifest);
         var cells=storage.Cells.Select(c=>new BoardCell(c,BoardPlacement.Position(surfaces[c.SurfaceId],c.U,c.V))).ToList();
-        return new(new BoardLayoutDraft(storage.Board,cells,storage.Grids),g,capture);
+        return new(new BoardLayoutDraft(storage.Board,cells,storage.Grids)
+        {
+            Network=storage.Network,
+            Paths=BoardNetwork.Paths(cells,storage.Network,g.Manifest),
+            Validation=BoardNetwork.Report(cells,storage.Network,g.Manifest)
+        },g,capture);
     }
     public async Task<BoardLayoutEditor?> GetAsync(long id,CancellationToken ct)
     {
@@ -50,7 +55,7 @@ public sealed class BoardLayoutService(IBoardLayoutRepository repository,IStageG
         var current=await repository.GetAsync(id,ct)??throw new KeyNotFoundException("Plateau introuvable.");
         if(current.Board.Revision!=request.ExpectedRevision)throw new ApiConflictException("Le brouillon a changé. Rechargez la dernière révision.");
         var g=await geometry.GetAsync(current.Board.IdGeometry,ct)??throw new ApiConflictException("Géométrie absente.");
-        var validated=BoardPlacement.Validate(request,g.Manifest);
+        var validated=BoardNetwork.Validate(BoardPlacement.Validate(request,g.Manifest),current,g.Manifest);
         var saved=await repository.SaveAsync(id,g.Geometry.Id,validated,actor.GetCurrent(),ct);
         return await EditorAsync(saved,g,ct);
     }

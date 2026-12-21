@@ -19,6 +19,8 @@ public sealed record BoardCellInput
     public required double V {get;init;}
     public required double RotationDegrees {get;init;}
     public string Label {get;init;}="";
+    public double? Diameter {get;init;}
+    public string Role {get;init;}="Normal";
 }
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record BoardSurfaceGrid
@@ -29,7 +31,12 @@ public sealed record BoardSurfaceGrid
 }
 public sealed record BoardCell(BoardCellInput Placement,StageVector Position);
 public sealed record BoardLayoutDraft(BoardLayoutSummary Board,IReadOnlyList<BoardCell> Cells,
-    IReadOnlyList<BoardSurfaceGrid> Grids);
+    IReadOnlyList<BoardSurfaceGrid> Grids)
+{
+    public BoardNetworkInput Network {get;init;}=new();
+    public IReadOnlyList<BoardLinkPath> Paths {get;init;}=[];
+    public BoardNetworkReport Validation {get;init;}=new([],[],[]);
+}
 public sealed record BoardLayoutEditor(BoardLayoutDraft Draft,StageGeometryDetail Geometry,StageCaptureDetail Capture);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record CreateBoardLayoutRequest
@@ -44,6 +51,11 @@ public sealed record SaveBoardLayoutRequest
     public required string Name {get;init;}
     public required List<BoardCellInput> Cells {get;init;}
     public required List<BoardSurfaceGrid> Grids {get;init;}
+    // Null is a legacy F4 request; allowed only while the board has no F5 customizations.
+    public BoardNetworkInput? Network {get;init;}
 }
 public sealed record BoardLayoutStorage(BoardLayoutSummary Board,IReadOnlyList<BoardCellInput> Cells,
-    IReadOnlyList<BoardSurfaceGrid> Grids);
+    IReadOnlyList<BoardSurfaceGrid> Grids)
+{
+    public BoardNetworkInput Network {get;init;}=new();
+}

@@ -16,31 +16,51 @@
      data-map-url="@Url.Action("Map","StageCatalog",new{area,id=b.IdCapture})"
      data-can-edit="@(canEdit?"true":"false")">
     <div class="bl-heading">
-        <div>
+        <div class="bl-heading-title">
             <a href="@Url.Action("Index",new{area})">← Plateaux</a>
             <h1>Board Designer</h1>
-            <div>@b.StageName · Géométrie #@b.IdGeometry v@b.GeometryVersion · Brouillon <span id="bl-revision">@b.Revision</span></div>
+            <div class="bl-meta">@b.StageName · Géométrie #@b.IdGeometry v@b.GeometryVersion · Brouillon <span id="bl-revision">@b.Revision</span></div>
         </div>
+        <label class="bl-board-name">Nom du plateau <input id="bl-name" maxlength="120" value="@b.Name" disabled /></label>
         <button id="bl-save" type="button" class="akiba-btn akiba-btn-primary" disabled>Enregistrer</button>
     </div>
     <form id="bl-token" hidden>@Html.AntiForgeryToken()</form>
     <div class="bl-toolbar">
-        <label>Plateau <input id="bl-name" maxlength="120" value="@b.Name" /></label>
-        <label>Niveau <select id="bl-level"></select></label>
-        <label><input id="bl-transit" type="checkbox" checked /> Transit</label>
-        <label><input id="bl-links" type="checkbox" checked /> Liaisons SSS</label>
-        <label>Taille des repères
-            <select id="bl-marker-size" title="Taille à l'écran uniquement, indépendante du zoom et des unités Godot">
-                <option value="11">Petit</option>
-                <option value="16" selected>Normal</option>
-                <option value="22">Grand</option>
-                <option value="30">Très grand</option>
-            </select>
-        </label>
-        <button type="button" id="bl-fit">Ajuster</button>
-        <button type="button" id="bl-minus" aria-label="Dézoomer">−</button>
-        <span id="bl-zoom">100 %</span>
-        <button type="button" id="bl-plus" aria-label="Zoomer">+</button>
+        <fieldset id="bl-tools" class="bl-toolstrip" aria-label="Outils du plateau" disabled>
+            <button id="bl-select" type="button" aria-controls="bl-inspector" aria-pressed="true" title="Sélectionner une case ou une surface">Sélectionner</button>
+            <button id="bl-add" type="button" aria-controls="bl-inspector" aria-pressed="false" title="Poser une case sur une surface">+ Case</button>
+            <button id="bl-move" type="button" aria-controls="bl-inspector" aria-pressed="false" title="Repositionner une case">Déplacer</button>
+            <button id="bl-connect" type="button" aria-controls="bl-inspector" aria-pressed="false" title="Créer ou consulter des liaisons">Liaisons</button>
+            <button id="bl-pan" type="button" aria-controls="bl-inspector" aria-pressed="false" title="Déplacer la vue du plan">Navigation</button>
+            <button id="bl-settings" type="button" aria-controls="bl-inspector" aria-pressed="false" title="Dimensions et espacement du plateau">Réglages</button>
+        </fieldset>
+        <div class="bl-view-controls">
+            <label class="bl-level-control">Niveau <select id="bl-level" disabled></select></label>
+            <details class="bl-display">
+                <summary>Affichage</summary>
+                <div class="bl-display-menu">
+                    <label><input id="bl-transit" type="checkbox" checked /> Surfaces de transit</label>
+                    <label><input id="bl-links" type="checkbox" checked /> Liaisons SSS</label>
+                    <label><input id="bl-network-visible" type="checkbox" checked /> Réseau de cases</label>
+                    <label><input id="bl-markers" type="checkbox" checked /> Repères</label>
+                    <label><input id="bl-footprints" type="checkbox" checked /> Emprises réelles</label>
+                    <label>Taille des repères
+                        <select id="bl-marker-size" title="Taille à l'écran uniquement, indépendante du zoom et des unités Godot">
+                            <option value="11">Petit</option>
+                            <option value="16" selected>Normal</option>
+                            <option value="22">Grand</option>
+                            <option value="30">Très grand</option>
+                        </select>
+                    </label>
+                </div>
+            </details>
+            <div class="bl-zoom-controls" aria-label="Zoom du plan">
+                <button type="button" id="bl-fit">Ajuster</button>
+                <button type="button" id="bl-minus" aria-label="Dézoomer">−</button>
+                <span id="bl-zoom">100 %</span>
+                <button type="button" id="bl-plus" aria-label="Zoomer">+</button>
+            </div>
+        </div>
     </div>
     <div class="bl-workspace">
         <section class="bl-map">
@@ -50,45 +70,83 @@
                 <span id="bl-pointer">X — · Y — · Z —</span>
             </div>
         </section>
-        <aside class="bl-inspector">
+        <aside class="bl-inspector" id="bl-inspector" aria-labelledby="bl-inspector-title">
+            <div class="bl-inspector-heading">
+                <h2 id="bl-inspector-title">Sélection</h2>
+                <p id="bl-help" aria-live="polite">Chargement du plateau…</p>
+            </div>
+            <fieldset id="bl-cell-name-fields" disabled hidden>
+                <legend>Case sélectionnée</legend>
+                <label>Nom de la case <input id="bl-label" type="text" maxlength="80" autocomplete="off" /></label>
+            </fieldset>
             <fieldset id="bl-surface-fields" disabled>
                 <legend>Surface active</legend>
                 <label>Surface <select id="bl-surface"></select></label>
                 <div id="bl-surface-info" class="bl-info"></div>
                 <button id="bl-focus" type="button">Centrer et zoomer</button>
-                <label><input type="checkbox" id="bl-snap" checked /> Grille magnétique</label>
-                <label>Pas local (unités Godot) <input type="number" id="bl-step" min=".05" max="1000" step="any" value="2" /></label>
-            </fieldset>
-            <fieldset id="bl-tools" disabled>
-                <legend>Outils</legend>
-                <div class="bl-tools">
-                    <button id="bl-select" type="button" aria-pressed="true">Sélection</button>
-                    <button id="bl-add" type="button" aria-pressed="false">+ Case</button>
-                    <button id="bl-move" type="button" aria-pressed="false">Déplacer</button>
-                    <button id="bl-pan" type="button" aria-pressed="false">Défiler</button>
+                <div id="bl-grid-controls" class="bl-subfields" hidden>
+                    <label><input type="checkbox" id="bl-snap" checked /> Grille magnétique</label>
+                    <label>Pas local (unités Godot) <input type="number" id="bl-step" min=".05" max="1000" step="any" value="2" /></label>
                 </div>
-                <p id="bl-help">Sélectionnez un niveau et une surface.</p>
             </fieldset>
-            <fieldset id="bl-cell-fields" disabled>
-                <legend>Case sélectionnée</legend>
-                <label>Libellé <input id="bl-label" maxlength="80" /></label>
+            <fieldset id="bl-size-fields" disabled hidden>
+                <legend>Dimensions physiques</legend>
+                <label>Diamètre standard (unités Godot) <input id="bl-diameter-default" type="number" min=".05" max="1000" step="any" /></label>
+                <label>Espacement minimal bord à bord <input id="bl-spacing" type="number" min="0" max="1000" step="any" /></label>
+                <small>Hexagone, diamètre de sommet à sommet.</small>
+            </fieldset>
+            <fieldset id="bl-cell-list-fields">
+                <legend>Cases <span id="bl-count">0</span></legend>
+                <label>Choisir une case <select id="bl-cell-list" size="4"></select></label>
+                <small id="bl-cell-list-help" hidden>Choisissez une case existante pour la dupliquer, ou modifiez le nom de celle que vous venez de créer.</small>
+            </fieldset>
+            <fieldset id="bl-cell-fields" disabled hidden>
+                <legend>Propriétés de la case</legend>
                 <div class="bl-coords">
                     <label>U <input id="bl-u" type="number" min="0" max="1" step="any" /></label>
                     <label>V <input id="bl-v" type="number" min="0" max="1" step="any" /></label>
                 </div>
                 <label>Rotation locale (°) <input id="bl-rotation" type="number" min="0" max="359.999999" step="any" /></label>
+                <label>Diamètre personnalisé (vide = standard)
+                    <input id="bl-diameter" type="number" min=".05" max="1000" step="any" />
+                </label>
+                <label>Rôle
+                    <select id="bl-role"><option value="Normal">Normale</option><option value="Start">Départ commun</option><option value="Finish">Arrivée Quest</option></select>
+                </label>
                 <div id="bl-position" class="bl-info">X — · Y — · Z —</div>
-                <div class="bl-tools">
-                    <button id="bl-duplicate" type="button">Dupliquer puis placer</button>
-                    <button id="bl-delete" type="button">Supprimer</button>
+                <div class="bl-tools bl-case-actions" id="bl-case-actions">
+                    <button id="bl-duplicate" type="button" hidden>Dupliquer puis placer</button>
+                    <button id="bl-delete" type="button" class="bl-danger">Supprimer</button>
                 </div>
             </fieldset>
-            <fieldset>
-                <legend>Cases <span id="bl-count">0</span></legend>
-                <label>Choisir une case <select id="bl-cell-list" size="6"></select></label>
+            <fieldset id="bl-network-fields" disabled hidden>
+                <legend>Créer une liaison</legend>
+                <label>Source <select id="bl-from"></select></label>
+                <label>Destination <select id="bl-to"></select></label>
+                <label><input id="bl-two-way" type="checkbox" checked /> Deux sens</label>
+                <div class="bl-tools"><button id="bl-suggest" type="button">Proposer trajet</button><button id="bl-reset-route" type="button">Trajet manuel</button></div>
+                <div id="bl-route-info" class="bl-info" aria-live="polite"></div>
+                <label>Transition suivante <select id="bl-next-step"></select></label>
+                <button id="bl-append-step" type="button">Ajouter transition</button>
+                <button id="bl-add-link" type="button">Confirmer la liaison</button>
+            </fieldset>
+            <fieldset id="bl-link-list-fields" hidden>
+                <legend>Liaisons <span id="bl-link-count">0</span></legend>
+                <label>Choisir une liaison <select id="bl-link-list" size="5"></select></label>
+                <div id="bl-link-info" class="bl-info"></div>
+                <button id="bl-delete-link" type="button" class="bl-danger" disabled>Supprimer la liaison</button>
             </fieldset>
         </aside>
     </div>
     <div class="bl-status" id="bl-status" role="status" aria-live="polite">Chargement du plateau…</div>
+    <section class="bl-validation">
+        <h2>Contrôles du brouillon</h2>
+        <p id="bl-validation-state">Chargement…</p>
+        <div class="bl-validation-columns">
+            <section><h3>Géométrie</h3><ul id="bl-issues-geometry"></ul></section>
+            <section><h3>Akiba Rush</h3><ul id="bl-issues-rush"></ul></section>
+            <section><h3>Akiba Quest</h3><ul id="bl-issues-quest"></ul></section>
+        </div>
+    </section>
     <small>Vue orthographique de référence, non découpée par étage. Les coordonnées Y proviennent des surfaces SSS ; la taille des repères est un réglage d'affichage, pas l'encombrement physique des cases.</small>
 </div>
