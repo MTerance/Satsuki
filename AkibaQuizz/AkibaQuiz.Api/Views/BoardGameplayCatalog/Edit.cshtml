@@ -1,0 +1,103 @@
+@using AkibaQuiz.Api.Admin.Shared
+@using AkibaQuiz.Contracts.Models.Boards
+@model BoardGameplayEditor
+@{
+    const string area="AkibaQuiz.Api";
+    ViewData["Title"]="Configurer les cases";
+}
+@await Html.PartialAsync("../Shared/AkibaAdmin/_AdminResources.cshtml", new AdminResourcesVm { LoadJavaScript = false })
+<div class="akiba-admin" id="board-gameplay"
+     data-id="@Model.Game.Id"
+     data-data="@Url.Action("Data","BoardGameplayCatalog",new{area})"
+     data-boards="@Url.Action("Boards","BoardGameplayCatalog",new{area})"
+     data-challenges="@Url.Action("Challenges","BoardGameplayCatalog",new{area})"
+     data-categories="@Url.Action("Categories","BoardGameplayCatalog",new{area})"
+     data-save="@Url.Action("Save","BoardGameplayCatalog",new{area})">
+    @await Html.PartialAsync("../Shared/AkibaAdmin/_PageHeader.cshtml", new PageHeaderVm { Title = Model.Game.Name, Subtitle = Model.Game.ModeTag=="AKIBA_QUEST"?"Akiba Quest — configuration fonctionnelle":"Akiba Rush — configuration fonctionnelle" })
+    <div class="d-flex flex-wrap gap-2 mb-3">
+        <a class="btn btn-outline-secondary" href="@Url.Action("Index","BoardGameplayCatalog",new{area})">Configuration des cases</a>
+        <a class="btn btn-outline-secondary" href="@Url.Action("Edit","BoardDraft",new{area,id=Model.Game.Id})">Réglages du jeu</a>
+        <a class="btn btn-outline-secondary" href="@Url.Action("Index","ChallengeCatalog",new{area})" target="_blank" rel="noopener">Catalogue des épreuves</a>
+    </div>
+    @Html.AntiForgeryToken()
+    <div id="bg-status" role="status" aria-live="polite" class="mb-3">Chargement…</div>
+    <section class="akiba-card akiba-section">
+        <h2 class="akiba-section-title">Plateau de référence</h2>
+        <div id="bg-current" class="mb-2"></div>
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+            <label for="bg-boards">Choisir un plateau</label>
+            <select id="bg-boards" class="form-select w-auto"></select>
+            <button type="button" class="btn btn-outline-secondary" id="bg-prev-board">Précédent</button>
+            <button type="button" class="btn btn-outline-secondary" id="bg-next-board">Suivant</button>
+            <button type="button" class="btn btn-primary" id="bg-load-board">Ouvrir</button>
+        </div>
+        <div id="bg-rebase" class="form-check mt-3" hidden>
+            <input id="bg-confirm" class="form-check-input" type="checkbox">
+            <label for="bg-confirm" class="form-check-label">Je confirme la réassociation aux révisions affichées, après vérification des cases et objectifs.</label>
+        </div>
+        <ul id="bg-issues" class="mt-2 mb-0"></ul>
+    </section>
+    <div class="row g-3" id="bg-editor" hidden>
+        <div class="col-lg-4">
+            <section class="akiba-card akiba-section">
+                <h2 class="akiba-section-title">Cases du plateau</h2>
+                <label for="bg-filter">Filtrer les cases</label>
+                <input id="bg-filter" class="form-control mb-2" placeholder="Nom, rôle ou identifiant">
+                <select id="bg-cells" class="form-select" size="14" aria-label="Cases du plateau"></select>
+                <div id="bg-orphans" class="mt-2"></div>
+            </section>
+        </div>
+        <div class="col-lg-8">
+            <section class="akiba-card akiba-section">
+                <h2 class="akiba-section-title" id="bg-cell-title">Sélectionner une case</h2>
+                <div id="bg-fields" hidden>
+                    <label class="form-label" for="bg-kind">Type de case</label>
+                    <select id="bg-kind" class="form-select mb-3">
+                        <option value="Neutral">Neutre</option><option value="Challenge">Épreuve</option>
+                        <option value="Bonus">Bonus</option><option value="Malus">Malus</option><option value="Event">Événement</option>
+                    </select>
+                    <div id="bg-sequence" hidden>
+                        <label for="bg-search">Rechercher une épreuve compatible</label>
+                        <div class="input-group mb-2">
+                            <input id="bg-search" class="form-control" maxlength="200" placeholder="Nom ou identifiant">
+                            <button type="button" id="bg-search-button" class="btn btn-outline-secondary">Rechercher</button>
+                        </div>
+                        <div class="d-flex flex-wrap gap-2 mb-2">
+                            <select class="form-select flex-grow-1" id="bg-results" aria-label="Résultats d'épreuves"></select>
+                            <button type="button" id="bg-prev-challenge" class="btn btn-outline-secondary">←</button>
+                            <button type="button" id="bg-next-challenge" class="btn btn-outline-secondary">→</button>
+                            <button type="button" id="bg-add" class="btn btn-primary">Ajouter à la séquence</button>
+                        </div>
+                        <p id="bg-search-info" class="small"></p>
+                        <ol id="bg-ordered"></ol>
+                        <label for="bg-exhaustion">Après la dernière épreuve</label>
+                        <select id="bg-exhaustion" class="form-select mb-3">
+                            <option value="Neutral">Devenir neutre</option><option value="Repeat">Reprendre au début</option>
+                        </select>
+                    </div>
+                    <div id="bg-effects" hidden>
+                        <label for="bg-effect">Effet</label><select id="bg-effect" class="form-select mb-2"></select>
+                        <div id="bg-amount-field" hidden><label for="bg-amount" id="bg-amount-label">Valeur</label><input id="bg-amount" type="number" class="form-control mb-2" min="1"></div>
+                        <div id="bg-category-field" hidden><label for="bg-category">Catégorie</label><select id="bg-category" class="form-select mb-2"></select></div>
+                        <div id="bg-event-field" hidden><label for="bg-event">Code d'événement (référence future)</label><input id="bg-event" class="form-control mb-2" maxlength="64" placeholder="CADEAU_MOMO"></div>
+                    </div>
+                    <div id="bg-limit-field" hidden>
+                        <label for="bg-limit">Nombre maximal d'activations (vide = sans limite)</label>
+                        <input id="bg-limit" type="number" class="form-control" min="1" max="10000">
+                    </div>
+                </div>
+            </section>
+        </div>
+        <div class="col-12" id="bg-quest" hidden>
+            <section class="akiba-card akiba-section">
+                <h2 class="akiba-section-title">Objectifs Quest</h2>
+                <p>Associez les étapes définies dans les réglages du jeu à une case normale et à un code de jeton commun à la collecte et au déblocage.</p>
+                <div id="bg-stages"></div>
+            </section>
+        </div>
+        <div class="col-12">
+            <button type="button" class="btn btn-primary" id="bg-submit">Enregistrer le brouillon fonctionnel</button>
+        </div>
+    </div>
+</div>
+<script asp-src="~/AkibaQuiz.Api/js/akiba-board-gameplay.js" asp-append-version="true" type="module" at="Foot"></script>

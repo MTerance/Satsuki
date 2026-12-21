@@ -1,0 +1,115 @@
+using AkibaQuiz.Contracts;
+using AkibaQuiz.Contracts.Models;
+using AkibaQuiz.Contracts.Models.Boards;
+using System.Text.RegularExpressions;
+
+namespace AkibaQuiz.Application.Validation;
+
+public static class BoardGameplayRules
+{
+    public const int MaxRequestBytes=2*1024*1024;
+    public const int MaxSequence=30;
+    public static bool IsBoardMode(string mode)=>mode is GameModeTags.Rush or GameModeTags.Quest;
+    private static void Require(bool valid,string message)
+    { if(!valid)throw new ApiValidationException(message); }
+    private static bool Code(string? s)=>s is {Length:>0 and <=64}&&Regex.IsMatch(s,@"\A[A-Z0-9][A-Z0-9_]*\z");
+    private static bool StableId(string? s)=>s is {Length:36}&&Guid.TryParseExact(s,"D",out var id)&&id.ToString("D")==s;
+    public static void ValidateRequest(SaveBoardGameplayRequest r)
+    {
+        Require(r.IdBoard>0&&r.ExpectedBoardRevision>0&&r.ExpectedGameRevision>0&&r.ExpectedRevision>=0,"Révisions invalides.");
+        Require(r.Configuration is not null,"Configuration obligatoire.");
+        var c=r.Configuration!;
+        Require(c.Cells is not null&&c.Cells.Count<=2000&&c.QuestBindings is not null&&c.QuestBindings.Count<=2000,"Nombre de cases ou d'étapes invalide.");
+        var used=new HashSet<string>(StringComparer.Ordinal);
+        foreach(var cell in c.Cells!)
+        {
+            Require(cell is not null&&StableId(cell.CellId)&&used.Add(cell.CellId),"Identifiant de case invalide ou dupliqué.");
+            Require(cell!.Kind is "Neutral" or "Challenge" or "Bonus" or "Malus" or "Event","Type de case inconnu.");
+            Require(cell.ChallengeIds is not null&&cell.ChallengeIds.Count<=MaxSequence&&cell.ChallengeIds.All(x=>x>0),"Séquence d'épreuves invalide.");
+            Require(cell.MaxActivations is null or (>=1 and <=10000),"Limite d'activations invalide.");
+            Require(cell.Exhaustion is "Neutral" or "Repeat","Politique de fin de séquence inconnue.");
+            if(cell.Kind=="Challenge")
+            {
+                Require(cell.ChallengeIds!.Count>0&&cell.Effect is null,"Une case Épreuve nécessite une séquence et aucun effet.");
+            }
+            else
+            {
+                Require(cell.ChallengeIds!.Count==0&&cell.Exhaustion=="Neutral","Séquence réservée aux cases Épreuve.");
+                if(cell.Kind=="Neutral")Require(cell.Effect is null&&cell.MaxActivations is null,"Une case neutre ne porte aucun effet.");
+                else ValidateEffect(cell.Kind,cell.Effect);
+            }
+        }
+        used.Clear();
+        foreach(var b in c.QuestBindings!)
+            Require(b is not null&&!string.IsNullOrWhiteSpace(b.StageId)&&b.StageId.Length<=200&&used.Add(b.StageId)
+                &&StableId(b.CellId)&&Code(b.TokenCode),"Affectation Quest invalide ou étape en double.");
+    }
+    private static void ValidateEffect(string kind,BoardCellEffect? e)
+    {
+        Require(e is not null,"Effet obligatoire.");
+        var empty=e!.CategoryId is null&&e.EventCode is null;
+        bool valid=kind switch
+        {
+            "Bonus"=>e.Code switch
+            {
+                "ADD_POINTS"=>empty&&e.Amount is >=1 and <=100000,
+                "RANDOM_ITEM"=>empty&&e.Amount is null,
+                _=>false
+            },
+            "Malus"=>e.Code switch
+            {
+                "LOSE_POINTS"=>empty&&e.Amount is >=1 and <=100000,
+                "FORCE_DIFFICULTY"=>empty&&e.Amount is >=1 and <=10,
+                "FORCE_MOVEMENT"=>empty&&e.Amount is >=1 and <=100,
+                "FORCE_CATEGORY"=>e.CategoryId is >0&&e.Amount is null&&e.EventCode is null,
+                _=>false
+            },
+            "Event"=>e.Code=="EVENT"&&e.Amount is null&&e.CategoryId is null&&Code(e.EventCode),
+            _=>false
+        };
+        Require(valid,"Effet ou paramètres incompatibles avec le type de case.");
+    }
+    // Structural errors prevent saving. Lack of complete objectives is a draft warning.
+    public static List<string> Issues(BoardGameplayEditor editor,BoardGameplayConfiguration config,
+        ISet<long> challenges,ISet<long> categories,bool structuralOnly=false)
+    {
+        var issues=new List<string>();
+        var cells=editor.Cells.ToDictionary(c=>c.CellId,StringComparer.Ordinal);
+        var stages=editor.QuestStages.ToDictionary(s=>s.Id,StringComparer.Ordinal);
+        foreach(var c in config.Cells)
+        {
+            if(!cells.TryGetValue(c.CellId,out var p)){issues.Add($"Case absente : {c.CellId}.");continue;}
+            if((p.Role=="Start"||p.Role=="Finish"&&editor.Game.ModeTag==GameModeTags.Quest)&&c.Kind!="Neutral")
+                issues.Add($"Case spéciale #{c.CellId} : elle doit rester neutre.");
+            foreach(var id in c.ChallengeIds.Distinct())
+                if(!challenges.Contains(id))issues.Add($"Épreuve #{id} absente, archivée ou incompatible.");
+            if(c.Effect?.CategoryId is long cat&&!categories.Contains(cat))issues.Add($"Catégorie #{cat} absente.");
+        }
+        var collectTokens=new HashSet<string>(StringComparer.Ordinal);
+        if(editor.Game.ModeTag!=GameModeTags.Quest&&config.QuestBindings.Count>0)issues.Add("Les objectifs Quest sont interdits en Rush.");
+        foreach(var b in config.QuestBindings)
+        {
+            if(!stages.TryGetValue(b.StageId,out var stage)){issues.Add($"Étape Quest absente : {b.StageId}.");continue;}
+            if(!cells.TryGetValue(b.CellId,out var p)||p.Role!="Normal")issues.Add($"Étape {b.StageId} : choisir une case normale du plateau.");
+            if(stage.Kind=="collect")collectTokens.Add(b.TokenCode);
+        }
+        if(!structuralOnly)
+        {
+            if(editor.Board is null)issues.Add("Aucun plateau associé.");
+            if(editor.Cells.Count(c=>c.Role=="Start")!=1)issues.Add("Prévoir exactement un départ.");
+            if(editor.Game.ModeTag==GameModeTags.Quest)
+            {
+                if(editor.Cells.Count(c=>c.Role=="Finish")!=1)issues.Add("Quest nécessite exactement une arrivée.");
+                if(!editor.QuestStages.Any(s=>s.Kind=="collect")||!editor.QuestStages.Any(s=>s.Kind=="unlock"))
+                    issues.Add("Prévoir les étapes de collecte et de déblocage Quest.");
+                foreach(var s in editor.QuestStages.Where(s=>!config.QuestBindings.Any(b=>b.StageId==s.Id)))
+                    issues.Add($"Étape non affectée : {s.Label??s.Id}.");
+                foreach(var b in config.QuestBindings)
+                    if(stages.TryGetValue(b.StageId,out var s)&&s.Kind=="unlock"&&!collectTokens.Contains(b.TokenCode))
+                        issues.Add($"Jeton {b.TokenCode} : aucune collecte associée au déblocage.");
+            }
+            if(config.Cells.Any(c=>c.Kind=="Event"))issues.Add("Événements : codes de référence à qualifier dans le futur catalogue.");
+        }
+        return issues.Distinct().ToList();
+    }
+}

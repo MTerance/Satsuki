@@ -62,7 +62,15 @@
                     <div>@(Model.BoardLayoutVersionId.HasValue ? "#" + Model.BoardLayoutVersionId.Value : "Non associée")</div>
                 </div>
             </div>
-            <p class="akiba-muted mt-2 mb-0">L'association au plateau et la validation spatiale seront disponibles avec Stage Studio.</p>
+            <p class="akiba-muted mt-2 mb-0">La version publiée sera attribuée lors de la publication. Le brouillon fonctionnel est associé séparément à un plateau de travail.</p>
+            @if (Model.Id.HasValue)
+            {
+                <a class="btn btn-primary mt-3" href="@Url.Action("Edit","BoardGameplayCatalog",new{area,id=Model.Id.Value})">Configurer les cases du jeu</a>
+            }
+            else
+            {
+                <p class="akiba-muted mt-2">Enregistrez d'abord le jeu pour configurer ses cases.</p>
+            }
         </section>
 
         <section class="akiba-section akiba-card">
@@ -74,7 +82,7 @@
             else
             {
                 <p>Atteindre l'arrivée et accomplir les étapes configurées.</p>
-                <p>Case d'arrivée : <strong>@(Model.FinishCellId ?? "À associer au plateau")</strong></p>
+                <p>Case d'arrivée : <strong>rôle Arrivée du plateau sélectionné dans la configuration des cases.</strong></p>
                 <div id="questStages">
                     @for (int i = 0; i < Model.Stages.Count; i++)
                     {
@@ -187,3 +195,4 @@
         })();
     </script>
 }
+

@@ -111,6 +111,13 @@ namespace AkibaQuiz.Api.Navigation
                             .Action("Index", "BoardLayoutCatalog", new { area = "AkibaQuiz.Api" })
                             .Permission(QuizPermissions.ViewQuizCatalog));
 
+                    menu.Add(
+                        _localizer["Configuration des cases"],
+                        "3.8",
+                        item => item
+                            .Action("Index", "BoardGameplayCatalog", new { area = "AkibaQuiz.Api" })
+                            .Permission(QuizPermissions.ManageQuizGames));
+
                     // 4. CATEGORIES ET TAGS
                     // ==================================
 

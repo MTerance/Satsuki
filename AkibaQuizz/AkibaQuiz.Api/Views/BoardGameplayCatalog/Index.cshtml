@@ -1,0 +1,40 @@
+@using AkibaQuiz.Api.Admin.Shared
+@using AkibaQuiz.Contracts.Models.Games
+@model List<GameDefinition>
+@{
+    const string area = "AkibaQuiz.Api";
+    ViewData["Title"] = "Configuration des cases";
+}
+@await Html.PartialAsync("../Shared/AkibaAdmin/_AdminResources.cshtml", new AdminResourcesVm { LoadJavaScript = false })
+<div class="akiba-admin">
+    @await Html.PartialAsync("../Shared/AkibaAdmin/_PageHeader.cshtml", new PageHeaderVm { Title = "Configuration des cases", Subtitle = "Règles de jeu Rush et Quest, indépendantes du plateau physique." })
+    <section class="akiba-card akiba-section">
+        <a class="btn btn-primary" href="@Url.Action("Edit","BoardDraft",new{area,modeTag="AKIBA_RUSH"})">Créer un jeu Rush</a>
+        <a class="btn btn-primary" href="@Url.Action("Edit","BoardDraft",new{area,modeTag="AKIBA_QUEST"})">Créer un jeu Quest</a>
+        <a class="btn btn-outline-secondary" href="@Url.Action("Index","BoardLayoutCatalog",new{area})">Plateaux physiques</a>
+        @if (Model.Count == 0)
+        {
+            <p class="mt-3">Aucun jeu Rush ou Quest actif. Créez un brouillon pour commencer.</p>
+        }
+        else
+        {
+            <div class="table-responsive mt-3">
+                <table class="table align-middle">
+                    <thead><tr><th>Jeu</th><th>Mode</th><th>Révision</th><th>Actions</th></tr></thead>
+                    <tbody>
+                    @foreach (var game in Model)
+                    {
+                        <tr>
+                            <td>@game.Name</td><td>@(game.ModeTag=="AKIBA_RUSH"?"Akiba Rush":"Akiba Quest")</td><td>@game.DraftRevision</td>
+                            <td>
+                                <a class="btn btn-primary" href="@Url.Action("Edit","BoardGameplayCatalog",new{area,id=game.Id})">Configurer les cases</a>
+                                <a class="btn btn-outline-secondary" href="@Url.Action("Edit","BoardDraft",new{area,id=game.Id})">Réglages du jeu</a>
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+</div>

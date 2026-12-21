@@ -136,6 +136,8 @@ public sealed class Startup : StartupBase
         services.AddScoped<IMultimodeGameService, MultimodeGameService>();
         services.AddScoped<IBoardLayoutRepository, BoardLayoutRepository>();
         services.AddScoped<IBoardLayoutService, BoardLayoutService>();
+        services.AddScoped<IBoardGameplayRepository, BoardGameplayRepository>();
+        services.AddScoped<IBoardGameplayService, BoardGameplayService>();
         services.AddScoped<IStageRepository, StageRepository>();
         services.AddScoped<IStageGeometryRepository, StageGeometryRepository>();
         services.AddScoped<IStageGeometryService, StageGeometryService>();
@@ -153,3 +155,4 @@ public sealed class Startup : StartupBase
         services.AddScoped<ApiExceptionFilter>();
     }
 }
+

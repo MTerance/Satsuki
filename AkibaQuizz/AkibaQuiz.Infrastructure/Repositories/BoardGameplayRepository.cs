@@ -1,0 +1,178 @@
+using System.Data;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using AkibaQuiz.Application.Auditing;
+using AkibaQuiz.Application.Interfaces;
+using AkibaQuiz.Application.Validation;
+using AkibaQuiz.Contracts;
+using AkibaQuiz.Contracts.Models;
+using AkibaQuiz.Contracts.Models.Boards;
+using AkibaQuiz.Contracts.Models.Games;
+using AkibaQuiz.Infrastructure.Auditing;
+using AkibaQuiz.Infrastructure.Database;
+using Dapper;
+using Microsoft.Data.Sqlite;
+
+namespace AkibaQuiz.Infrastructure.Repositories;
+
+public sealed class BoardGameplayRepository(SqliteConnectionFactory factory):IBoardGameplayRepository
+{
+    private static readonly JsonSerializerOptions JsonOptions=new(JsonSerializerDefaults.Web)
+    {
+        UnmappedMemberHandling=JsonUnmappedMemberHandling.Disallow,
+        Converters={new JsonStringEnumConverter(JsonNamingPolicy.CamelCase,allowIntegerValues:false)}
+    };
+    private sealed class GameRow
+    {
+        public long Id{get;set;} public string Name{get;set;}="";
+        public string ModeTag{get;set;}=""; public long DraftRevision{get;set;}
+        public bool IsArchived{get;set;} public long IdGameMode{get;set;}
+        public string? ModeJson{get;set;}
+        public BoardGameplayGame Model()=>new(Id,Name,ModeTag,DraftRevision,IsArchived);
+    }
+    private sealed class DraftRow
+    {
+        public long IdGame{get;set;} public long IdBoard{get;set;} public long BoardRevision{get;set;}
+        public long GameRevision{get;set;} public long Revision{get;set;} public int SchemaVersion{get;set;}
+        public string ConfigurationJson{get;set;}=""; public string UpdatedAtUtc{get;set;}="";
+    }
+    private static CommandDefinition Cmd(string sql,object? args,IDbTransaction tx,CancellationToken ct)
+        =>new(sql,args,tx,cancellationToken:ct);
+    private static Task<GameRow?> GameAsync(SqliteConnection db,IDbTransaction tx,long id,CancellationToken ct)
+        =>db.QuerySingleOrDefaultAsync<GameRow>(Cmd("""
+            SELECT g.Id,g.Name,g.DraftRevision,g.IsArchived,g.IdGameMode,m.Tag AS ModeTag,d.ModeJson
+            FROM Games g JOIN GameModes m ON m.Id=g.IdGameMode
+            LEFT JOIN GameDraftConfigurations d ON d.IdGame=g.Id
+            WHERE g.Id=@id
+            """,new{id},tx,ct));
+    private static async Task<(HashSet<long> challenges,HashSet<long> categories)> ReferencesAsync(
+        SqliteConnection db,IDbTransaction tx,long idGame,BoardGameplayConfiguration config,CancellationToken ct)
+    {
+        var ids=JsonSerializer.Serialize(config.Cells.SelectMany(c=>c.ChallengeIds).Distinct());
+        var cats=JsonSerializer.Serialize(config.Cells.Select(c=>c.Effect?.CategoryId).OfType<long>().Distinct());
+        var allowed=await db.QueryAsync<long>(Cmd("""
+            SELECT c.Id FROM Challenges c JOIN ChallengeModes cm ON cm.IdChallenge=c.Id
+            JOIN Games g ON g.IdGameMode=cm.IdGameMode AND g.Id=@idGame
+            WHERE c.IsArchived=0 AND c.Id IN(SELECT value FROM json_each(@ids))
+            """,new{idGame,ids},tx,ct));
+        var categories=await db.QueryAsync<long>(Cmd("""
+            SELECT Id FROM Categories WHERE Id IN(SELECT value FROM json_each(@cats))
+            """,new{cats},tx,ct));
+        return (allowed.ToHashSet(),categories.ToHashSet());
+    }
+    private static async Task<BoardGameplayEditor?> LoadAsync(SqliteConnection db,IDbTransaction tx,long idGame,long? idBoard,CancellationToken ct)
+    {
+        var game=await GameAsync(db,tx,idGame,ct);
+        if(game is null)return null;
+        if(!BoardGameplayRules.IsBoardMode(game.ModeTag))throw new ApiValidationException("Seuls Rush et Quest utilisent un plateau.");
+        var row=await db.QuerySingleOrDefaultAsync<DraftRow>(Cmd("SELECT * FROM BoardGameplayDrafts WHERE IdGame=@idGame",new{idGame},tx,ct));
+        BoardGameplayDraft? saved=null;
+        List<BoardGameplayQuestStage> stages=[];
+        try
+        {
+            if(row is not null)
+            {
+                if(row.SchemaVersion!=1)throw new ApiConflictException("Version de configuration inconnue.");
+                var config=JsonSerializer.Deserialize<BoardGameplayConfiguration>(row.ConfigurationJson,JsonOptions)
+                    ??throw new ApiConflictException("Configuration absente.");
+                BoardGameplayRules.ValidateRequest(new(){IdBoard=row.IdBoard,ExpectedBoardRevision=row.BoardRevision,
+                    ExpectedGameRevision=row.GameRevision,ExpectedRevision=row.Revision,Configuration=config});
+                saved=new(row.IdGame,row.IdBoard,row.BoardRevision,row.GameRevision,row.Revision,config,row.UpdatedAtUtc);
+            }
+            if(game.ModeTag==GameModeTags.Quest)
+            {
+                var quest=JsonSerializer.Deserialize<QuestConfiguration>(game.ModeJson??"null",JsonOptions)
+                    ??throw new ApiConflictException("Configuration Quest absente.");
+                stages=quest.Objective.Stages.Select(s=>new BoardGameplayQuestStage(s.Id,
+                    s.Kind==QuestStageKind.Collect?"collect":"unlock",s.Label)).ToList();
+            }
+        }
+        catch(JsonException){throw new ApiConflictException("Configuration enregistrée illisible.");}
+        catch(ApiValidationException){throw new ApiConflictException("Configuration enregistrée invalide.");}
+        idBoard??=saved?.IdBoard;
+        BoardGameplayBoard? board=null;
+        IReadOnlyList<BoardGameplayCell> cells=[];
+        if(idBoard.HasValue)
+        {
+            board=await db.QuerySingleOrDefaultAsync<BoardGameplayBoard>(Cmd(
+                "SELECT Id,Name,Revision FROM BoardLayouts WHERE Id=@idBoard",new{idBoard},tx,ct))
+                ??throw new KeyNotFoundException("Plateau introuvable.");
+            cells=(await db.QueryAsync<BoardGameplayCell>(Cmd("""
+                SELECT CellId,Label,Role,SurfaceId FROM BoardLayoutCells
+                WHERE IdBoard=@idBoard ORDER BY Label COLLATE NOCASE,CellId
+                """,new{idBoard},tx,ct))).ToList();
+        }
+        bool stale=saved is not null&&(saved.IdBoard!=board?.Id||saved.BoardRevision!=board?.Revision||saved.GameRevision!=game.DraftRevision);
+        var result=new BoardGameplayEditor(game.Model(),board,cells,stages,saved,stale,[]);
+        var cfg=saved?.Configuration??new();
+        var refs=await ReferencesAsync(db,tx,idGame,cfg,ct);
+        var issues=BoardGameplayRules.Issues(result,cfg,refs.challenges,refs.categories);
+        if(stale)issues.Insert(0,"Référence au jeu ou au plateau modifiée : vérifier les affectations et confirmer la réassociation.");
+        if(game.IsArchived)issues.Insert(0,"Jeu archivé : lecture seule.");
+        return result with {Issues=issues};
+    }
+    public async Task<BoardGameplayEditor?> GetAsync(long idGame,long? idBoard,CancellationToken ct)
+    {
+        await using var db=await factory.OpenReadOnlyAsync(ct);using var tx=db.BeginTransaction(deferred:true);
+        var result=await LoadAsync(db,tx,idGame,idBoard,ct);tx.Commit();return result;
+    }
+    public async Task<BoardGameplayEditor> SaveAsync(long idGame,SaveBoardGameplayRequest request,AuditActor actor,CancellationToken ct)
+    {
+        BoardGameplayRules.ValidateRequest(request);
+        await using var db=await factory.OpenAsync(ct);using var tx=db.BeginTransaction(deferred:false);
+        var editor=await LoadAsync(db,tx,idGame,request.IdBoard,ct)??throw new KeyNotFoundException("Jeu introuvable.");
+        if(editor.Game.IsArchived)throw new ApiConflictException("Jeu archivé.");
+        if(editor.Board?.Revision!=request.ExpectedBoardRevision||editor.Game.DraftRevision!=request.ExpectedGameRevision||
+            (editor.Saved?.Revision??0)!=request.ExpectedRevision)
+            throw new ApiConflictException("Révision obsolète. Recharger le jeu et le plateau.");
+        if(editor.NeedsRebase&&!request.ConfirmRebase)
+            throw new ApiConflictException("Réassociation explicite obligatoire.");
+        var refs=await ReferencesAsync(db,tx,idGame,request.Configuration,ct);
+        var errors=BoardGameplayRules.Issues(editor,request.Configuration,refs.challenges,refs.categories,structuralOnly:true);
+        if(errors.Count>0)throw new ApiValidationException(string.Join(" ",errors.Take(8)));
+        long next=request.ExpectedRevision+1;
+        string json=JsonSerializer.Serialize(request.Configuration,JsonOptions);
+        string now=DateTimeOffset.UtcNow.ToString("O");
+        var args=new{idGame,request.IdBoard,BoardRevision=request.ExpectedBoardRevision,GameRevision=request.ExpectedGameRevision,
+            next,json,now,request.ExpectedRevision};
+        int changed;
+        if(request.ExpectedRevision==0)
+            changed=await db.ExecuteAsync(Cmd("""
+                INSERT INTO BoardGameplayDrafts(IdGame,IdBoard,BoardRevision,GameRevision,Revision,SchemaVersion,ConfigurationJson,UpdatedAtUtc)
+                VALUES(@idGame,@IdBoard,@BoardRevision,@GameRevision,@next,1,@json,@now)
+                """,args,tx,ct));
+        else
+            changed=await db.ExecuteAsync(Cmd("""
+                UPDATE BoardGameplayDrafts SET IdBoard=@IdBoard,BoardRevision=@BoardRevision,GameRevision=@GameRevision,
+                    Revision=@next,ConfigurationJson=@json,UpdatedAtUtc=@now WHERE IdGame=@idGame AND Revision=@ExpectedRevision
+                """,args,tx,ct));
+        if(changed!=1)throw new ApiConflictException("Révision fonctionnelle obsolète.");
+        await AuditSqlWriter.WriteAsync(db,tx,actor,"Game",idGame,"Update",ct,
+            JsonSerializer.Serialize(new{operation="BoardGameplay",oldRevision=request.ExpectedRevision,newRevision=next,
+                request.IdBoard,boardRevision=request.ExpectedBoardRevision,gameRevision=request.ExpectedGameRevision,
+                caseCount=request.Configuration.Cells.Count,questBindingCount=request.Configuration.QuestBindings.Count}));
+        var result=(await LoadAsync(db,tx,idGame,request.IdBoard,ct))!;
+        tx.Commit();return result;
+    }
+    public async Task<BoardGameplayChoices> ChoicesAsync(long idGame,string? search,int page,CancellationToken ct)
+    {
+        await using var db=await factory.OpenReadOnlyAsync(ct);using var tx=db.BeginTransaction(deferred:true);
+        var game=await GameAsync(db,tx,idGame,ct)??throw new KeyNotFoundException("Jeu introuvable.");
+        if(!BoardGameplayRules.IsBoardMode(game.ModeTag))throw new ApiValidationException("Mode incompatible.");
+        const int size=50;
+        const string query="""
+            FROM Challenges c JOIN ChallengeModes cm ON cm.IdChallenge=c.Id
+            WHERE cm.IdGameMode=@mode AND c.IsArchived=0
+            AND (@search IS NULL OR instr(lower(c.Name),lower(@search))>0 OR CAST(c.Id AS TEXT)=@search)
+            """;
+        var args=new{mode=game.IdGameMode,search,offset=((long)page-1)*size,size};
+        long total=await db.ExecuteScalarAsync<long>(Cmd("SELECT count(*) "+query,args,tx,ct));
+        var items=await db.QueryAsync<BoardGameplayChoice>(Cmd("SELECT c.Id,c.Name "+query+" ORDER BY c.Name COLLATE NOCASE,c.Id LIMIT @size OFFSET @offset",args,tx,ct));
+        tx.Commit();return new(items.ToList(),total,page,size);
+    }
+    public async Task<IReadOnlyList<BoardGameplayChoice>> CategoriesAsync(CancellationToken ct)
+    {
+        await using var db=await factory.OpenReadOnlyAsync(ct);
+        return (await db.QueryAsync<BoardGameplayChoice>(new CommandDefinition("SELECT Id,Name FROM Categories ORDER BY Name COLLATE NOCASE,Id",cancellationToken:ct))).ToList();
+    }
+}
