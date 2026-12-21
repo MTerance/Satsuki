@@ -31,7 +31,13 @@
                             <td>v@(item.VersionNumber) (#@item.Id)</td>
                             <td><code>@item.ProfileId</code></td>
                             <td>@item.SurfaceCount</td><td>@item.ConnectionCount</td><td>@item.ImportedAtUtc</td>
-                            <td><a class="akiba-btn akiba-btn-primary" href="@Url.Action("Detail","StageGeometryCatalog",new {area,id=item.Id})">Consulter</a></td>
+                            <td>
+                                <a class="akiba-btn akiba-btn-secondary" href="@Url.Action("Detail","StageGeometryCatalog",new {area,id=item.Id})">Consulter</a>
+                                @if(ViewData["CanManage"] is true)
+                                {
+                                    <a class="akiba-btn akiba-btn-primary" href="@Url.Action("Create","BoardLayoutCatalog",new{area,id=item.Id})">Créer un plateau</a>
+                                }
+                            </td>
                         </tr>
                     }
                     </tbody>

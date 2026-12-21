@@ -60,6 +60,10 @@
                         <td>
                             <a class="akiba-btn akiba-btn-secondary" href="@Url.Action("Detail","StageCatalog",new {area,id=item.LastImported.Id})">Voir le plan</a>
                             <a class="akiba-btn akiba-btn-secondary" href="@Url.Action("History","StageCatalog",new {area,id=item.Id})">Historique</a>
+                            @if(Model.CanManage)
+                            {
+                                <a class="akiba-btn akiba-btn-primary" href="@Url.Action("New","BoardLayoutCatalog",new {area,stageId=item.Id})">Créer un plateau</a>
+                            }
                         </td>
                     </tr>
                 }

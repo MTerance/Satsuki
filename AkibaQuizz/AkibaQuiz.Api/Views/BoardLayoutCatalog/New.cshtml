@@ -1,0 +1,109 @@
+@using AkibaQuiz.Api.Admin.Boards
+@using AkibaQuiz.Api.Admin.Shared
+@model BoardLayoutCreationVm
+@{
+    const string area="AkibaQuiz.Api";
+    ViewData["Title"]="Créer un nouveau plateau";
+    string step=Model.Geometries is not null?"Choisir la géométrie":Model.Captures is not null?"Choisir la capture":"Choisir le décor";
+    string? PageUrl(int page)=>Url.Action("New","BoardLayoutCatalog",new{area,stageId=Model.StageId,captureId=Model.CaptureId,text=Model.Text,page,pageSize=Model.PageSize});
+}
+@await Html.PartialAsync("../Shared/AkibaAdmin/_AdminResources.cshtml",new AdminResourcesVm{LoadJavaScript=false})
+<div class="akiba-admin">
+    @await Html.PartialAsync("../Shared/AkibaAdmin/_PageHeader.cshtml",new PageHeaderVm{Title="Créer un nouveau plateau",Subtitle=step})
+    <nav class="akiba-section d-flex flex-wrap gap-2" aria-label="Navigation de création">
+        <a class="akiba-btn akiba-btn-secondary" href="@Url.Action("Index","BoardLayoutCatalog",new{area})">Retour aux plateaux</a>
+        @if(Model.StageId.HasValue)
+        {
+            <a class="akiba-btn akiba-btn-secondary" href="@Url.Action("New","BoardLayoutCatalog",new{area})">Changer de décor</a>
+        }
+        @if(Model.CaptureId.HasValue)
+        {
+            <a class="akiba-btn akiba-btn-secondary" href="@Url.Action("New","BoardLayoutCatalog",new{area,stageId=Model.StageId})">Changer de capture</a>
+        }
+    </nav>
+    <section class="akiba-section akiba-card">
+        @if(Model.Stages is { } stages)
+        {
+            <form class="row g-2 align-items-end mb-3" method="get" action="@Url.Action("New","BoardLayoutCatalog",new{area})">
+                <div class="col-md-7">
+                    <label class="form-label" for="boardStageSearch">Rechercher un décor</label>
+                    <input class="form-control" id="boardStageSearch" name="text" value="@Model.Text" maxlength="200" />
+                </div>
+                <div class="col-auto"><button type="submit" class="akiba-btn akiba-btn-secondary">Rechercher</button></div>
+            </form>
+            if(stages.Items.Count==0)
+            {
+                <p>Aucun décor disponible pour cette recherche.</p>
+                <a class="akiba-btn akiba-btn-secondary" href="@Url.Action("Index","StageCatalog",new{area})">Catalogue des décors</a>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="akiba-table">
+                        <thead><tr><th>Décor</th><th>Dernière capture</th><th>Captures</th><th>Action</th></tr></thead>
+                        <tbody>
+                        @foreach(var s in stages.Items)
+                        {
+                            <tr><td><strong>@s.LastImported.Name</strong><br/><small>@s.LastImported.ScenePath</small></td>
+                                <td>v@(s.LastImported.VersionNumber)</td><td>@s.CaptureCount</td>
+                                <td><a class="akiba-btn akiba-btn-primary" href="@Url.Action("New","BoardLayoutCatalog",new{area,stageId=s.Id})">Choisir ce décor</a></td></tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        }
+        else if(Model.Captures is { } captures)
+        {
+            if(captures.Items.Count==0){<p>Aucune capture disponible sur cette page.</p>}
+            else
+            {
+                <div class="table-responsive">
+                    <table class="akiba-table">
+                        <thead><tr><th>Décor</th><th>Version</th><th>Import UTC</th><th>Action</th></tr></thead>
+                        <tbody>
+                        @foreach(var c in captures.Items)
+                        {
+                            <tr><td>@c.Name</td><td>v@(c.VersionNumber) (#@c.Id)</td><td>@c.ImportedAtUtc</td>
+                            <td><a class="akiba-btn akiba-btn-primary" href="@Url.Action("New","BoardLayoutCatalog",new{area,stageId=c.IdStage,captureId=c.Id})">Choisir cette capture</a></td></tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        }
+        else if(Model.Geometries is { } geometries && Model.Capture is { } capture)
+        {
+            <h2 class="akiba-section-title">@capture.Name — capture v@(capture.VersionNumber)</h2>
+            if(geometries.Items.Count==0)
+            {
+                <p>Aucune géométrie disponible sur cette page. Si la capture ne possède aucune révision, importez le ZIP complet depuis Satsuki Stage Studio ou choisissez une autre capture.</p>
+                <a class="akiba-btn akiba-btn-secondary" href="@Url.Action("Index","StageCatalog",new{area})">Catalogue des décors</a>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="akiba-table">
+                        <thead><tr><th>Révision</th><th>Profil SSS</th><th>Surfaces</th><th>Liaisons</th><th>Action</th></tr></thead>
+                        <tbody>
+                        @foreach(var g in geometries.Items)
+                        {
+                            <tr><td>v@(g.VersionNumber) (#@g.Id)</td><td><code>@g.ProfileId</code></td><td>@g.SurfaceCount</td><td>@g.ConnectionCount</td>
+                            <td><a class="akiba-btn akiba-btn-primary" href="@Url.Action("Create","BoardLayoutCatalog",new{area,id=g.Id})">Créer le plateau</a>
+                                <a class="akiba-btn akiba-btn-secondary" href="@Url.Action("Detail","StageGeometryCatalog",new{area,id=g.Id})">Consulter</a></td></tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        }
+        @if(Model.Page>1||Model.TotalPages>1)
+        {
+            <nav class="d-flex flex-wrap gap-2 align-items-center mt-3" aria-label="Pagination">
+                @if(Model.Page>1){<a class="akiba-btn akiba-btn-secondary" href="@PageUrl(Model.Page-1)">Précédent</a>}
+                <span>Page @Model.Page / @Math.Max(1L,Model.TotalPages)</span>
+                @if(Model.Page<Model.TotalPages&&Model.Page<int.MaxValue){<a class="akiba-btn akiba-btn-secondary" href="@PageUrl(Model.Page+1)">Suivant</a>}
+            </nav>
+        }
+    </section>
+</div>

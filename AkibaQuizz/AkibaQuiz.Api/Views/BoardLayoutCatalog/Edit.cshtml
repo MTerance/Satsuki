@@ -29,6 +29,14 @@
         <label>Niveau <select id="bl-level"></select></label>
         <label><input id="bl-transit" type="checkbox" checked /> Transit</label>
         <label><input id="bl-links" type="checkbox" checked /> Liaisons SSS</label>
+        <label>Taille des repères
+            <select id="bl-marker-size" title="Taille à l'écran uniquement, indépendante du zoom et des unités Godot">
+                <option value="11">Petit</option>
+                <option value="16" selected>Normal</option>
+                <option value="22">Grand</option>
+                <option value="30">Très grand</option>
+            </select>
+        </label>
         <button type="button" id="bl-fit">Ajuster</button>
         <button type="button" id="bl-minus" aria-label="Dézoomer">−</button>
         <span id="bl-zoom">100 %</span>
@@ -82,5 +90,5 @@
         </aside>
     </div>
     <div class="bl-status" id="bl-status" role="status" aria-live="polite">Chargement du plateau…</div>
-    <small>Vue orthographique de référence, non découpée par étage. Les coordonnées Y proviennent des surfaces SSS ; les symboles représentent les centres des cases, pas leur encombrement physique.</small>
+    <small>Vue orthographique de référence, non découpée par étage. Les coordonnées Y proviennent des surfaces SSS ; la taille des repères est un réglage d'affichage, pas l'encombrement physique des cases.</small>
 </div>

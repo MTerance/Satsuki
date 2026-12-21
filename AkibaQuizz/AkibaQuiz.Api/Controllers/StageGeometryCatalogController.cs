@@ -22,6 +22,7 @@ public sealed class StageGeometryCatalogController(IStageGeometryService geometr
         try
         {
             var result=await geometry.HistoryAsync(id,page,pageSize,ct);
+            ViewData["CanManage"]=await authorization.AuthorizeAsync(User,QuizPermissions.ManageQuizGames);
             return result is null?NotFound():View(result);
         }
         catch(ApiValidationException ex){return BadRequest(ex.Message);}

@@ -1,6 +1,8 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using AkibaQuiz.Api.Security;
+using AkibaQuiz.Api.Admin.Boards;
+using AkibaQuiz.Contracts.Models.Stages;
 using AkibaQuiz.Application.Interfaces;
 using AkibaQuiz.Application.Validation;
 using AkibaQuiz.Contracts;
@@ -29,7 +31,44 @@ public sealed class BoardLayoutCatalogController(IBoardLayoutService boards,ISta
     {
         if(!await CanView())return Forbid();
         if(!ModelState.IsValid)return BadRequest();
-        try{return View(await boards.SearchAsync(page,pageSize,ct));}
+        try
+        {
+            ViewData["CanEdit"]=await CanEdit();
+            return View(await boards.SearchAsync(page,pageSize,ct));
+        }
+        catch(ApiValidationException ex){return BadRequest(ex.Message);}
+    }
+    // A read-only wizard: choose a stage, a capture, then an immutable geometry revision.
+    // No implicit selection of the latest geometry and no creation until CreateSave.
+    [HttpGet]
+    [Admin("AkibaQuizz/BoardLayouts/New","AkibaQuizzBoardLayoutNew")]
+    public async Task<IActionResult> New(CancellationToken ct,[FromServices] IStageService stages,
+        long? stageId=null,long? captureId=null,string? text=null,int page=1,int pageSize=25)
+    {
+        if(!await CanView()||!await CanEdit())return Forbid();
+        if(!ModelState.IsValid||(stageId.HasValue&&stageId.Value<=0)||
+            (captureId.HasValue&&captureId.Value<=0)||page<1||pageSize<1||pageSize>100)
+            return BadRequest("Sélection ou pagination invalide.");
+        try
+        {
+            if(captureId.HasValue)
+            {
+                var capture=await stages.GetCaptureAsync(captureId.Value,ct);
+                if(capture is null)return NotFound();
+                if(stageId.HasValue&&capture.Capture.IdStage!=stageId.Value)
+                    return BadRequest("Cette capture n'appartient pas au décor sélectionné.");
+                var revisions=await geometry.HistoryAsync(captureId.Value,page,pageSize,ct);
+                if(revisions is null)return NotFound();
+                return View(new BoardLayoutCreationVm{Capture=capture.Capture,Geometries=revisions});
+            }
+            if(stageId.HasValue)
+            {
+                var captures=await stages.HistoryAsync(stageId.Value,page,pageSize,ct);
+                return captures is null?NotFound():View(new BoardLayoutCreationVm{Captures=captures});
+            }
+            var results=await stages.SearchAsync(new StageSearchQuery{Text=text,Page=page,PageSize=pageSize},ct);
+            return View(new BoardLayoutCreationVm{Stages=results,Text=text});
+        }
         catch(ApiValidationException ex){return BadRequest(ex.Message);}
     }
     [HttpGet]

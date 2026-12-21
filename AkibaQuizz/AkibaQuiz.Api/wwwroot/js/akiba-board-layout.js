@@ -5,6 +5,14 @@ function start(root) {
     const $=id=>root.querySelector('#bl-'+id);
     const canvas=$('canvas'),ctx=canvas.getContext('2d'),image=new Image();
     const editable=root.dataset.canEdit==='true';
+    // Visual preference only: never part of a board draft or sent to its API.
+    const markerSizes=[11,16,22,30],markerStorageKey='akiba.board.markerRadius.v1';
+    let markerRadius=16;
+    try {
+        const saved=Number(localStorage.getItem(markerStorageKey));
+        if(markerSizes.includes(saved))markerRadius=saved;
+    } catch {}
+    $('marker-size').value=String(markerRadius);
     let manifest,map,board,surfaces=new Map(),cells=[],grids=new Map();
     let active=null,selected=null,tool='select',copy=null,dirty=false,saving=false,ready=false;
     let scale=1,fitScale=1,offsetX=0,offsetY=0,w=1,h=1,dpr=1,drag=null,ghost=null;
@@ -50,7 +58,7 @@ function start(root) {
         const p=screen(position(s,c.u,c.v)),highlight=c.cellId===selected;
         ctx.save();ctx.translate(p.x,p.y);
         ctx.beginPath();
-        for(let i=0;i<6;i++){const a=i*Math.PI/3-Math.PI/6;const x=11*Math.cos(a),y=11*Math.sin(a);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}
+        for(let i=0;i<6;i++){const a=i*Math.PI/3-Math.PI/6;const x=markerRadius*Math.cos(a),y=markerRadius*Math.sin(a);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}
         ctx.closePath();ctx.fillStyle=preview?'#f7d96c88':highlight?'#f7d96c':'#f3f5ff';ctx.fill();
         ctx.strokeStyle=highlight?'#fff':'#20304a';ctx.lineWidth=highlight?3:2;ctx.stroke();
         const angle=c.rotationDegrees*Math.PI/180;
@@ -58,9 +66,9 @@ function start(root) {
         const center=position(s,c.u,c.v),ahead={x:center.x+Math.cos(angle)*s.axisU.x+Math.sin(angle)*s.axisV.x,
           z:center.z+Math.cos(angle)*s.axisU.z+Math.sin(angle)*s.axisV.z};
         const q=screen(ahead),len=Math.hypot(q.x-p.x,q.y-p.y)||1;
-        drawLine({x:0,y:0},{x:8*(q.x-p.x)/len,y:8*(q.y-p.y)/len},'#1d3655',2);
+        drawLine({x:0,y:0},{x:markerRadius*.73*(q.x-p.x)/len,y:markerRadius*.73*(q.y-p.y)/len},'#1d3655',2);
         ctx.restore();
-        if(!preview)text({x:p.x,y:p.y+21},c.label||c.cellId.slice(0,6),highlight?'#f7d96c':'#fff',11);
+        if(!preview)text({x:p.x,y:p.y+markerRadius+10},c.label||c.cellId.slice(0,6),highlight?'#f7d96c':'#fff',11);
     }
     function render() {
         if(!ready)return;
@@ -160,7 +168,7 @@ function start(root) {
     function hitCell(p) {
         const candidates=cells.filter(c=>vis(surfaces.get(id(c.surfaceId)))).map(c=>{
             const q=screen(position(surfaces.get(id(c.surfaceId)),c.u,c.v));return {c,d:Math.hypot(p.x-q.x,p.y-q.y)};
-        }).filter(x=>x.d<=14).sort((a,b)=>a.d-b.d);
+        }).filter(x=>x.d<=markerRadius+3).sort((a,b)=>a.d-b.d);
         // Prefer the active surface if markers overlap.
         return candidates.find(x=>id(x.c.surfaceId)===active)?.c||candidates[0]?.c;
     }
@@ -236,6 +244,13 @@ function start(root) {
             $('surface-fields').disabled=false;$('tools').disabled=false;syncSurface();refreshCells();$('save').disabled=!dirty||!editable;
         }
     }
+    $('marker-size').addEventListener('change',()=>{
+        const value=Number($('marker-size').value);
+        if(!markerSizes.includes(value))return;
+        markerRadius=value;
+        try { localStorage.setItem(markerStorageKey,String(markerRadius)); } catch {}
+        render();
+    });
     $('level').addEventListener('change',()=>{ghost=null;refreshSurfaces();render();});
     $('surface').addEventListener('change',()=>{active=$('surface').value||null;ghost=null;syncSurface();render();});
     for(const n of ['transit','links'])$(n).addEventListener('change',()=>{refreshSurfaces();render();});

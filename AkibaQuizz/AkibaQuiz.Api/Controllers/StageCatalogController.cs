@@ -71,6 +71,7 @@ public sealed class StageCatalogController(IStageService stages,IAuthorizationSe
         try
         {
             var data=await stages.HistoryAsync(id,page,pageSize,ct);
+            ViewData["CanManage"]=await CanManageAsync();
             return data is null?NotFound():View(data);
         }
         catch (ApiValidationException ex) { return BadRequest(ex.Message); }
@@ -83,6 +84,7 @@ public sealed class StageCatalogController(IStageService stages,IAuthorizationSe
         if (!await CanViewAsync()) return Forbid();
         if (!ModelState.IsValid || id<=0) return BadRequest("Identifiant invalide.");
         var data=await stages.GetCaptureAsync(id,ct);
+        ViewData["CanManage"]=await CanManageAsync();
         return data is null?NotFound():View(data);
     }
 

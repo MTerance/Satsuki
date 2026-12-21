@@ -17,7 +17,11 @@
         <a class="akiba-btn akiba-btn-secondary" href="@Url.Action("Index","StageCatalog",new {area})">Catalogue des décors</a>
         <a class="akiba-btn akiba-btn-secondary" href="@Url.Action("History","StageCatalog",new {area,id=c.IdStage})">Historique</a>
         <a class="akiba-btn akiba-btn-secondary" href="@Url.Action("History","StageGeometryCatalog",new {area,id=c.Id})">Révisions des surfaces</a>
-        <a class="akiba-btn akiba-btn-primary" href="@Url.Action("Package","StageCatalog",new {area,id=c.Id})">Exporter JSON + PNG</a>
+        @if(ViewData["CanManage"] is true)
+        {
+            <a class="akiba-btn akiba-btn-primary" href="@Url.Action("New","BoardLayoutCatalog",new{area,stageId=c.IdStage,captureId=c.Id})">Créer un plateau</a>
+        }
+        <a class="akiba-btn akiba-btn-secondary" href="@Url.Action("Package","StageCatalog",new {area,id=c.Id})">Exporter JSON + PNG</a>
     </nav>
     <div class="row g-3">
         <section class="col-lg-7">

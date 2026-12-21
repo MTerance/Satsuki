@@ -19,7 +19,13 @@
             @foreach(var c in Model.Items)
             {
                 <tr><td>v@(c.VersionNumber)</td><td>@c.Name</td><td>@c.ExportedAtUtc</td><td>@c.ImportedAtUtc</td>
-                    <td><a class="akiba-btn akiba-btn-secondary" href="@Url.Action("Detail","StageCatalog",new {area,id=c.Id})">Voir</a></td></tr>
+                    <td>
+                        <a class="akiba-btn akiba-btn-secondary" href="@Url.Action("Detail","StageCatalog",new {area,id=c.Id})">Voir</a>
+                        @if(ViewData["CanManage"] is true)
+                        {
+                            <a class="akiba-btn akiba-btn-primary" href="@Url.Action("New","BoardLayoutCatalog",new{area,stageId=c.IdStage,captureId=c.Id})">Créer un plateau</a>
+                        }
+                    </td></tr>
             }
             </tbody>
         </table>

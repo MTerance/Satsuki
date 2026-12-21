@@ -8,10 +8,12 @@
 @await Html.PartialAsync("../Shared/AkibaAdmin/_AdminResources.cshtml",new AdminResourcesVm { LoadJavaScript=false })
 <div class="akiba-admin">
     @await Html.PartialAsync("../Shared/AkibaAdmin/_PageHeader.cshtml",new PageHeaderVm { Title="Plateaux", Subtitle="Akiba Rush / Akiba Quest — brouillons géométriques" })
-    <div class="akiba-section akiba-card">
-        <p>Pour créer un plateau, ouvrez un décor, puis une révision de géométrie et cliquez sur Créer un plateau.</p>
-        <a class="akiba-btn akiba-btn-primary" href="@Url.Action("Index","StageCatalog",new{area})">Choisir un décor</a>
-    </div>
+    @if(ViewData["CanEdit"] is true)
+    {
+        <div class="akiba-section d-flex flex-wrap gap-2">
+            <a class="akiba-btn akiba-btn-primary" href="@Url.Action("New","BoardLayoutCatalog",new{area})">Créer un nouveau plateau</a>
+        </div>
+    }
     <div class="akiba-section akiba-card">
         <h2 class="akiba-section-title">Brouillons (@Model.TotalCount)</h2>
         @if(Model.Items.Count==0){<p>Aucun plateau créé.</p>}
