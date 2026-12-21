@@ -140,6 +140,8 @@ public sealed class Startup : StartupBase
         services.AddScoped<IBoardGameplayService, BoardGameplayService>();
         services.AddScoped<IBoardMechanicRepository, BoardMechanicRepository>();
         services.AddScoped<IBoardMechanicService, BoardMechanicService>();
+        services.AddScoped<IBoardRuleRepository, BoardRuleRepository>();
+        services.AddScoped<IBoardRuleService, BoardRuleService>();
         services.AddScoped<IStageRepository, StageRepository>();
         services.AddScoped<IStageGeometryRepository, StageGeometryRepository>();
         services.AddScoped<IStageGeometryService, StageGeometryService>();

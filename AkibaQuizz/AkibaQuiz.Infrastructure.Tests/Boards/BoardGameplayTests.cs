@@ -1,6 +1,8 @@
 using AkibaQuiz.Application.Auditing;
 using AkibaQuiz.Application.Interfaces;
 using AkibaQuiz.Application.Services;
+using AkibaQuiz.Application.Validation;
+using System.Text.Json;
 using AkibaQuiz.Contracts;
 using AkibaQuiz.Contracts.Models.Boards;
 using AkibaQuiz.Infrastructure.Database;
@@ -33,6 +35,7 @@ public sealed class BoardGameplayTests
         private readonly string path=Path.Combine(Path.GetTempPath(),$"akiba-f6-{Guid.NewGuid():N}.db");
         public IBoardGameplayService Service{get;private set;}=null!;
         public IBoardMechanicService Mechanics{get;private set;}=null!;
+        public IBoardRuleService Rules{get;private set;}=null!;
         public async Task<SqliteConnection> OpenAsync()
         {
             var db=new SqliteConnection(new SqliteConnectionStringBuilder{DataSource=path,ForeignKeys=true,Pooling=false}.ToString());
@@ -50,8 +53,10 @@ public sealed class BoardGameplayTests
                 INSERT INTO GameModes VALUES(1,'ARCADE'),(2,'AKIBA_RUSH'),(3,'AKIBA_QUEST');
                 CREATE TABLE Games(Id INTEGER PRIMARY KEY,Name TEXT,IdGameMode INTEGER REFERENCES GameModes(Id),DraftRevision INTEGER,IsArchived INTEGER);
                 INSERT INTO Games VALUES(1,'Arcade',1,1,0),(2,'Rush',2,1,0),(3,'Quest',3,1,0);
-                CREATE TABLE GameDraftConfigurations(IdGame INTEGER PRIMARY KEY REFERENCES Games(Id),ModeJson TEXT);
-                INSERT INTO GameDraftConfigurations VALUES(1,NULL),(2,'{}'),(3,'{"board":{},"objective":{"stages":[{"id":"collect1","kind":"collect"},{"id":"unlock1","kind":"unlock"}]}}');
+                CREATE TABLE GameDraftConfigurations(IdGame INTEGER PRIMARY KEY REFERENCES Games(Id),ModeJson TEXT,
+                    CommonJson TEXT NOT NULL DEFAULT '{"minimumPlayers":2,"maximumPlayers":8,"sessionTimeLimitSeconds":1200}');
+                INSERT INTO GameDraftConfigurations(IdGame,ModeJson) VALUES(1,NULL),(2,'{"board":{"turnTimeLimitSeconds":60},"objective":{}}'),
+                    (3,'{"board":{"turnTimeLimitSeconds":60},"objective":{"stages":[{"id":"collect1","kind":"collect"},{"id":"unlock1","kind":"unlock"}]}}');
                 CREATE TABLE BoardLayouts(Id INTEGER PRIMARY KEY,Name TEXT,Revision INTEGER);
                 INSERT INTO BoardLayouts VALUES(1,'Board',1);
                 CREATE TABLE BoardLayoutCells(IdBoard INTEGER REFERENCES BoardLayouts(Id),CellId TEXT,Label TEXT,Role TEXT,SurfaceId TEXT,PRIMARY KEY(IdBoard,CellId));
@@ -68,8 +73,10 @@ public sealed class BoardGameplayTests
                 """,new{Cell,Start,Finish});
             await db.ExecuteAsync(Migration());
             await db.ExecuteAsync(Migration("009_MvpG_BoardMechanics.sql"));
+            await db.ExecuteAsync(Migration("010_MvpH_BoardRules.sql"));
             Service=new BoardGameplayService(new BoardGameplayRepository(new SqliteConnectionFactory(path)),new Actor());
             Mechanics=new BoardMechanicService(new BoardMechanicRepository(new SqliteConnectionFactory(path)),new Actor());
+            Rules=new BoardRuleService(new BoardRuleRepository(new SqliteConnectionFactory(path)),new Actor());
         }
         public ValueTask DisposeAsync()
         {SqliteConnection.ClearAllPools();if(File.Exists(path))File.Delete(path);return ValueTask.CompletedTask;}
@@ -210,5 +217,136 @@ public sealed class BoardGameplayTests
         Assert.Equal(1L,(await f.Mechanics.GetAsync("GIFT_VARIANT",Ct))!.Revision);
         Assert.Single(await f.Mechanics.HistoryAsync("GIFT_VARIANT",Ct));
     }
-}
 
+    private static BoardRuleConfiguration RuleConfig(bool rush=true)=>new()
+    {
+        Movement=new(){DiceFaces=8},
+        Turns=new(){RollTimeoutSeconds=8,JunctionTimeoutSeconds=10,ChallengeTimeoutSeconds=30,InterceptionTimeoutSeconds=5},
+        Inventory=new(){ObjectPool=[new(){Code="SECOND_DIE",Revision=1},new(){Code="EXTRA_TURN",Revision=1}]},
+        Economy=new(){PointsPerDifficultyLevel=100,DefaultDifficulty=5,ChallengeRewards=[new()
+            {ChallengeId=1,Difficulty=7,MultiplierPercent=150,SpeedBonusPoints=20,SpeedBonusWindowSeconds=5}]},
+        Duels=new(){ChallengeIds=[1],LoserPenaltyPoints=100,RewardMultiplierPercent=100},
+        RushFinale=rush?new(){Enabled=true,AdvantageThresholdPoints=5000}:null,
+        QuestProgress=rush?null:new(){ArrivalRewardsByRank=[1000,800,600,400,300,200,100,0]}
+    };
+    private static SaveBoardRulesRequest RuleRequest(long rev=0,long gameplayRev=1,long gameRev=1,long boardRev=1,bool rebase=false,bool rush=true)
+        =>new(){ExpectedGameRevision=gameRev,ExpectedBoardId=1,ExpectedBoardRevision=boardRev,
+            ExpectedGameplayRevision=gameplayRev,ExpectedRevision=rev,ConfirmRebase=rebase,Configuration=RuleConfig(rush)};
+
+    [Fact]
+    public async Task H_DefaultsIndependentRushQuestAndAudit()
+    {
+        await using var f=new Fixture();await f.InitializeAsync();
+        var empty=(await f.Rules.GetAsync(2,Ct))!;
+        Assert.Null(empty.Saved);Assert.False(empty.CanSave);
+        Assert.Equal(4,empty.Policy.Inventory.Capacity);
+        Assert.Equal(50,empty.Policy.Encounters.FailedInterceptionPenaltyPercent);
+        Assert.Equal(1,empty.Policy.Turns.MaxObjectsPerTurn);
+        Assert.False(empty.Policy.Movement.EarlyStopAllowed);
+        Assert.False(empty.Policy.Victory.RequiresFinish);
+        Assert.Equal(1200,empty.SessionTimeLimitSeconds);
+        Assert.Equal(60,empty.TurnTimeLimitSeconds);
+        Assert.NotEmpty(empty.Issues);
+        await Assert.ThrowsAsync<ApiConflictException>(()=>f.Rules.SaveAsync(2,RuleRequest(),Ct));
+        await f.Service.SaveAsync(2,Request(),Ct);
+        await f.Service.SaveAsync(3,Request() with{Configuration=new(){
+            QuestBindings=[new(){StageId="collect1",CellId=Cell,TokenCode="KEY"},new(){StageId="unlock1",CellId=Cell,TokenCode="KEY"}]}},Ct);
+        var a=await f.Rules.SaveAsync(2,RuleRequest(),Ct);
+        Assert.True(a.CanSave);Assert.Equal(1L,a.Saved!.Revision);Assert.Equal(8,a.Configuration.Movement.DiceFaces);
+        Assert.Equal(5000L,a.Configuration.RushFinale!.AdvantageThresholdPoints);
+        Assert.Equal(150,a.Configuration.Economy.ChallengeRewards.Single().MultiplierPercent);
+        Assert.Empty(a.Issues);
+        var b=await f.Rules.SaveAsync(3,RuleRequest(rush:false),Ct);
+        Assert.True(b.Policy.Victory.RequiresFinish);Assert.True(b.Policy.Victory.ArrivalCountsOnPassage);
+        Assert.Null(b.Configuration.RushFinale);Assert.Equal(8,b.Configuration.QuestProgress!.ArrivalRewardsByRank.Count);
+        Assert.Empty(b.Issues);
+        Assert.Equal(8,(await f.Rules.GetAsync(2,Ct))!.Configuration.Movement.DiceFaces);
+        await using var db=await f.OpenAsync();
+        Assert.Equal(2L,await db.ExecuteScalarAsync<long>("SELECT count(*) FROM BoardRuleDrafts"));
+        Assert.Equal(2L,await db.ExecuteScalarAsync<long>("SELECT count(*) FROM AuditEvents WHERE json_extract(DetailsJson,'$.operation')='BoardRules'"));
+        Assert.Equal(1L,await db.ExecuteScalarAsync<long>("SELECT Revision FROM BoardGameplayDrafts WHERE IdGame=2"));
+        Assert.Equal(1L,await db.ExecuteScalarAsync<long>("SELECT DraftRevision FROM Games WHERE Id=2"));
+    }
+    [Fact]
+    public async Task H_RejectInvalidModesTimesValuesAndReferences()
+    {
+        await using var f=new Fixture();await f.InitializeAsync();
+        Assert.Null(await f.Rules.GetAsync(404,Ct));
+        await Assert.ThrowsAsync<ApiValidationException>(()=>f.Rules.GetAsync(0,Ct));
+        await Assert.ThrowsAsync<ApiValidationException>(()=>f.Rules.GetAsync(1,Ct));
+        await f.Service.SaveAsync(2,Request(),Ct);
+        var r=RuleRequest();var c=r.Configuration;
+        foreach(var invalid in new BoardRuleConfiguration[]{
+            c with{Movement=new(){DiceFaces=1}},
+            c with{Turns=c.Turns with{RollTimeoutSeconds=61}},
+            c with{Inventory=new(){ObjectPool=[new(){Code="BONUS_POINTS",Revision=1}]}},
+            c with{Inventory=new(){ObjectPool=[new(){Code="SECOND_DIE",Revision=2}]}},
+            c with{Inventory=new(){ObjectPool=[new(){Code="SECOND_DIE",Revision=1},new(){Code="SECOND_DIE",Revision=1}]}},
+            c with{Inventory=null!},
+            c with{Duels=new(){ChallengeIds=[2]}},
+            c with{Duels=new(){ChallengeIds=[3]}},
+            c with{Economy=c.Economy with{ChallengeRewards=[new(){ChallengeId=1,SpeedBonusPoints=10}]}},
+            c with{Economy=c.Economy with{ChallengeRewards=[new(){ChallengeId=1,SpeedBonusPoints=10,SpeedBonusWindowSeconds=31}]}},
+            c with{Economy=c.Economy with{ChallengeRewards=[new(){ChallengeId=2}]}},
+            c with{RushFinale=null},
+            c with{RushFinale=new(){Enabled=false,AdvantageThresholdPoints=1000}}})
+            await Assert.ThrowsAsync<ApiValidationException>(()=>f.Rules.SaveAsync(2,r with{Configuration=invalid},Ct));
+        await f.Service.SaveAsync(3,Request(),Ct);
+        await Assert.ThrowsAsync<ApiValidationException>(()=>f.Rules.SaveAsync(3,r,Ct));
+        var qr=RuleRequest(rush:false);
+        await Assert.ThrowsAsync<ApiValidationException>(()=>f.Rules.SaveAsync(3,qr with{Configuration=qr.Configuration with{
+            QuestProgress=new(){ArrivalRewardsByRank=[100,200]}}},Ct));
+        Assert.Null((await f.Rules.GetAsync(2,Ct))!.Saved);
+        // Fixed policy cannot be overridden through JSON.
+        Assert.Throws<JsonException>(()=>JsonSerializer.Deserialize<BoardRuleConfiguration>(
+            """{"movement":{"diceFaces":6,"earlyStopAllowed":true}}""",new JsonSerializerOptions(JsonSerializerDefaults.Web)));
+    }
+    [Fact]
+    public async Task H_ConcurrencyRebaseAndCatalogueRevision()
+    {
+        await using var f=new Fixture();await f.InitializeAsync();
+        await f.Service.SaveAsync(2,Request(),Ct);
+        await f.Rules.SaveAsync(2,RuleRequest(),Ct);
+        await Assert.ThrowsAsync<ApiConflictException>(()=>f.Rules.SaveAsync(2,RuleRequest(),Ct));
+        await f.Service.SaveAsync(2,Request(1),Ct);
+        var stale=(await f.Rules.GetAsync(2,Ct))!;
+        Assert.True(stale.NeedsRebase);Assert.True(stale.CanSave);
+        await Assert.ThrowsAsync<ApiConflictException>(()=>f.Rules.SaveAsync(2,RuleRequest(1),Ct));
+        await Assert.ThrowsAsync<ApiConflictException>(()=>f.Rules.SaveAsync(2,RuleRequest(1,2),Ct));
+        var refreshed=await f.Rules.SaveAsync(2,RuleRequest(1,2,rebase:true),Ct);
+        Assert.False(refreshed.NeedsRebase);Assert.Equal(2L,refreshed.Saved!.Revision);
+        var obj=(await f.Mechanics.GetAsync("SECOND_DIE",Ct))!;
+        var changed=await f.Mechanics.SaveAsync(obj.Code,Change(obj) with{Name="Autre dé"},Ct);
+        Assert.Equal(2L,changed.Revision);
+        Assert.Contains((await f.Rules.GetAsync(2,Ct))!.Issues,s=>s.Contains("révision modifiée"));
+        await Assert.ThrowsAsync<ApiValidationException>(()=>f.Rules.SaveAsync(2,RuleRequest(2,2),Ct));
+        var r=RuleRequest(2,2);
+        await f.Rules.SaveAsync(2,r with{Configuration=r.Configuration with{Inventory=new(){
+            ObjectPool=[new(){Code="SECOND_DIE",Revision=2}]}}},Ct);
+        await using var db=await f.OpenAsync();
+        await db.ExecuteAsync("UPDATE BoardLayouts SET Revision=2 WHERE Id=1");
+        Assert.False((await f.Rules.GetAsync(2,Ct))!.CanSave);
+        await Assert.ThrowsAsync<ApiConflictException>(()=>f.Rules.SaveAsync(2,RuleRequest(3,2),Ct));
+        await f.Service.SaveAsync(2,Request(2,2,rebase:true),Ct);
+        Assert.True((await f.Rules.GetAsync(2,Ct))!.NeedsRebase);
+    }
+    [Fact]
+    public async Task H_AuditRollbackAndArchivedReferences()
+    {
+        await using var f=new Fixture();await f.InitializeAsync();
+        await f.Service.SaveAsync(2,Request(),Ct);
+        await f.Rules.SaveAsync(2,RuleRequest(),Ct);
+        await using var db=await f.OpenAsync();
+        await db.ExecuteAsync("CREATE TRIGGER FailHAudit BEFORE INSERT ON AuditEvents BEGIN SELECT RAISE(ABORT,'test'); END;");
+        var r=RuleRequest(1);
+        await Assert.ThrowsAsync<SqliteException>(()=>f.Rules.SaveAsync(2,r with{Configuration=r.Configuration with{
+            Movement=new(){DiceFaces=12}}},Ct));
+        Assert.Equal(1L,(await f.Rules.GetAsync(2,Ct))!.Saved!.Revision);
+        Assert.Equal(8,(await f.Rules.GetAsync(2,Ct))!.Configuration.Movement.DiceFaces);
+        await db.ExecuteAsync("DROP TRIGGER FailHAudit; UPDATE Challenges SET IsArchived=1 WHERE Id=1;");
+        Assert.Contains((await f.Rules.GetAsync(2,Ct))!.Issues,x=>x.Contains("archivée"));
+        await Assert.ThrowsAsync<ApiValidationException>(()=>f.Rules.SaveAsync(2,r,Ct));
+        await db.ExecuteAsync("UPDATE Games SET IsArchived=1 WHERE Id=2;");
+        await Assert.ThrowsAsync<ApiConflictException>(()=>f.Rules.SaveAsync(2,r,Ct));
+    }
+}

@@ -125,6 +125,13 @@ namespace AkibaQuiz.Api.Navigation
                             .Action("Index", "BoardMechanicCatalog", new { area = "AkibaQuiz.Api" })
                             .Permission(QuizPermissions.ManageQuizGames));
 
+                    menu.Add(
+                        _localizer["Règles de plateau"],
+                        "3.95",
+                        item => item
+                            .Action("Index", "BoardRuleCatalog", new { area = "AkibaQuiz.Api" })
+                            .Permission(QuizPermissions.ManageQuizGames));
+
                     // 4. CATEGORIES ET TAGS
                     // ==================================
 

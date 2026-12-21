@@ -1,0 +1,105 @@
+@using AkibaQuiz.Api.Admin.Shared
+@using AkibaQuiz.Contracts.Models.Boards
+@model BoardRuleEditor
+@{
+    const string area="AkibaQuiz.Api";
+    var id=Model.Game.Id;
+    ViewData["Title"]="Règles de plateau";
+}
+@await Html.PartialAsync("../Shared/AkibaAdmin/_AdminResources.cshtml",new AdminResourcesVm{LoadJavaScript=false})
+<div id="board-rule-editor" class="akiba-admin"
+     data-data="@Url.Action("Data","BoardRuleCatalog",new{area,id})"
+     data-save="@Url.Action("Save","BoardRuleCatalog",new{area,id})"
+     data-challenges="@Url.Action("Challenges","BoardGameplayCatalog",new{area,id})">
+    @await Html.PartialAsync("../Shared/AkibaAdmin/_PageHeader.cshtml",new PageHeaderVm{Title=Model.Game.Name,Subtitle="Règles avancées de plateau"})
+    <div class="d-flex flex-wrap gap-2 mb-3">
+        <a class="btn btn-outline-secondary" href="@Url.Action("Index","BoardRuleCatalog",new{area})">Retour aux règles</a>
+        <a class="btn btn-outline-secondary" href="@Url.Action("Edit","BoardDraft",new{area,id})">Réglages du jeu et durées</a>
+        <a class="btn btn-outline-secondary" href="@Url.Action("Edit","BoardGameplayCatalog",new{area,id})">Configurer les cases</a>
+    </div>
+    <p id="br-status" role="status" aria-live="polite">Chargement…</p>
+    <section class="akiba-card akiba-section">
+        <div id="br-context"></div>
+        <ul id="br-issues" class="mb-0"></ul>
+    </section>
+    <form id="br-form">
+        @Html.AntiForgeryToken()
+        <fieldset id="br-editable" disabled>
+            <section class="akiba-card akiba-section">
+                <h2 class="h5">Déplacement et tours</h2>
+                <div class="row g-3">
+                    <div class="col-md-4"><label for="br-dice">Faces du dé</label><input id="br-dice" type="number" min="2" max="100" step="1" required class="form-control"></div>
+                    <div class="col-md-4"><label for="br-roll">Délai de lancer (s)</label><input id="br-roll" type="number" min="1" max="3600" step="1" class="form-control"></div>
+                    <div class="col-md-4"><label for="br-junction">Choix d'embranchement (s)</label><input id="br-junction" type="number" min="1" max="3600" step="1" class="form-control"></div>
+                    <div class="col-md-4"><label for="br-response">Temps de réponse (s)</label><input id="br-response" type="number" min="1" max="3600" step="1" class="form-control"></div>
+                    <div class="col-md-4"><label for="br-interception">Temps d'interception (s)</label><input id="br-interception" type="number" min="1" max="3600" step="1" class="form-control"></div>
+                </div>
+                <p class="small mt-3 mb-0">Ordre aléatoire initial puis fixe. Dé manuel puis automatique. Pas de demi-tour ni d'arrêt anticipé ; embranchement aléatoire si le délai expire. Un déplacement supplémentaire et un objet maximum par tour ; tour supplémentaire immédiat sans réinitialiser les droits.</p>
+            </section>
+            <section class="akiba-card akiba-section">
+                <h2 class="h5">Inventaire</h2>
+                <p class="small">Quatre emplacements, un objet aléatoire au départ, pas de doublon et usage unique. Choisir les variantes autorisées par ce jeu.</p>
+                <div id="br-objects" class="row g-2"></div>
+                <div id="br-stale-objects"></div>
+            </section>
+            <section class="akiba-card akiba-section">
+                <h2 class="h5">Économie</h2>
+                <div class="row g-3">
+                    <div class="col-md-6"><label for="br-points">Points par niveau de difficulté</label><input id="br-points" type="number" min="1" max="100000" required class="form-control"></div>
+                    <div class="col-md-6"><label for="br-difficulty">Difficulté de référence (1–10)</label><input id="br-difficulty" type="number" min="1" max="10" class="form-control"></div>
+                </div>
+                <p class="small mt-2">Score initial 0, plancher 0. Barème linéaire : unité × difficulté × multiplicateur de l'épreuve. Arrondi final supérieur ; aucune pénalité pour une erreur standard.</p>
+                <h3 class="h6">Barèmes individuels (surcharges facultatives)</h3>
+                <div class="table-responsive"><table class="table align-middle">
+                    <thead><tr><th>Épreuve</th><th>Niveau</th><th>Multiplicateur (%)</th><th>Bonus rapidité (pts)</th><th>Fenêtre (s)</th><th>Action</th></tr></thead>
+                    <tbody id="br-rewards"></tbody>
+                </table></div>
+            </section>
+            <section class="akiba-card akiba-section">
+                <h2 class="h5">Duels et interceptions</h2>
+                <div class="row g-3">
+                    <div class="col-md-6"><label for="br-duel-penalty">Pénalité des perdants (points)</label><input id="br-duel-penalty" type="number" min="0" max="100000" required class="form-control"></div>
+                    <div class="col-md-6"><label for="br-duel-multiplier">Multiplicateur de duel (%)</label><input id="br-duel-multiplier" type="number" min="1" max="1000" required class="form-control"></div>
+                </div>
+                <p class="small mt-2">Arrivée sur une case occupée : duel réunissant les occupants. Difficulté maximale des participants ; gain partagé à égalité, arrondi inférieur. Interception : une tentative après l'échec du joueur actif, 50 % de récompense ou de pénalité ; absence après buzz pénalisée.</p>
+                <h3 class="h6">Pool d'épreuves de duel</h3>
+                <ul id="br-duel-pool" class="list-unstyled"></ul>
+                <h3 class="h6">Chercher une épreuve compatible</h3>
+                <div class="d-flex flex-wrap gap-2">
+                    <input id="br-search" class="form-control" aria-label="Recherche d'épreuve" placeholder="Nom ou identifiant">
+                    <button id="br-find" type="button" class="btn btn-outline-secondary">Rechercher</button>
+                </div>
+                <select id="br-choices" class="form-select mt-2" size="5" aria-label="Résultats de recherche"></select>
+                <div class="d-flex flex-wrap gap-2 mt-2">
+                    <button id="br-prev" type="button" class="btn btn-outline-secondary">Précédent</button>
+                    <span id="br-page" class="align-self-center small"></span>
+                    <button id="br-next" type="button" class="btn btn-outline-secondary">Suivant</button>
+                    <button id="br-add-duel" type="button" class="btn btn-primary">Ajouter au duel</button>
+                    <button id="br-add-reward" type="button" class="btn btn-outline-secondary">Ajouter un barème</button>
+                </div>
+            </section>
+            <section class="akiba-card akiba-section">
+                <h2 class="h5">Conditions de victoire</h2>
+                <div id="br-victory"></div>
+                <div id="br-rush" hidden>
+                    <label class="form-check mt-2"><input id="br-finale" type="checkbox" class="form-check-input"> Activer une finale Rush</label>
+                    <label for="br-threshold">Seuil d'avantage en finale (points)</label>
+                    <input id="br-threshold" type="number" min="1" max="1000000000" class="form-control">
+                </div>
+                <div id="br-quest" hidden>
+                    <h3 class="h6 mt-3">Récompenses d'arrivée par rang</h3>
+                    <p class="small">Renseigner les rangs de 1 jusqu'au nombre maximum de joueurs. Les gains sont dégressifs ; zéro est autorisé en fin de liste.</p>
+                    <div id="br-arrival-rewards" class="row g-2"></div>
+                </div>
+                <p id="br-ranking" class="small mt-2 mb-0"></p>
+            </section>
+            <section class="akiba-card akiba-section">
+                <div id="br-rebase-row" hidden>
+                    <label class="form-check mb-3"><input id="br-rebase" type="checkbox" class="form-check-input"> J'ai revérifié les règles et confirme la réassociation aux nouvelles révisions.</label>
+                </div>
+                <button id="br-save" type="submit" class="btn btn-primary">Enregistrer les règles</button>
+            </section>
+        </fieldset>
+    </form>
+</div>
+<script asp-src="~/AkibaQuiz.Api/js/akiba-board-rules.js" asp-append-version="true" type="module" at="Foot"></script>

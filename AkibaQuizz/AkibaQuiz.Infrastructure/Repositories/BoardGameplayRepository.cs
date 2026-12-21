@@ -60,7 +60,7 @@ public sealed class BoardGameplayRepository(SqliteConnectionFactory factory):IBo
             """,new{cats},tx,ct));
         return (allowed.ToHashSet(),categories.ToHashSet());
     }
-    private static async Task<BoardGameplayEditor?> LoadAsync(SqliteConnection db,IDbTransaction tx,long idGame,long? idBoard,CancellationToken ct)
+    internal static async Task<BoardGameplayEditor?> LoadAsync(SqliteConnection db,IDbTransaction tx,long idGame,long? idBoard,CancellationToken ct)
     {
         var game=await GameAsync(db,tx,idGame,ct);
         if(game is null)return null;
