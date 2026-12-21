@@ -1,0 +1,75 @@
+@using AkibaQuiz.Api.Admin.Shared
+@{
+    const string area="AkibaQuiz.Api";
+    ViewData["Title"]="Mécaniques de plateau";
+}
+@await Html.PartialAsync("../Shared/AkibaAdmin/_AdminResources.cshtml",new AdminResourcesVm{LoadJavaScript=false})
+<div id="board-mechanic-catalog" class="akiba-admin"
+     data-data="@Url.Action("Data","BoardMechanicCatalog",new{area})"
+     data-save="@Url.Action("Save","BoardMechanicCatalog",new{area})"
+     data-history="@Url.Action("History","BoardMechanicCatalog",new{area})">
+    @await Html.PartialAsync("../Shared/AkibaAdmin/_PageHeader.cshtml",new PageHeaderVm{Title="Mécaniques de plateau",Subtitle="Objets, bonus, malus et événements Rush / Quest"})
+    @Html.AntiForgeryToken()
+    <p id="gm-status" role="status" aria-live="polite">Chargement…</p>
+    <div class="row g-3">
+        <div class="col-lg-4">
+            <section class="akiba-card akiba-section">
+                <label for="gm-family">Famille</label>
+                <select id="gm-family" class="form-select mb-2">
+                    <option value="">Toutes</option><option value="Object">Objets</option><option value="Bonus">Bonus</option><option value="Malus">Malus</option><option value="Event">Événements</option>
+                </select>
+                <label for="gm-filter">Recherche</label><input id="gm-filter" class="form-control mb-2">
+                <select id="gm-items" size="15" class="form-select" aria-label="Mécaniques"></select>
+                <button id="gm-new" type="button" class="btn btn-primary mt-2">Nouvelle variante</button>
+            </section>
+        </div>
+        <div class="col-lg-8">
+            <section class="akiba-card akiba-section" id="gm-editor" hidden>
+                <div id="gm-revision" class="small mb-2"></div>
+                <ul id="gm-issues"></ul>
+                <label for="gm-type">Type (identité immuable)</label>
+                <select id="gm-type" class="form-select mb-2"></select>
+                <p id="gm-type-description" class="small"></p>
+                <div class="row g-2">
+                    <div class="col-md-5"><label for="gm-code">Code unique</label><input id="gm-code" class="form-control" maxlength="64"></div>
+                    <div class="col-md-7"><label for="gm-name">Nom</label><input id="gm-name" class="form-control" maxlength="120"></div>
+                </div>
+                <label for="gm-description">Description éditoriale</label><textarea id="gm-description" class="form-control mb-2" maxlength="2000" rows="2"></textarea>
+                <div class="d-flex flex-wrap gap-3 mb-3">
+                    <label><input type="checkbox" id="gm-rush"> Rush</label>
+                    <label><input type="checkbox" id="gm-quest"> Quest</label>
+                    <label><input type="checkbox" id="gm-archived"> Archivée</label>
+                </div>
+                <div id="gm-numbers" class="row g-2 mb-3"></div>
+                <div id="gm-challenge-field" hidden>
+                    <label for="gm-challenges" id="gm-challenge-label">Identifiants d'épreuves</label>
+                    <input id="gm-challenges" class="form-control mb-1" placeholder="12, 35, 42">
+                    <a href="@Url.Action("Index","ChallengeCatalog",new{area})" target="_blank" rel="noopener">Ouvrir les épreuves</a>
+                </div>
+                <div id="gm-category-field" hidden>
+                    <label for="gm-categories" id="gm-category-label">Identifiants de catégories</label>
+                    <input id="gm-categories" class="form-control mb-2" placeholder="1, 2, 3, 4">
+                </div>
+                <fieldset id="gm-trigger" hidden class="mt-3 mb-3">
+                    <legend class="h5">Déclenchement</legend>
+                    <div id="gm-sources" class="d-flex flex-wrap gap-3 mb-2"></div>
+                    <div class="row g-2">
+                        <div class="col-md-4"><label for="gm-scope">Portée</label><select id="gm-scope" class="form-select"><option value="Player">Joueur</option><option value="Group">Groupe</option><option value="Zone">Zone</option><option value="Board">Plateau</option></select></div>
+                        <div class="col-md-4"><label for="gm-mascot">Mascotte</label><select id="gm-mascot" class="form-select"><option>Satsuki</option><option>Reika</option><option>Momo</option></select></div>
+                        <div class="col-md-4"><label for="gm-chance">Chance aléatoire (%)</label><input id="gm-chance" type="number" min="1" max="100" class="form-control"></div>
+                        <div class="col-md-6"><label for="gm-cooldown">Récupération (tours)</label><input id="gm-cooldown" class="form-control" type="number" min="0" max="10000"></div>
+                        <div class="col-md-6"><label for="gm-limit">Occurrences max. (vide = illimité)</label><input id="gm-limit" class="form-control" type="number" min="1" max="10000"></div>
+                    </div>
+                    <label for="gm-announcement">Annonce préalable</label><input id="gm-announcement" class="form-control mb-2" maxlength="500">
+                    <label for="gm-logic">Conditions</label><select id="gm-logic" class="form-select mb-2"><option value="All">Toutes (ET)</option><option value="Any">Au moins une (OU)</option></select>
+                    <div id="gm-conditions"></div>
+                    <button id="gm-add-condition" type="button" class="btn btn-outline-secondary btn-sm">Ajouter une condition</button>
+                </fieldset>
+                <button id="gm-save" type="button" class="btn btn-primary mt-3">Enregistrer</button>
+                <button id="gm-history" type="button" class="btn btn-outline-secondary mt-3">Historique des révisions</button>
+                <div id="gm-history-items" class="mt-2"></div>
+            </section>
+        </div>
+    </div>
+</div>
+<script asp-src="~/AkibaQuiz.Api/js/akiba-board-mechanics.js" asp-append-version="true" type="module" at="Foot"></script>

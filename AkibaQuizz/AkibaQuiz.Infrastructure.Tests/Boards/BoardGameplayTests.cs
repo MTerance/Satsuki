@@ -19,11 +19,11 @@ public sealed class BoardGameplayTests
     private const string Finish="c8a83fd5-127c-4734-9fbe-5a9001a30bb3";
     private sealed class Actor:IAuditActorProvider
     {public AuditActor GetCurrent()=>new("System","f6-test",null);}
-    private static string Migration()
+    private static string Migration(string name="008_MvpF6_BoardGameplay.sql")
     {
         for(var dir=new DirectoryInfo(AppContext.BaseDirectory);dir is not null;dir=dir.Parent)
         {
-            var path=Path.Combine(dir.FullName,"database/migrations/008_MvpF6_BoardGameplay.sql");
+            var path=Path.Combine(dir.FullName,Path.Combine("database","migrations",name));
             if(File.Exists(path))return File.ReadAllText(path);
         }
         throw new FileNotFoundException("Migration F6 absente.");
@@ -32,6 +32,7 @@ public sealed class BoardGameplayTests
     {
         private readonly string path=Path.Combine(Path.GetTempPath(),$"akiba-f6-{Guid.NewGuid():N}.db");
         public IBoardGameplayService Service{get;private set;}=null!;
+        public IBoardMechanicService Mechanics{get;private set;}=null!;
         public async Task<SqliteConnection> OpenAsync()
         {
             var db=new SqliteConnection(new SqliteConnectionStringBuilder{DataSource=path,ForeignKeys=true,Pooling=false}.ToString());
@@ -66,7 +67,9 @@ public sealed class BoardGameplayTests
                     ActorType TEXT,ActorId TEXT,CorrelationId TEXT,DetailsJson TEXT);
                 """,new{Cell,Start,Finish});
             await db.ExecuteAsync(Migration());
+            await db.ExecuteAsync(Migration("009_MvpG_BoardMechanics.sql"));
             Service=new BoardGameplayService(new BoardGameplayRepository(new SqliteConnectionFactory(path)),new Actor());
+            Mechanics=new BoardMechanicService(new BoardMechanicRepository(new SqliteConnectionFactory(path)),new Actor());
         }
         public ValueTask DisposeAsync()
         {SqliteConnection.ClearAllPools();if(File.Exists(path))File.Delete(path);return ValueTask.CompletedTask;}
@@ -137,4 +140,75 @@ public sealed class BoardGameplayTests
         await db.ExecuteAsync("UPDATE Games SET IsArchived=1 WHERE Id=2");
         await Assert.ThrowsAsync<ApiConflictException>(()=>f.Service.SaveAsync(2,Request(1) with{Configuration=new()},Ct));
     }
+
+    private static SaveBoardMechanicRequest Change(BoardMechanicDefinition d,MechanicConfiguration? configuration=null)
+        =>new(){ExpectedRevision=d.Revision,Kind=d.Kind,Type=d.Type,Name=d.Name,Description=d.Description,
+            IsArchived=d.IsArchived,Configuration=configuration??d.Configuration};
+    private static BoardGameplayConfiguration CatalogCell(string code,long revision=1,string kind="Bonus")
+        =>new(){Cells=[new(){CellId=Cell,Kind=kind,Effect=new(){Code="CATALOG",Catalog=new(){Code=code,Revision=revision}}}]};
+    [Fact]
+    public async Task MechanicsSeedCatalogAndIncompleteReferences()
+    {
+        await using var f=new Fixture();await f.InitializeAsync();
+        var result=await f.Mechanics.ListAsync(null,null,true,Ct);
+        Assert.Equal(9,result.Items.Count(x=>x.Kind=="Object"));
+        Assert.Equal(2,result.Items.Count(x=>x.Kind=="Bonus"));
+        Assert.Equal(4,result.Items.Count(x=>x.Kind=="Malus"));
+        Assert.Equal(14,result.Items.Count(x=>x.Kind=="Event"));
+        var category=result.Items.Single(x=>x.Code=="MALUS_CATEGORY");
+        Assert.False(category.IsSelectable);
+        var ready=await f.Mechanics.SaveAsync(category.Code,Change(category,category.Configuration with{CategoryIds=[1]}),Ct);
+        Assert.True(ready.IsSelectable);
+        var quiz=result.Items.Single(x=>x.Code=="GRAND_QUIZ");
+        Assert.False(quiz.IsSelectable);
+        await Assert.ThrowsAsync<ApiValidationException>(()=>f.Mechanics.SaveAsync(quiz.Code,
+            Change(quiz,quiz.Configuration with{ChallengeIds=[2]}),Ct));
+        var configured=await f.Mechanics.SaveAsync(quiz.Code,Change(quiz,quiz.Configuration with{ChallengeIds=[1]}),Ct);
+        Assert.True(configured.IsSelectable);
+        Assert.Equal(2L,configured.Revision);
+        Assert.Equal(2,(await f.Mechanics.HistoryAsync(quiz.Code,Ct)).Count);
+        await using var db=await f.OpenAsync();await db.ExecuteAsync("UPDATE Challenges SET IsArchived=1 WHERE Id=1");
+        Assert.False((await f.Mechanics.GetAsync(quiz.Code,Ct))!.IsSelectable);
+    }
+    [Fact]
+    public async Task BoardCatalogReferencesModeRevisionAndArchive()
+    {
+        await using var f=new Fixture();await f.InitializeAsync();
+        var save=await f.Service.SaveAsync(2,Request() with{Configuration=CatalogCell("BONUS_POINTS")},Ct);
+        Assert.Equal(1L,save.Saved!.Revision);
+        var bonus=(await f.Mechanics.GetAsync("BONUS_POINTS",Ct))!;
+        var changed=await f.Mechanics.SaveAsync(bonus.Code,Change(bonus,bonus.Configuration with
+            {Numbers=new(){["Points"]=25}}),Ct);
+        Assert.Equal(2L,changed.Revision);
+        Assert.Contains((await f.Service.GetAsync(2,null,Ct))!.Issues,s=>s.Contains("révision modifiée"));
+        await Assert.ThrowsAsync<ApiValidationException>(()=>f.Service.SaveAsync(2,Request(1) with{Configuration=CatalogCell("BONUS_POINTS")},Ct));
+        await f.Service.SaveAsync(2,Request(1) with{Configuration=CatalogCell("BONUS_POINTS",2)},Ct);
+        var rushOnly=await f.Mechanics.SaveAsync(bonus.Code,Change(changed,changed.Configuration with{ModeTags=["AKIBA_RUSH"]}),Ct);
+        await Assert.ThrowsAsync<ApiValidationException>(()=>f.Service.SaveAsync(3,Request() with{Configuration=CatalogCell("BONUS_POINTS",rushOnly.Revision)},Ct));
+        await f.Mechanics.SaveAsync(bonus.Code,Change(rushOnly) with{IsArchived=true},Ct);
+        Assert.DoesNotContain((await f.Service.GetAsync(2,null,Ct))!.Mechanics,x=>x.Code==bonus.Code);
+    }
+    [Fact]
+    public async Task EventScopeTriggersGlobalBindingAndRevisionAuditRollback()
+    {
+        await using var f=new Fixture();await f.InitializeAsync();
+        var gift=(await f.Mechanics.GetAsync("CADEAU_MOMO",Ct))!;
+        var cfg=gift.Configuration with{Trigger=gift.Configuration.Trigger! with
+            {Sources=["Manual","Random"],RandomChancePercent=25,Logic="Any",
+             Conditions=[new(){Metric="TurnNumber",Operator="Gte",Value=3}]}};
+        var variant=await f.Mechanics.SaveAsync("GIFT_VARIANT",Change(gift,cfg) with{ExpectedRevision=0},Ct);
+        Assert.True(variant.IsSelectable);
+        await Assert.ThrowsAsync<ApiValidationException>(()=>f.Service.SaveAsync(2,Request() with
+            {Configuration=CatalogCell("GIFT_VARIANT",1,"Event")},Ct));
+        await f.Service.SaveAsync(2,Request() with{Configuration=new(){EnabledEvents=[new(){Code="GIFT_VARIANT",Revision=1}]}},Ct);
+        await Assert.ThrowsAsync<ApiConflictException>(()=>f.Mechanics.SaveAsync("GIFT_VARIANT",Change(variant) with{ExpectedRevision=0},Ct));
+        await Assert.ThrowsAsync<ApiValidationException>(()=>f.Mechanics.SaveAsync("GIFT_VARIANT",Change(variant,
+            cfg with{Trigger=cfg.Trigger! with{RandomChancePercent=0}}),Ct));
+        await using var db=await f.OpenAsync();
+        await db.ExecuteAsync("CREATE TRIGGER FailGHistory BEFORE INSERT ON BoardMechanicRevisions BEGIN SELECT RAISE(ABORT,'test'); END;");
+        await Assert.ThrowsAsync<SqliteException>(()=>f.Mechanics.SaveAsync("GIFT_VARIANT",Change(variant),Ct));
+        Assert.Equal(1L,(await f.Mechanics.GetAsync("GIFT_VARIANT",Ct))!.Revision);
+        Assert.Single(await f.Mechanics.HistoryAsync("GIFT_VARIANT",Ct));
+    }
 }
+

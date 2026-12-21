@@ -118,6 +118,13 @@ namespace AkibaQuiz.Api.Navigation
                             .Action("Index", "BoardGameplayCatalog", new { area = "AkibaQuiz.Api" })
                             .Permission(QuizPermissions.ManageQuizGames));
 
+                    menu.Add(
+                        _localizer["Mécaniques de plateau"],
+                        "3.9",
+                        item => item
+                            .Action("Index", "BoardMechanicCatalog", new { area = "AkibaQuiz.Api" })
+                            .Permission(QuizPermissions.ManageQuizGames));
+
                     // 4. CATEGORIES ET TAGS
                     // ==================================
 
@@ -158,3 +165,4 @@ namespace AkibaQuiz.Api.Navigation
         }
     }
 }
+

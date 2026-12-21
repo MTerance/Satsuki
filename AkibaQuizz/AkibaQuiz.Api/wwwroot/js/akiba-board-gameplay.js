@@ -4,12 +4,12 @@ const $=id=>document.getElementById("bg-"+id);
 const id=root.dataset.id;
 const kinds={Neutral:"Neutre",Challenge:"Épreuve",Bonus:"Bonus",Malus:"Malus",Event:"Événement"};
 const effects={
- Bonus:[["ADD_POINTS","Gain de points"],["RANDOM_ITEM","Objet aléatoire"]],
- Malus:[["LOSE_POINTS","Perte de points"],["FORCE_DIFFICULTY","Difficulté imposée"],
+ Bonus:[["CATALOG","Catalogue"],["ADD_POINTS","Gain de points"],["RANDOM_ITEM","Objet aléatoire"]],
+ Malus:[["CATALOG","Catalogue"],["LOSE_POINTS","Perte de points"],["FORCE_DIFFICULTY","Difficulté imposée"],
         ["FORCE_MOVEMENT","Déplacement forcé"],["FORCE_CATEGORY","Catégorie imposée"]],
- Event:[["EVENT","Événement référencé"]]
+ Event:[["CATALOG","Catalogue événementiel"]]
 };
-let editor=null, cells=new Map(), bindings=new Map(), selected=null, dirty=false, busy=false;
+let editor=null, cells=new Map(), bindings=new Map(), enabledEvents=[], selected=null, dirty=false, busy=false;
 let boardPage=1, challengePage=1, boardTicket=0, challengeTicket=0, categories=[];
 const names=new Map();
 const el=(tag,txt)=>{const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;return e;};
@@ -46,7 +46,8 @@ function orphans(){
 }
 function number(id){const v=$(id).value;return v===""?null:Number(v);}
 function fillEffects(c){
- const entries=effects[c.kind]??[];
+ const entries=[...(effects[c.kind]??[])];
+ if(c.effect?.code==="EVENT")entries.push(["EVENT","Ancienne référence F6"]);
  $("effects").hidden=entries.length===0;
  $("effect").replaceChildren(...entries.map(([v,t])=>opt(v,t)));
  const e=c.effect;
@@ -61,6 +62,24 @@ function fillEffects(c){
  if(e?.categoryId!=null&&!categories.some(x=>x.id===e.categoryId))$("category").append(opt(e.categoryId,"Catégorie absente #"+e.categoryId));
  $("category").value=e?.categoryId??"";
  $("event-field").hidden=code!=="EVENT";$("event").value=e?.eventCode??"";
+ $("catalog-field").hidden=code!=="CATALOG";
+ const available=(editor.mechanics??[]).filter(x=>x.kind===c.kind&&x.cellAllowed);
+ const choices=available.map(x=>opt(refValue(x),x.name+" — "+x.code+" (r"+x.revision+")"));
+ const ref=e?.catalog;
+ if(ref&&!available.some(x=>refValue(x)===refValue(ref)))choices.push(opt(refValue(ref),"À revoir : "+ref.code+" (r"+ref.revision+")"));
+ $("catalog").replaceChildren(opt("","Choisir une mécanique"),...choices);
+ $("catalog").value=ref?refValue(ref):"";
+}
+function refValue(ref){return ref.code+"@"+ref.revision;}
+function parseRef(value){if(!value)return null;const [code,r]=value.split("@");return {code,revision:Number(r)};}
+function renderGlobal(){
+ const available=(editor.mechanics??[]).filter(x=>x.kind==="Event"&&x.globalAllowed);
+ const options=available.map(x=>opt(refValue(x),x.name+" (r"+x.revision+")"));
+ for(const ref of enabledEvents)if(!available.some(x=>refValue(x)===refValue(ref)))
+  options.push(opt(refValue(ref),"À revoir : "+ref.code+" (r"+ref.revision+")"));
+ $("global-events").replaceChildren(...options);
+ for(const o of options)o.selected=enabledEvents.some(r=>refValue(r)===o.value);
+ $("global-events").disabled=!editable();
 }
 function sequence(c){
  const host=$("ordered");host.replaceChildren();
@@ -85,7 +104,7 @@ function renderCell(){
  $("kind").value=c.kind;$("sequence").hidden=c.kind!=="Challenge";$("exhaustion").value=c.exhaustion;
  $("limit-field").hidden=c.kind==="Neutral";$("limit").value=c.maxActivations??"";
  fillEffects(c);sequence(c);
- for(const key of ["kind","exhaustion","limit","effect","amount","category","event","add"])$(key).disabled=!can;
+ for(const key of ["kind","exhaustion","limit","effect","amount","category","event","catalog","add"])$(key).disabled=!can;
  if(!can&&editable()&&c.kind!=="Neutral"){
   const b=el("button","Rétablir la neutralité");b.type="button";b.className="btn btn-outline-warning btn-sm ms-2";
   b.onclick=()=>{cells.delete(selected);mark();list();renderCell();};$("cell-title").append(b);
@@ -106,6 +125,7 @@ function storeFields(reset=false){
    if(["ADD_POINTS","LOSE_POINTS","FORCE_DIFFICULTY","FORCE_MOVEMENT"].includes(code))c.effect.amount=number("amount");
    if(code==="FORCE_CATEGORY")c.effect.categoryId=number("category");
    if(code==="EVENT")c.effect.eventCode=$("event").value.trim().toUpperCase();
+   if(code==="CATALOG")c.effect.catalog=parseRef($("catalog").value);
   }
  }else if(kind!=="Challenge"){
   const code=effects[kind][0][0];c.effect={code,amount:null,categoryId:null,eventCode:null};
@@ -137,13 +157,14 @@ function stageRows(){
 function loadEditor(d){
  editor=d;cells=new Map((d.saved?.configuration.cells??[]).map(c=>[c.cellId,c]));
  bindings=new Map((d.saved?.configuration.questBindings??[]).map(b=>[b.stageId,b]));
+ enabledEvents=d.saved?.configuration.enabledEvents??[];
  selected=d.cells[0]?.cellId??null;dirty=false;
  $("current").textContent=(d.board?d.board.name+" · Plateau #"+d.board.id+" · révision "+d.board.revision:"Aucun plateau sélectionné")
   +(d.finishCellId?" · Arrivée "+(d.cells.find(c=>c.cellId===d.finishCellId)?.label||d.finishCellId):"")+" · Jeu révision "+d.game.draftRevision+" · "+(d.saved?"Brouillon fonctionnel révision "+d.saved.revision:"Nouveau brouillon");
  $("issues").replaceChildren(...d.issues.map(x=>el("li",x)));
  $("rebase").hidden=!d.needsRebase;$("confirm").checked=false;
  $("editor").hidden=!d.board;$("submit").disabled=d.game.isArchived;
- list();orphans();renderCell();stageRows();
+ list();orphans();renderCell();stageRows();renderGlobal();
  status(d.game.isArchived?"Jeu archivé : lecture seule.":"Brouillon chargé.");
 }
 async function boards(page){
@@ -176,7 +197,11 @@ $("effect").onchange=()=>{
  const c=active();c.effect={code:$("effect").value,amount:null,categoryId:null,eventCode:null};
  cells.set(selected,c);mark();fillEffects(c);
 };
-for(const key of ["exhaustion","limit","amount","category","event"])$(key).oninput=()=>storeFields(false);
+for(const key of ["exhaustion","limit","amount","category","event","catalog"])$(key).oninput=()=>storeFields(false);
+$("global-events").onchange=()=>{
+ if(!editable())return;
+ enabledEvents=Array.from($("global-events").selectedOptions).map(o=>parseRef(o.value));mark();
+};
 $("search-button").onclick=run(()=>challenges(1));
 $("search").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();$("search-button").click();}};
 $("prev-challenge").onclick=run(()=>challenges(challengePage-1));$("next-challenge").onclick=run(()=>challenges(challengePage+1));
@@ -192,7 +217,7 @@ $("submit").onclick=run(async()=>{
  const token=root.querySelector('input[name="__RequestVerificationToken"]').value;
  const payload={idBoard:editor.board.id,expectedBoardRevision:editor.board.revision,expectedGameRevision:editor.game.draftRevision,
   expectedRevision:editor.saved?.revision??0,confirmRebase:$("confirm").checked,
-  configuration:{cells:[...cells.values()],questBindings:[...bindings.values()]}};
+  configuration:{cells:[...cells.values()],questBindings:[...bindings.values()],enabledEvents}};
  busy=true;$("submit").disabled=true;
  // Disable the whole editor during the write to prevent lost local changes.
  $("editor").inert=true;
@@ -210,3 +235,4 @@ run(async()=>{
  await boards(1);await challenges(1);
 })();
 }
+

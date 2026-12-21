@@ -20,6 +20,7 @@ public sealed record BoardCellEffect
     public int? Amount { get; init; }
     public long? CategoryId { get; init; }
     public string? EventCode { get; init; }
+    public MechanicReference? Catalog { get; init; }
 }
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record QuestStageBinding
@@ -33,6 +34,7 @@ public sealed record BoardGameplayConfiguration
 {
     public List<BoardCellGameplay> Cells { get; init; } = [];
     public List<QuestStageBinding> QuestBindings { get; init; } = [];
+    public List<MechanicReference> EnabledEvents { get; init; } = [];
 }
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record SaveBoardGameplayRequest
@@ -55,9 +57,12 @@ public sealed record BoardGameplayEditor(BoardGameplayGame Game,BoardGameplayBoa
     IReadOnlyList<BoardGameplayCell> Cells,IReadOnlyList<BoardGameplayQuestStage> QuestStages,
     BoardGameplayDraft? Saved,bool NeedsRebase,IReadOnlyList<string> Issues)
 {
+    public IReadOnlyList<BoardGameplayMechanicChoice> Mechanics { get; init; } = [];
     // Only Quest interprets the physical Finish role as an arrival.
     public string? FinishCellId => Game.ModeTag=="AKIBA_QUEST" && Cells.Count(c=>c.Role=="Finish")==1
         ? Cells.Single(c=>c.Role=="Finish").CellId : null;
 }
+public sealed record BoardGameplayMechanicChoice(string Code,string Name,string Kind,long Revision,bool CellAllowed,bool GlobalAllowed);
 public sealed record BoardGameplayChoice(long Id,string Name);
 public sealed record BoardGameplayChoices(IReadOnlyList<BoardGameplayChoice> Items,long TotalCount,int Page,int PageSize);
+

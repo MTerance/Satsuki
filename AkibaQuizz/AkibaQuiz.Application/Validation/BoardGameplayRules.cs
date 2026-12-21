@@ -39,6 +39,9 @@ public static class BoardGameplayRules
                 else ValidateEffect(cell.Kind,cell.Effect);
             }
         }
+        Require(c.EnabledEvents is not null&&c.EnabledEvents.Count<=BoardMechanicRules.MaxDefinitions,"Liste d'événements invalide.");
+        foreach(var reference in c.EnabledEvents!)BoardMechanicRules.ValidateReference(reference);
+        Require(c.EnabledEvents!.Select(x=>x.Code).Distinct(StringComparer.Ordinal).Count()==c.EnabledEvents.Count,"Événement global en double.");
         used.Clear();
         foreach(var b in c.QuestBindings!)
             Require(b is not null&&!string.IsNullOrWhiteSpace(b.StageId)&&b.StageId.Length<=200&&used.Add(b.StageId)
@@ -47,7 +50,13 @@ public static class BoardGameplayRules
     private static void ValidateEffect(string kind,BoardCellEffect? e)
     {
         Require(e is not null,"Effet obligatoire.");
-        var empty=e!.CategoryId is null&&e.EventCode is null;
+        if(e!.Code=="CATALOG")
+        {
+            Require(e.Amount is null&&e.CategoryId is null&&e.EventCode is null,"Référence catalogue sans paramètres directs.");
+            BoardMechanicRules.ValidateReference(e.Catalog);return;
+        }
+        Require(e.Catalog is null,"Référence catalogue réservée au code CATALOG.");
+        var empty=e.CategoryId is null&&e.EventCode is null;
         bool valid=kind switch
         {
             "Bonus"=>e.Code switch
@@ -108,8 +117,8 @@ public static class BoardGameplayRules
                     if(stages.TryGetValue(b.StageId,out var s)&&s.Kind=="unlock"&&!collectTokens.Contains(b.TokenCode))
                         issues.Add($"Jeton {b.TokenCode} : aucune collecte associée au déblocage.");
             }
-            if(config.Cells.Any(c=>c.Kind=="Event"))issues.Add("Événements : codes de référence à qualifier dans le futur catalogue.");
         }
         return issues.Distinct().ToList();
     }
 }
+

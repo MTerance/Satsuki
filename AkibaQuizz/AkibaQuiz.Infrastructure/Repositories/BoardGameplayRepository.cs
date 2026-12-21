@@ -107,6 +107,13 @@ public sealed class BoardGameplayRepository(SqliteConnectionFactory factory):IBo
         var cfg=saved?.Configuration??new();
         var refs=await ReferencesAsync(db,tx,idGame,cfg,ct);
         var issues=BoardGameplayRules.Issues(result,cfg,refs.challenges,refs.categories);
+        var catalog=await BoardMechanicRepository.LoadAsync(db,tx,ct);
+        issues.AddRange(BoardMechanicRules.ReferenceIssues(cfg,game.ModeTag,catalog));
+        var choices=catalog.Where(x=>x.IsSelectable&&x.Configuration.ModeTags.Contains(game.ModeTag)&&x.Kind!="Object")
+            .Select(x=>new BoardGameplayMechanicChoice(x.Code,x.Name,x.Kind,x.Revision,
+                x.Kind!="Event"||x.Configuration.Trigger!.Sources.Contains("Cell"),
+                x.Kind=="Event"&&x.Configuration.Trigger!.Sources.Any(s=>s!="Cell"))).ToList();
+        result=result with{Mechanics=choices};
         if(stale)issues.Insert(0,"Référence au jeu ou au plateau modifiée : vérifier les affectations et confirmer la réassociation.");
         if(game.IsArchived)issues.Insert(0,"Jeu archivé : lecture seule.");
         return result with {Issues=issues};
@@ -129,6 +136,8 @@ public sealed class BoardGameplayRepository(SqliteConnectionFactory factory):IBo
             throw new ApiConflictException("Réassociation explicite obligatoire.");
         var refs=await ReferencesAsync(db,tx,idGame,request.Configuration,ct);
         var errors=BoardGameplayRules.Issues(editor,request.Configuration,refs.challenges,refs.categories,structuralOnly:true);
+        var catalog=await BoardMechanicRepository.LoadAsync(db,tx,ct);
+        errors.AddRange(BoardMechanicRules.ReferenceIssues(request.Configuration,editor.Game.ModeTag,catalog));
         if(errors.Count>0)throw new ApiValidationException(string.Join(" ",errors.Take(8)));
         long next=request.ExpectedRevision+1;
         string json=JsonSerializer.Serialize(request.Configuration,JsonOptions);
@@ -176,3 +185,4 @@ public sealed class BoardGameplayRepository(SqliteConnectionFactory factory):IBo
         return (await db.QueryAsync<BoardGameplayChoice>(new CommandDefinition("SELECT Id,Name FROM Categories ORDER BY Name COLLATE NOCASE,Id",cancellationToken:ct))).ToList();
     }
 }
+

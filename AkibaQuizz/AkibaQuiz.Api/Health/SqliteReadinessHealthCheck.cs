@@ -15,6 +15,8 @@ public sealed class SqliteReadinessHealthCheck(
         RequiredSchema = new(
             StringComparer.OrdinalIgnoreCase)
         {
+            ["BoardMechanics"] = ["Code","Kind","Type","Name","Description","Revision","IsArchived","SchemaVersion","ConfigurationJson","UpdatedAtUtc"],
+            ["BoardMechanicRevisions"] = ["Code","Revision","AtUtc","ActorType","ActorId","SnapshotJson"],
             ["BoardGameplayDrafts"] = ["IdGame","IdBoard","BoardRevision","GameRevision","Revision","SchemaVersion","ConfigurationJson","UpdatedAtUtc"],
             ["BoardLayouts"] = ["Id","IdGeometry","Name","Revision","CreatedAtUtc","UpdatedAtUtc","DefaultDiameter","MinimumSpacing"],
             ["BoardLayoutCells"] = ["IdBoard","IdGeometry","CellId","SurfaceId","U","V","RotationDegrees","Label","Diameter","Role"],
@@ -310,4 +312,5 @@ public sealed class SqliteReadinessHealthCheck(
         return anomalies;
     }
 }
+
 

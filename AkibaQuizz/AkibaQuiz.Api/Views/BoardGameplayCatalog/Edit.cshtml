@@ -79,13 +79,22 @@
                         <label for="bg-effect">Effet</label><select id="bg-effect" class="form-select mb-2"></select>
                         <div id="bg-amount-field" hidden><label for="bg-amount" id="bg-amount-label">Valeur</label><input id="bg-amount" type="number" class="form-control mb-2" min="1"></div>
                         <div id="bg-category-field" hidden><label for="bg-category">Catégorie</label><select id="bg-category" class="form-select mb-2"></select></div>
-                        <div id="bg-event-field" hidden><label for="bg-event">Code d'événement (référence future)</label><input id="bg-event" class="form-control mb-2" maxlength="64" placeholder="CADEAU_MOMO"></div>
+                        <div id="bg-event-field" hidden><label for="bg-event">Ancienne référence F6</label><input id="bg-event" class="form-control mb-2" maxlength="64" readonly></div>
+                        <div id="bg-catalog-field" hidden><label for="bg-catalog">Mécanique du catalogue</label><select id="bg-catalog" class="form-select mb-2"></select><a href="@Url.Action("Index","BoardMechanicCatalog",new{area})" target="_blank" rel="noopener">Ouvrir le catalogue</a></div>
                     </div>
                     <div id="bg-limit-field" hidden>
                         <label for="bg-limit">Nombre maximal d'activations (vide = sans limite)</label>
                         <input id="bg-limit" type="number" class="form-control" min="1" max="10000">
                     </div>
                 </div>
+            </section>
+        </div>
+        <div class="col-12">
+            <section class="akiba-card akiba-section">
+                <h2 class="akiba-section-title">Événements dynamiques du jeu</h2>
+                <label for="bg-global-events">Activer les configurations hors case (sélection multiple)</label>
+                <select id="bg-global-events" class="form-select" multiple size="7"></select>
+                <p class="small">Les événements sur case sont associés séparément aux cases. Les révisions obsolètes doivent être décochées et remplacées.</p>
             </section>
         </div>
         <div class="col-12" id="bg-quest" hidden>
@@ -101,3 +110,4 @@
     </div>
 </div>
 <script asp-src="~/AkibaQuiz.Api/js/akiba-board-gameplay.js" asp-append-version="true" type="module" at="Foot"></script>
+
