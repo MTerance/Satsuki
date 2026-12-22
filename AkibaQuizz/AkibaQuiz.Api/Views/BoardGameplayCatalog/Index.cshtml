@@ -3,11 +3,11 @@
 @model List<GameDefinition>
 @{
     const string area = "AkibaQuiz.Api";
-    ViewData["Title"] = "Configuration des cases";
+    ViewData["Title"] = "Game Studio";
 }
 @await Html.PartialAsync("../Shared/AkibaAdmin/_AdminResources.cshtml", new AdminResourcesVm { LoadJavaScript = false })
 <div class="akiba-admin">
-    @await Html.PartialAsync("../Shared/AkibaAdmin/_PageHeader.cshtml", new PageHeaderVm { Title = "Configuration des cases", Subtitle = "Règles de jeu Rush et Quest, indépendantes du plateau physique." })
+    @await Html.PartialAsync("../Shared/AkibaAdmin/_PageHeader.cshtml", new PageHeaderVm { Title = "Game Studio", Subtitle = "Composer les banques, distribuer les épreuves et configurer les événements Rush et Quest." })
     <section class="akiba-card akiba-section">
         <a class="btn btn-primary" href="@Url.Action("Edit","BoardDraft",new{area,modeTag="AKIBA_RUSH"})">Créer un jeu Rush</a>
         <a class="btn btn-primary" href="@Url.Action("Edit","BoardDraft",new{area,modeTag="AKIBA_QUEST"})">Créer un jeu Quest</a>
@@ -27,7 +27,7 @@
                         <tr>
                             <td>@game.Name</td><td>@(game.ModeTag=="AKIBA_RUSH"?"Akiba Rush":"Akiba Quest")</td><td>@game.DraftRevision</td>
                             <td>
-                                <a class="btn btn-primary" href="@Url.Action("Edit","BoardGameplayCatalog",new{area,id=game.Id})">Configurer les cases</a>
+                                <a class="btn btn-primary" href="@Url.Action("Edit","BoardGameplayCatalog",new{area,id=game.Id})">Ouvrir Game Studio</a>
                                 <a class="btn btn-outline-secondary" href="@Url.Action("Edit","BoardDraft",new{area,id=game.Id})">Réglages du jeu</a>
                                 <a class="btn btn-outline-secondary" href="@Url.Action("Edit","BoardRuleCatalog",new{area,id=game.Id})">Règles avancées</a>
                             </td>

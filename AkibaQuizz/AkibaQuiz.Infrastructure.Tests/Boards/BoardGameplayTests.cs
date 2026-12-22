@@ -62,8 +62,9 @@ public sealed class BoardGameplayTests
                 CREATE TABLE BoardLayoutCells(IdBoard INTEGER REFERENCES BoardLayouts(Id),CellId TEXT,Label TEXT,Role TEXT,SurfaceId TEXT,PRIMARY KEY(IdBoard,CellId));
                 INSERT INTO BoardLayoutCells VALUES(1,@Cell,'Case','Normal','surface'),(1,@Start,'Start','Start','surface'),
                     (1,@Finish,'Finish','Finish','surface');
-                CREATE TABLE Challenges(Id INTEGER PRIMARY KEY,Name TEXT,IsArchived INTEGER);
-                INSERT INTO Challenges VALUES(1,'Challenge compatible',0),(2,'Arcade only',0),(3,'Archived',1);
+                CREATE TABLE Challenges(Id INTEGER PRIMARY KEY,Name TEXT,IsArchived INTEGER,TypeCode TEXT NOT NULL DEFAULT 'QUESTION_ANSWER',
+                    IdQuestionAnswer INTEGER,IdQCMQuestion INTEGER,BaseChallengeId INTEGER);
+                INSERT INTO Challenges(Id,Name,IsArchived,IdQuestionAnswer) VALUES(1,'Challenge compatible',0,1),(2,'Arcade only',0,2),(3,'Archived',1,3);
                 CREATE TABLE ChallengeModes(IdChallenge INTEGER REFERENCES Challenges(Id),IdGameMode INTEGER REFERENCES GameModes(Id));
                 INSERT INTO ChallengeModes VALUES(1,2),(1,3),(2,1),(3,2);
                 CREATE TABLE Categories(Id INTEGER PRIMARY KEY,Name TEXT);
@@ -84,6 +85,48 @@ public sealed class BoardGameplayTests
     private static SaveBoardGameplayRequest Request(long revision=0,long boardRev=1,long gameRev=1,bool rebase=false)
         =>new(){IdBoard=1,ExpectedBoardRevision=boardRev,ExpectedGameRevision=gameRev,ExpectedRevision=revision,
             ConfirmRebase=rebase,Configuration=new(){Cells=[new(){CellId=Cell,Kind="Challenge",ChallengeIds=[1,1],Exhaustion="Repeat"}]}};
+    [Fact]
+    public async Task GameBankRoundTripsAndSupportsEventAndDuelSources()
+    {
+        await using var f=new Fixture();await f.InitializeAsync();
+        await using var db=await f.OpenAsync();
+        await db.ExecuteAsync("""
+            INSERT INTO Challenges(Id,Name,IsArchived,IdQuestionAnswer) VALUES(4,'Second',0,4),(5,'Third',0,5);
+            INSERT INTO ChallengeModes VALUES(4,2),(5,2);
+            """);
+        var quiz=(await f.Mechanics.GetAsync("GRAND_QUIZ",Ct))!;
+        var r=new MechanicReference{Code=quiz.Code,Revision=quiz.Revision};
+        var cfg=new BoardGameplayConfiguration{
+            QuestionBank=new(){ChallengeIds=[1,4,5]},
+            Cells=[new(){CellId=Cell,Kind="Challenge",ChallengeIds=[1,4],Exhaustion="Bank",MaxActivations=5}],
+            EnabledEvents=[r],EventBankReferences=[r]};
+        var result=await f.Service.SaveAsync(2,Request() with{Configuration=cfg},Ct);
+        Assert.Equal(new long[]{1,4,5},result.Saved!.Configuration.QuestionBank!.ChallengeIds);
+        Assert.Equal(3,result.BankEntries.Count);
+        Assert.Contains(result.Mechanics,x=>x.Code==quiz.Code&&x.AcceptsBank&&x.RequiresBank);
+        Assert.Null((await f.Service.GetAsync(3,null,Ct))!.Saved);
+        await Assert.ThrowsAsync<ApiValidationException>(()=>f.Service.SaveAsync(2,Request(1) with{
+            Configuration=cfg with{QuestionBank=new(){ChallengeIds=[1,4]}}},Ct));
+        await Assert.ThrowsAsync<ApiValidationException>(()=>f.Service.SaveAsync(2,Request(1) with{
+            Configuration=cfg with{QuestionBank=new(){ChallengeIds=[1,4,5,2]}}},Ct));
+        await Assert.ThrowsAsync<ApiValidationException>(()=>f.Service.SaveAsync(2,Request(1) with{
+            Configuration=cfg with{QuestionBank=new(){ChallengeIds=[1,1,5]}}},Ct));
+        await Assert.ThrowsAsync<ApiValidationException>(()=>f.Service.SaveAsync(2,Request(1) with{
+            Configuration=cfg with{EnabledEvents=[]}},Ct));
+        await Assert.ThrowsAsync<ApiValidationException>(()=>f.Service.SaveAsync(2,Request(1) with{
+            Configuration=cfg with{QuestionBank=null}},Ct));
+        var rules=await f.Rules.GetAsync(2,Ct);
+        Assert.True(rules!.GameBankAvailable);Assert.Equal(3,rules.GameBankCount);
+        var rr=RuleRequest() with{Configuration=RuleConfig() with{Duels=new(){Source="Bank"}}};
+        var savedRules=await f.Rules.SaveAsync(2,rr,Ct);
+        Assert.Equal("Bank",savedRules.Configuration.Duels.Source);
+        Assert.Empty(savedRules.Configuration.Duels.ChallengeIds);
+        await db.ExecuteAsync("UPDATE Challenges SET IsArchived=1 WHERE Id=5");
+        Assert.Contains((await f.Service.GetAsync(2,null,Ct))!.Issues,x=>x.Contains("Banque : épreuve #5"));
+        Assert.False((await f.Rules.GetAsync(2,Ct))!.GameBankAvailable);
+        await Assert.ThrowsAsync<ApiValidationException>(()=>f.Rules.SaveAsync(2,rr with{ExpectedRevision=1},Ct));
+    }
+
     [Fact]
     public async Task IndependentDraftsAndOrderedSequence()
     {

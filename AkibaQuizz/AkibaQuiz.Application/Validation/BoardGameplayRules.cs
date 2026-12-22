@@ -9,6 +9,7 @@ public static class BoardGameplayRules
 {
     public const int MaxRequestBytes=2*1024*1024;
     public const int MaxSequence=30;
+    public const int MaxBankSize=25000;
     public static bool IsBoardMode(string mode)=>mode is GameModeTags.Rush or GameModeTags.Quest;
     private static void Require(bool valid,string message)
     { if(!valid)throw new ApiValidationException(message); }
@@ -19,6 +20,21 @@ public static class BoardGameplayRules
         Require(r.IdBoard>0&&r.ExpectedBoardRevision>0&&r.ExpectedGameRevision>0&&r.ExpectedRevision>=0,"Révisions invalides.");
         Require(r.Configuration is not null,"Configuration obligatoire.");
         var c=r.Configuration!;
+        if(c.QuestionBank is { } bank)
+        {
+            Require(bank.ChallengeIds is not null&&bank.ChallengeIds.Count<=MaxBankSize&&
+                bank.ChallengeIds.All(x=>x>0)&&bank.ChallengeIds.Distinct().Count()==bank.ChallengeIds.Count,
+                "Banque : identifiants invalides ou dupliqués.");
+            Require(bank.WhenExhausted is "Neutral" or "Repeat","Politique de fin de banque inconnue.");
+        }
+        if(c.EventBankReferences is { } bankEvents)
+        {
+            Require(bankEvents.Count<=BoardMechanicRules.MaxDefinitions,"Trop de sources événementielles.");
+            foreach(var reference in bankEvents)BoardMechanicRules.ValidateReference(reference);
+            Require(bankEvents.Select(x=>x.Code).Distinct(StringComparer.Ordinal).Count()==bankEvents.Count,
+                "Source événementielle en double.");
+            Require(bankEvents.Count==0||c.QuestionBank?.ChallengeIds.Count>0,"Une banque non vide est nécessaire aux événements.");
+        }
         Require(c.Cells is not null&&c.Cells.Count<=2000&&c.QuestBindings is not null&&c.QuestBindings.Count<=2000,"Nombre de cases ou d'étapes invalide.");
         var used=new HashSet<string>(StringComparer.Ordinal);
         foreach(var cell in c.Cells!)
@@ -27,7 +43,9 @@ public static class BoardGameplayRules
             Require(cell!.Kind is "Neutral" or "Challenge" or "Bonus" or "Malus" or "Event","Type de case inconnu.");
             Require(cell.ChallengeIds is not null&&cell.ChallengeIds.Count<=MaxSequence&&cell.ChallengeIds.All(x=>x>0),"Séquence d'épreuves invalide.");
             Require(cell.MaxActivations is null or (>=1 and <=10000),"Limite d'activations invalide.");
-            Require(cell.Exhaustion is "Neutral" or "Repeat","Politique de fin de séquence inconnue.");
+            Require(cell.Exhaustion is "Neutral" or "Repeat" or "Bank","Politique de fin de séquence inconnue.");
+            Require(cell.Exhaustion!="Bank"||c.QuestionBank?.ChallengeIds.Count>0,
+                "Le réapprovisionnement nécessite une banque non vide.");
             if(cell.Kind=="Challenge")
             {
                 Require(cell.ChallengeIds!.Count>0&&cell.Effect is null,"Une case Épreuve nécessite une séquence et aucun effet.");
@@ -83,6 +101,8 @@ public static class BoardGameplayRules
         ISet<long> challenges,ISet<long> categories,bool structuralOnly=false)
     {
         var issues=new List<string>();
+        foreach(var id in config.QuestionBank?.ChallengeIds??[])
+            if(!challenges.Contains(id))issues.Add($"Banque : épreuve #{id} absente, archivée ou incompatible.");
         var cells=editor.Cells.ToDictionary(c=>c.CellId,StringComparer.Ordinal);
         var stages=editor.QuestStages.ToDictionary(s=>s.Id,StringComparer.Ordinal);
         foreach(var c in config.Cells)
@@ -104,6 +124,9 @@ public static class BoardGameplayRules
         }
         if(!structuralOnly)
         {
+            if(config.QuestionBank is {ChallengeIds.Count:0})issues.Add("La banque du jeu est vide.");
+            foreach(var c in config.Cells.Where(c=>c.Kind=="Challenge"&&c.ChallengeIds.Count<2))
+                issues.Add($"Case {cells.GetValueOrDefault(c.CellId)?.Label??c.CellId} : prévoir plusieurs épreuves.");
             if(editor.Board is null)issues.Add("Aucun plateau associé.");
             if(editor.Cells.Count(c=>c.Role=="Start")!=1)issues.Add("Prévoir exactement un départ.");
             if(editor.Game.ModeTag==GameModeTags.Quest)
@@ -121,4 +144,3 @@ public static class BoardGameplayRules
         return issues.Distinct().ToList();
     }
 }
-

@@ -55,6 +55,11 @@ if(root){
     }
     function renderDuel(){
         $("duel-pool").replaceChildren();
+        const bank=$("duel-source").value==="Bank";
+        $("duel-pool").hidden=bank;
+        $("duel-source-info").textContent=bank?(editor.gameBankAvailable?editor.gameBankCount+" épreuves dans la banque enregistrée.":"Enregistrer d’abord une banque non vide et valide."):"Sélectionner les épreuves spécifiques ci-dessous.";
+        $("add-duel").disabled=bank||loading||!$("choices").value;
+        if(bank)return;
         for(const id of draft.duels.challengeIds){
             const li=element("li",undefined,"d-flex align-items-center gap-2 mb-1");
             li.append(element("span",label(id)+" (#"+id+")"),
@@ -129,6 +134,7 @@ if(root){
         set("roll",draft.turns.rollTimeoutSeconds);set("junction",draft.turns.junctionTimeoutSeconds);
         set("response",draft.turns.challengeTimeoutSeconds);set("interception",draft.turns.interceptionTimeoutSeconds);
         set("points",draft.economy.pointsPerDifficultyLevel);set("difficulty",draft.economy.defaultDifficulty);
+        set("duel-source",draft.duels.source??"Specific");
         set("duel-penalty",draft.duels.loserPenaltyPoints);set("duel-multiplier",draft.duels.rewardMultiplierPercent);
         $("rush").hidden=!rush;
         $("finale").checked=rush&&Boolean(draft.rushFinale?.enabled);
@@ -147,7 +153,7 @@ if(root){
         $("prev").disabled=loading||page<=1;
         $("next").disabled=loading||page*50>=total;
         $("find").disabled=loading;
-        $("add-duel").disabled=loading||!$("choices").value;
+        $("add-duel").disabled=loading||!$("choices").value||$("duel-source").value==="Bank";
         $("add-reward").disabled=loading||!$("choices").value;
     }
     async function find(target,term){
@@ -174,7 +180,9 @@ if(root){
     $("find").addEventListener("click",()=>find(1,$("search").value.trim()));
     $("prev").addEventListener("click",()=>find(page-1,search));
     $("next").addEventListener("click",()=>find(page+1,search));
+    $("duel-source").addEventListener("change",()=>{renderDuel();pageButtons();});
     $("add-duel").addEventListener("click",()=>{
+        if($("duel-source").value==="Bank")return;
         const id=Number($("choices").value);
         if(!Number.isSafeInteger(id)||id<=0||draft.duels.challengeIds.includes(id))return;
         if(draft.duels.challengeIds.length>=100){status("100 épreuves de duel maximum.",true);return;}
@@ -201,7 +209,7 @@ if(root){
                 economy:{pointsPerDifficultyLevel:number("points"),defaultDifficulty:number("difficulty"),
                     challengeRewards:draft.economy.challengeRewards},
                 duels:{loserPenaltyPoints:number("duel-penalty"),rewardMultiplierPercent:number("duel-multiplier"),
-                    challengeIds:draft.duels.challengeIds},
+                    ...($("duel-source").value==="Bank"?{source:"Bank",challengeIds:[]}:{challengeIds:draft.duels.challengeIds})},
                 rushFinale:rush?{enabled:$("finale").checked,advantageThresholdPoints:$("finale").checked?number("threshold"):null}:null,
                 questProgress:rush?null:{arrivalRewardsByRank:arrivalValues()}
             }};

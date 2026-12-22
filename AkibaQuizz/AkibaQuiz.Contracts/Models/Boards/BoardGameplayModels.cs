@@ -30,8 +30,20 @@ public sealed record QuestStageBinding
     public required string TokenCode { get; init; }
 }
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record BoardGameQuestionBank
+{
+    // Stable challenge references from the shared catalogue. The runtime keeps consumption state.
+    public List<long> ChallengeIds { get; init; } = [];
+    public string WhenExhausted { get; init; } = "Neutral";
+}
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record BoardGameplayConfiguration
 {
+    // Null preserves the meaning of historical F6/G/H drafts.
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public BoardGameQuestionBank? QuestionBank { get; init; }
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public List<MechanicReference>? EventBankReferences { get; init; }
     public List<BoardCellGameplay> Cells { get; init; } = [];
     public List<QuestStageBinding> QuestBindings { get; init; } = [];
     public List<MechanicReference> EnabledEvents { get; init; } = [];
@@ -58,11 +70,27 @@ public sealed record BoardGameplayEditor(BoardGameplayGame Game,BoardGameplayBoa
     BoardGameplayDraft? Saved,bool NeedsRebase,IReadOnlyList<string> Issues)
 {
     public IReadOnlyList<BoardGameplayMechanicChoice> Mechanics { get; init; } = [];
+    public IReadOnlyList<BoardBankEntry> BankEntries { get; init; } = [];
     // Only Quest interprets the physical Finish role as an arrival.
     public string? FinishCellId => Game.ModeTag=="AKIBA_QUEST" && Cells.Count(c=>c.Role=="Finish")==1
         ? Cells.Single(c=>c.Role=="Finish").CellId : null;
 }
-public sealed record BoardGameplayMechanicChoice(string Code,string Name,string Kind,long Revision,bool CellAllowed,bool GlobalAllowed);
+public sealed record BoardGameplayMechanicChoice(string Code,string Name,string Kind,long Revision,bool CellAllowed,bool GlobalAllowed)
+{
+    public bool AcceptsBank { get; init; }
+    public bool RequiresBank { get; init; }
+    public int MinimumBankSize { get; init; }
+}
+public sealed class BoardBankEntry
+{
+    public long Id { get; set; }
+    public string Name { get; set; } = "";
+    public string TypeCode { get; set; } = "";
+    public long? IdQuestionAnswer { get; set; }
+    public long? IdQCMQuestion { get; set; }
+}
 public sealed record BoardGameplayChoice(long Id,string Name);
-public sealed record BoardGameplayChoices(IReadOnlyList<BoardGameplayChoice> Items,long TotalCount,int Page,int PageSize);
-
+public sealed record BoardGameplayChoices(IReadOnlyList<BoardGameplayChoice> Items,long TotalCount,int Page,int PageSize)
+{
+    public IReadOnlyList<BoardBankEntry> Entries { get; init; } = [];
+}

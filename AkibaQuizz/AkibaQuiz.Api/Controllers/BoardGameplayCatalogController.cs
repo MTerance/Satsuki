@@ -5,6 +5,8 @@ using AkibaQuiz.Application.Interfaces;
 using AkibaQuiz.Application.Validation;
 using AkibaQuiz.Contracts;
 using AkibaQuiz.Contracts.Models.Boards;
+using AkibaQuiz.Contracts.Models.Challenges;
+using AkibaQuiz.Contracts.Requests;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.Sqlite;
@@ -15,7 +17,7 @@ namespace AkibaQuiz.Api.Controllers;
 [Authorize]
 [ResponseCache(Duration=0,Location=ResponseCacheLocation.None,NoStore=true)]
 public sealed class BoardGameplayCatalogController(IBoardGameplayService gameplay,
-    IMultimodeGameService games,IBoardLayoutService boards,IAuthorizationService authorization):Controller
+    IMultimodeGameService games,IBoardLayoutService boards,IAuthorizationService authorization,IQuickChallengeService quick,IQuestionCatalogService questions):Controller
 {
     private static readonly JsonSerializerOptions Options=new(JsonSerializerDefaults.Web)
         {UnmappedMemberHandling=JsonUnmappedMemberHandling.Disallow};
@@ -75,6 +77,37 @@ public sealed class BoardGameplayCatalogController(IBoardGameplayService gamepla
         if(!await Allowed())return Forbid();
         return new JsonResult(await gameplay.CategoriesAsync(ct),Options);
     }
+    [HttpGet]
+    [Admin("AkibaQuizz/BoardGameplay/Questions","AkibaQuizzBoardGameplayQuestions")]
+    public async Task<IActionResult> Questions([FromQuery] QuestionCatalogQuery query,CancellationToken ct)
+    {
+        if(!await Allowed())return Forbid();
+        if(!ModelState.IsValid)return BadRequest();
+        try{return new JsonResult(await questions.SearchAsync(query,ct),Options);}
+        catch(ApiValidationException ex){return BadRequest(new{error=ex.Message});}
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [RequestSizeLimit(64*1024)]
+    [RequestFormLimits(ValueLengthLimit=64*1024)]
+    [Admin("AkibaQuizz/BoardGameplay/QuickCreate","AkibaQuizzBoardGameplayQuickCreate")]
+    public async Task<IActionResult> QuickCreate(long id,[FromForm]string? payload,CancellationToken ct)
+    {
+        if(!await Allowed())return Forbid();
+        if(!ModelState.IsValid||string.IsNullOrEmpty(payload))return BadRequest();
+        try
+        {
+            var request=JsonSerializer.Deserialize<QuickChallengeRequest>(payload,Options);
+            if(request is null)return BadRequest();
+            return new JsonResult(await quick.CreateForGameAsync(id,request,ct),Options);
+        }
+        catch(JsonException){return BadRequest(new{error="Sélection JSON invalide."});}
+        catch(ApiValidationException ex){return BadRequest(new{error=ex.Message});}
+        catch(ApiConflictException ex){return Conflict(new{error=ex.Message});}
+        catch(KeyNotFoundException){return NotFound();}
+    }
+
     [HttpPost]
     [ValidateAntiForgeryToken]
     [RequestSizeLimit(BoardGameplayRules.MaxRequestBytes)]

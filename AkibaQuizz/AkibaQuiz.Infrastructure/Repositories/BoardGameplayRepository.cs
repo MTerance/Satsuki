@@ -48,7 +48,7 @@ public sealed class BoardGameplayRepository(SqliteConnectionFactory factory):IBo
     private static async Task<(HashSet<long> challenges,HashSet<long> categories)> ReferencesAsync(
         SqliteConnection db,IDbTransaction tx,long idGame,BoardGameplayConfiguration config,CancellationToken ct)
     {
-        var ids=JsonSerializer.Serialize(config.Cells.SelectMany(c=>c.ChallengeIds).Distinct());
+        var ids=JsonSerializer.Serialize(config.Cells.SelectMany(c=>c.ChallengeIds).Concat(config.QuestionBank?.ChallengeIds??[]).Distinct());
         var cats=JsonSerializer.Serialize(config.Cells.Select(c=>c.Effect?.CategoryId).OfType<long>().Distinct());
         var allowed=await db.QueryAsync<long>(Cmd("""
             SELECT c.Id FROM Challenges c JOIN ChallengeModes cm ON cm.IdChallenge=c.Id
@@ -59,6 +59,35 @@ public sealed class BoardGameplayRepository(SqliteConnectionFactory factory):IBo
             SELECT Id FROM Categories WHERE Id IN(SELECT value FROM json_each(@cats))
             """,new{cats},tx,ct));
         return (allowed.ToHashSet(),categories.ToHashSet());
+    }
+    private static async Task<IReadOnlyList<BoardBankEntry>> EntriesAsync(SqliteConnection db,IDbTransaction tx,BoardGameplayConfiguration cfg,CancellationToken ct)
+    {
+        var ids=JsonSerializer.Serialize(cfg.Cells.SelectMany(x=>x.ChallengeIds).Concat(cfg.QuestionBank?.ChallengeIds??[]).Distinct());
+        var entries=await db.QueryAsync<BoardBankEntry>(Cmd("""
+            SELECT c.Id,c.Name,c.TypeCode,COALESCE(c.IdQuestionAnswer,b.IdQuestionAnswer) AS IdQuestionAnswer,
+                COALESCE(c.IdQCMQuestion,b.IdQCMQuestion) AS IdQCMQuestion
+            FROM Challenges c LEFT JOIN Challenges b ON b.Id=c.BaseChallengeId
+            WHERE c.Id IN(SELECT value FROM json_each(@ids))
+            ORDER BY c.Name COLLATE NOCASE,c.Id
+            """,new{ids},tx,ct));
+        return entries.ToList();
+    }
+    private static List<string> BankEventIssues(BoardGameplayConfiguration cfg,IReadOnlyList<BoardBankEntry> entries,
+        ISet<long> allowed,IReadOnlyList<BoardMechanicDefinition> catalog)
+    {
+        if(cfg.EventBankReferences is not {Count:>0} bankEvents)return [];
+        var ids=(cfg.QuestionBank?.ChallengeIds??[]).ToHashSet();
+        int distinct=entries.Where(x=>ids.Contains(x.Id)&&allowed.Contains(x.Id))
+            .Select(x=>x.IdQuestionAnswer.HasValue?("QA",x.IdQuestionAnswer.Value):
+                x.IdQCMQuestion.HasValue?("QCM",x.IdQCMQuestion.Value):("CH",x.Id)).Distinct().Count();
+        var issues=new List<string>();
+        foreach(var reference in bankEvents)
+        {
+            var d=catalog.SingleOrDefault(x=>x.Code==reference.Code&&x.Revision==reference.Revision);
+            if(d is not null&&BoardMechanicRules.AcceptsBank(d)&&distinct<BoardMechanicRules.MinimumBankSize(d))
+                issues.Add($"Événement {reference.Code} : banque insuffisante en questions distinctes.");
+        }
+        return issues;
     }
     internal static async Task<BoardGameplayEditor?> LoadAsync(SqliteConnection db,IDbTransaction tx,long idGame,long? idBoard,CancellationToken ct)
     {
@@ -109,11 +138,17 @@ public sealed class BoardGameplayRepository(SqliteConnectionFactory factory):IBo
         var issues=BoardGameplayRules.Issues(result,cfg,refs.challenges,refs.categories);
         var catalog=await BoardMechanicRepository.LoadAsync(db,tx,ct);
         issues.AddRange(BoardMechanicRules.ReferenceIssues(cfg,game.ModeTag,catalog));
-        var choices=catalog.Where(x=>x.IsSelectable&&x.Configuration.ModeTags.Contains(game.ModeTag)&&x.Kind!="Object")
+        var choices=catalog.Where(x=>(x.IsSelectable||BoardMechanicRules.AcceptsBank(x))&&x.Configuration.ModeTags.Contains(game.ModeTag)&&x.Kind!="Object")
             .Select(x=>new BoardGameplayMechanicChoice(x.Code,x.Name,x.Kind,x.Revision,
                 x.Kind!="Event"||x.Configuration.Trigger!.Sources.Contains("Cell"),
-                x.Kind=="Event"&&x.Configuration.Trigger!.Sources.Any(s=>s!="Cell"))).ToList();
-        result=result with{Mechanics=choices};
+                x.Kind=="Event"&&x.Configuration.Trigger!.Sources.Any(s=>s!="Cell")){
+                    AcceptsBank=BoardMechanicRules.AcceptsBank(x),
+                    RequiresBank=!x.IsSelectable,
+                    MinimumBankSize=BoardMechanicRules.AcceptsBank(x)?BoardMechanicRules.MinimumBankSize(x):0
+                }).ToList();
+        var entries=await EntriesAsync(db,tx,cfg,ct);
+        issues.AddRange(BankEventIssues(cfg,entries,refs.challenges,catalog));
+        result=result with{Mechanics=choices,BankEntries=entries};
         if(stale)issues.Insert(0,"Référence au jeu ou au plateau modifiée : vérifier les affectations et confirmer la réassociation.");
         if(game.IsArchived)issues.Insert(0,"Jeu archivé : lecture seule.");
         return result with {Issues=issues};
@@ -138,6 +173,8 @@ public sealed class BoardGameplayRepository(SqliteConnectionFactory factory):IBo
         var errors=BoardGameplayRules.Issues(editor,request.Configuration,refs.challenges,refs.categories,structuralOnly:true);
         var catalog=await BoardMechanicRepository.LoadAsync(db,tx,ct);
         errors.AddRange(BoardMechanicRules.ReferenceIssues(request.Configuration,editor.Game.ModeTag,catalog));
+        if(request.Configuration.EventBankReferences is {Count:>0})
+            errors.AddRange(BankEventIssues(request.Configuration,await EntriesAsync(db,tx,request.Configuration,ct),refs.challenges,catalog));
         if(errors.Count>0)throw new ApiValidationException(string.Join(" ",errors.Take(8)));
         long next=request.ExpectedRevision+1;
         string json=JsonSerializer.Serialize(request.Configuration,JsonOptions);
@@ -159,7 +196,7 @@ public sealed class BoardGameplayRepository(SqliteConnectionFactory factory):IBo
         await AuditSqlWriter.WriteAsync(db,tx,actor,"Game",idGame,"Update",ct,
             JsonSerializer.Serialize(new{operation="BoardGameplay",oldRevision=request.ExpectedRevision,newRevision=next,
                 request.IdBoard,boardRevision=request.ExpectedBoardRevision,gameRevision=request.ExpectedGameRevision,
-                caseCount=request.Configuration.Cells.Count,questBindingCount=request.Configuration.QuestBindings.Count}));
+                caseCount=request.Configuration.Cells.Count,questBindingCount=request.Configuration.QuestBindings.Count,bankCount=request.Configuration.QuestionBank?.ChallengeIds.Count??0}));
         var result=(await LoadAsync(db,tx,idGame,request.IdBoard,ct))!;
         tx.Commit();return result;
     }
@@ -170,14 +207,18 @@ public sealed class BoardGameplayRepository(SqliteConnectionFactory factory):IBo
         if(!BoardGameplayRules.IsBoardMode(game.ModeTag))throw new ApiValidationException("Mode incompatible.");
         const int size=50;
         const string query="""
-            FROM Challenges c JOIN ChallengeModes cm ON cm.IdChallenge=c.Id
+            FROM Challenges c LEFT JOIN Challenges b ON b.Id=c.BaseChallengeId JOIN ChallengeModes cm ON cm.IdChallenge=c.Id
             WHERE cm.IdGameMode=@mode AND c.IsArchived=0
             AND (@search IS NULL OR instr(lower(c.Name),lower(@search))>0 OR CAST(c.Id AS TEXT)=@search)
             """;
         var args=new{mode=game.IdGameMode,search,offset=((long)page-1)*size,size};
         long total=await db.ExecuteScalarAsync<long>(Cmd("SELECT count(*) "+query,args,tx,ct));
-        var items=await db.QueryAsync<BoardGameplayChoice>(Cmd("SELECT c.Id,c.Name "+query+" ORDER BY c.Name COLLATE NOCASE,c.Id LIMIT @size OFFSET @offset",args,tx,ct));
-        tx.Commit();return new(items.ToList(),total,page,size);
+        var entries=(await db.QueryAsync<BoardBankEntry>(Cmd(
+            "SELECT c.Id,c.Name,c.TypeCode,COALESCE(c.IdQuestionAnswer,b.IdQuestionAnswer) AS IdQuestionAnswer,"+
+            "COALESCE(c.IdQCMQuestion,b.IdQCMQuestion) AS IdQCMQuestion "+
+            query+
+            " ORDER BY c.Name COLLATE NOCASE,c.Id LIMIT @size OFFSET @offset",args,tx,ct))).ToList();
+        tx.Commit();return new(entries.Select(x=>new BoardGameplayChoice(x.Id,x.Name)).ToList(),total,page,size){Entries=entries};
     }
     public async Task<IReadOnlyList<BoardGameplayChoice>> CategoriesAsync(CancellationToken ct)
     {
@@ -185,4 +226,3 @@ public sealed class BoardGameplayRepository(SqliteConnectionFactory factory):IBo
         return (await db.QueryAsync<BoardGameplayChoice>(new CommandDefinition("SELECT Id,Name FROM Categories ORDER BY Name COLLATE NOCASE,Id",cancellationToken:ct))).ToList();
     }
 }
-

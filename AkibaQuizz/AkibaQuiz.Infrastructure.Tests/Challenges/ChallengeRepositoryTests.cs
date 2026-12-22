@@ -111,6 +111,33 @@ public sealed class ChallengeRepositoryTests
     };
 
     [Fact]
+    public async Task QuickCreationIsAtomicIdempotentAndModeSpecific()
+    {
+        await using var f=new Fixture();await f.InitializeAsync();
+        await using var db=f.Open();await db.OpenAsync();
+        await db.ExecuteAsync("INSERT INTO Games(Id,Name,Author,IdGameMode) VALUES(11,'Rush','test',2),(12,'Quest','test',3)");
+        var quick=new QuickChallengeRepository(f.Factory,new Actor());
+        var request=new QuickChallengeRequest{Questions=[new("QuestionAnswer",8),new("QCM",7),new("QCM",9)]};
+        await Assert.ThrowsAsync<ApiValidationException>(()=>quick.CreateForGameAsync(11,
+            new(){Questions=[new("QuestionAnswer",8),new("QCM",999)]},Ct));
+        Assert.Equal(0L,await db.ExecuteScalarAsync<long>("SELECT count(*) FROM Challenges"));
+        var first=await quick.CreateForGameAsync(11,request,Ct);
+        Assert.All(first,x=>Assert.True(x.Created));
+        Assert.Equal(ChallengeTypeCodes.QcmSingle,first[1].TypeCode);
+        Assert.Equal(ChallengeTypeCodes.QcmMultiple,first[2].TypeCode);
+        var second=await quick.CreateForGameAsync(11,request,Ct);
+        Assert.All(second,x=>Assert.False(x.Created));
+        Assert.Equal(first.Select(x=>x.Id),second.Select(x=>x.Id));
+        Assert.Equal(3L,await db.ExecuteScalarAsync<long>("SELECT count(*) FROM AuditEvents WHERE EntityType='Challenge'"));
+        var quest=await quick.CreateForGameAsync(12,new(){Questions=[new("QuestionAnswer",8)]},Ct);
+        Assert.NotEqual(first[0].Id,quest[0].Id);
+        await Assert.ThrowsAsync<ApiValidationException>(()=>quick.CreateForGameAsync(10,request,Ct));
+        await db.ExecuteAsync("UPDATE Games SET IsArchived=1 WHERE Id=11");
+        await Assert.ThrowsAsync<ApiConflictException>(()=>quick.CreateForGameAsync(11,request,Ct));
+        Assert.Empty(await db.QueryAsync("PRAGMA foreign_key_check"));
+    }
+
+    [Fact]
     public async Task MigrationPreservesRowsAndAuditHighWaterMark()
     {
         await using var f = new Fixture();

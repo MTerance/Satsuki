@@ -97,9 +97,12 @@ public sealed class BoardRuleRepository(SqliteConnectionFactory factory):IBoardR
         catch(ApiValidationException ex){issues.Add(ex.Message);}
         issues.AddRange(BoardRuleValidator.ReferenceIssues(config,gameplay.Game.ModeTag,objects,challenges.Select(x=>x.Id).ToHashSet()));
         issues.AddRange(BoardRuleValidator.Incomplete(config,common.SessionTimeLimitSeconds,turnLimit,common.MaximumPlayers));
+        int bankCount=gameplay.Saved?.Configuration.QuestionBank?.ChallengeIds.Count??0;
+        bool bankAvailable=bankCount>0&&!gameplay.Issues.Any(x=>x.StartsWith("Banque :",StringComparison.Ordinal));
+        if(config.Duels.Source=="Bank"&&!bankAvailable)issues.Add("Duels : enregistrer une banque de jeu non vide et valide.");
         return new(gameplay.Game,gameplay.Board,gameplay.Saved?.Revision,common.MinimumPlayers,common.MaximumPlayers,
             common.SessionTimeLimitSeconds,turnLimit,saved,config,BoardRuleValidator.Policy(gameplay.Game.ModeTag),
-            choices,challenges,stale,canSave,issues.Distinct().ToList());
+            choices,challenges,stale,canSave,issues.Distinct().ToList()){GameBankCount=bankCount,GameBankAvailable=bankAvailable};
     }
 
     public async Task<BoardRuleEditor?> GetAsync(long idGame,CancellationToken ct)
@@ -120,6 +123,8 @@ public sealed class BoardRuleRepository(SqliteConnectionFactory factory):IBoardR
             throw new ApiConflictException("Révision obsolète. Recharger les règles.");
         if(current.NeedsRebase&&!request.ConfirmRebase)throw new ApiConflictException("Réassociation explicite obligatoire.");
         BoardRuleValidator.ValidateModeAndTime(request.Configuration,current.Game.ModeTag,current.TurnTimeLimitSeconds,current.MaximumPlayers);
+        if(request.Configuration.Duels.Source=="Bank"&&!current.GameBankAvailable)
+            throw new ApiValidationException("Duels : enregistrer une banque de jeu non vide et valide.");
         var mechanics=await BoardMechanicRepository.LoadAsync(db,tx,ct);
         var refs=await ReferencesAsync(db,tx,idGame,request.Configuration,ct);
         var errors=BoardRuleValidator.ReferenceIssues(request.Configuration,current.Game.ModeTag,mechanics,refs.Select(x=>x.Id).ToHashSet());

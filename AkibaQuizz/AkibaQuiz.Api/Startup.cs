@@ -147,6 +147,7 @@ public sealed class Startup : StartupBase
         services.AddScoped<IStageGeometryService, StageGeometryService>();
         services.AddScoped<IStageService, StageService>();
         services.AddScoped<IChallengeRepository, ChallengeRepository>();
+        services.AddScoped<IQuickChallengeService, QuickChallengeRepository>();
         services.AddScoped<IChallengeService, ChallengeService>();
         services.AddScoped<IQuestionService, QuestionService>();
         services.AddScoped<IQcmService, QcmService>();
@@ -159,5 +160,3 @@ public sealed class Startup : StartupBase
         services.AddScoped<ApiExceptionFilter>();
     }
 }
-
-

@@ -62,7 +62,10 @@
                     <div class="col-md-6"><label for="br-duel-multiplier">Multiplicateur de duel (%)</label><input id="br-duel-multiplier" type="number" min="1" max="1000" required class="form-control"></div>
                 </div>
                 <p class="small mt-2">Arrivée sur une case occupée : duel réunissant les occupants. Difficulté maximale des participants ; gain partagé à égalité, arrondi inférieur. Interception : une tentative après l'échec du joueur actif, 50 % de récompense ou de pénalité ; absence après buzz pénalisée.</p>
-                <h3 class="h6">Pool d'épreuves de duel</h3>
+                <h3 class="h6">Source des épreuves de duel</h3>
+                <label for="br-duel-source">Piocher dans</label>
+                <select id="br-duel-source" class="form-select mb-2"><option value="Specific">Liste spécifique</option><option value="Bank">Banque du jeu</option></select>
+                <p id="br-duel-source-info" class="small"></p>
                 <ul id="br-duel-pool" class="list-unstyled"></ul>
                 <h3 class="h6">Chercher une épreuve compatible</h3>
                 <div class="d-flex flex-wrap gap-2">

@@ -43,6 +43,9 @@ public sealed record BoardEconomySettings
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record BoardDuelSettings
 {
+    // Null means the legacy specific pool. Bank uses the saved gameplay bank.
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public string? Source { get; init; }
     public int LoserPenaltyPoints { get; init; } = 100;
     public int RewardMultiplierPercent { get; init; } = 100;
     public List<long> ChallengeIds { get; init; } = [];
@@ -134,4 +137,8 @@ public sealed record BoardRuleEditor(BoardGameplayGame Game,BoardGameplayBoard? 
     int MinimumPlayers,int MaximumPlayers,int? SessionTimeLimitSeconds,int? TurnTimeLimitSeconds,
     BoardRuleDraft? Saved,BoardRuleConfiguration Configuration,BoardRulePolicy Policy,
     IReadOnlyList<BoardRuleObjectChoice> ObjectChoices,IReadOnlyList<BoardGameplayChoice> ChallengeChoices,
-    bool NeedsRebase,bool CanSave,IReadOnlyList<string> Issues);
+    bool NeedsRebase,bool CanSave,IReadOnlyList<string> Issues)
+{
+    public int GameBankCount { get; init; }
+    public bool GameBankAvailable { get; init; }
+}

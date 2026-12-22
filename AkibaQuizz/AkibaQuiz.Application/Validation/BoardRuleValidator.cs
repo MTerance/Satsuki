@@ -53,6 +53,8 @@ public static class BoardRuleValidator
                 "Bonus de rapidité : points et fenêtre doivent être renseignés ensemble.");
         }
         var d=c.Duels;
+        Require(d.Source is null or "Specific" or "Bank","Source de duel inconnue.");
+        Require(d.Source!="Bank"||d.ChallengeIds is {Count:0},"Le duel sur banque ne porte pas de liste spécifique.");
         Require(d.LoserPenaltyPoints is >=0 and <=100000&&d.RewardMultiplierPercent is >=1 and <=1000,"Barème de duel invalide.");
         Require(d.ChallengeIds is not null&&d.ChallengeIds.Count<=MaxDuelPool&&d.ChallengeIds.All(x=>x>0)
             &&d.ChallengeIds.Distinct().Count()==d.ChallengeIds.Count,"Pool d'épreuves de duel invalide.");
@@ -111,7 +113,7 @@ public static class BoardRuleValidator
         if(t.InterceptionTimeoutSeconds is null)issues.Add("Temps d'interception à définir.");
         if(c.Inventory.ObjectPool.Count==0)issues.Add("Choisir un pool d'objets pour la distribution initiale et les bonus.");
         if(c.Economy.DefaultDifficulty is null)issues.Add("Difficulté de référence à définir (les épreuves peuvent la surcharger).");
-        if(c.Duels.ChallengeIds.Count==0)issues.Add("Choisir des épreuves compatibles pour les duels.");
+        if(c.Duels.Source!="Bank"&&c.Duels.ChallengeIds.Count==0)issues.Add("Choisir des épreuves compatibles pour les duels.");
         if(c.RushFinale is {Enabled:true,AdvantageThresholdPoints:null})issues.Add("Seuil d'avantage de finale Rush à définir.");
         if(c.QuestProgress is {} q&&q.ArrivalRewardsByRank.Count!=maximumPlayers)
             issues.Add($"Définir les récompenses d'arrivée Quest pour les {maximumPlayers} rangs possibles.");

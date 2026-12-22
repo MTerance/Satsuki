@@ -112,7 +112,7 @@ namespace AkibaQuiz.Api.Navigation
                             .Permission(QuizPermissions.ViewQuizCatalog));
 
                     menu.Add(
-                        _localizer["Configuration des cases"],
+                        _localizer["Game Studio — Rush / Quest"],
                         "3.8",
                         item => item
                             .Action("Index", "BoardGameplayCatalog", new { area = "AkibaQuiz.Api" })
