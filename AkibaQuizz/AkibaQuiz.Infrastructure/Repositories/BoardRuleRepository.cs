@@ -47,7 +47,7 @@ public sealed class BoardRuleRepository(SqliteConnectionFactory factory):IBoardR
         return rows.ToList();
     }
 
-    private static async Task<BoardRuleEditor?> LoadAsync(SqliteConnection db,IDbTransaction tx,long idGame,CancellationToken ct)
+    internal static async Task<BoardRuleEditor?> LoadAsync(SqliteConnection db,IDbTransaction tx,long idGame,CancellationToken ct)
     {
         // Use the F6-compatible snapshot in the same transaction. No stale state from a separate connection.
         var gameplay=await BoardGameplayRepository.LoadAsync(db,tx,idGame,null,ct);

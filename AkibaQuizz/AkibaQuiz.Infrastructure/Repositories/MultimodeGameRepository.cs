@@ -72,7 +72,7 @@ public sealed class MultimodeGameRepository(SqliteConnectionFactory factory, Aud
     }
 
     // One joined read gives a consistent relational/JSON snapshot. No HTTP DTO coupling.
-    private static async Task<GameDraft?> LoadDraftAsync(SqliteConnection db, IDbTransaction? tx,
+    internal static async Task<GameDraft?> LoadDraftAsync(SqliteConnection db, IDbTransaction? tx,
         long id, CancellationToken ct)
     {
         var rows = (await db.QueryAsync<DraftRow>(new CommandDefinition("""

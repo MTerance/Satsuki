@@ -44,7 +44,7 @@ public sealed class BoardLayoutRepository(SqliteConnectionFactory factory) : IBo
     }
     private static CommandDefinition Cmd(string sql,object? args,IDbTransaction tx,CancellationToken ct)
         =>new(sql,args,tx,cancellationToken:ct);
-    private static async Task<BoardLayoutStorage?> ReadAsync(SqliteConnection db,IDbTransaction tx,long id,CancellationToken ct)
+    internal static async Task<BoardLayoutStorage?> ReadAsync(SqliteConnection db,IDbTransaction tx,long id,CancellationToken ct)
     {
         var row=await db.QuerySingleOrDefaultAsync<Row>(Cmd(SelectSummary+" WHERE b.Id=@id",new{id},tx,ct));
         if(row is null)return null;

@@ -15,6 +15,9 @@ public sealed class SqliteReadinessHealthCheck(
         RequiredSchema = new(
             StringComparer.OrdinalIgnoreCase)
         {
+            ["PublishedGameVersions"] = ["GameId","Version","Name","ModeTag","GameRevision","SchemaVersion","SnapshotJson","SnapshotSha256","PublishedAtUtc","AssetCount","AssetBytes"],
+            ["PublishedGameAssets"] = ["GameId","Version","AssetKey","Sha256"],
+            ["PublishedAssetBlobs"] = ["Sha256","SizeBytes","Bytes"],
             ["BoardRuleDrafts"] = ["IdGame","GameRevision","IdBoard","BoardRevision","GameplayRevision","Revision","SchemaVersion","ConfigurationJson","UpdatedAtUtc"],
             ["BoardMechanics"] = ["Code","Kind","Type","Name","Description","Revision","IsArchived","SchemaVersion","ConfigurationJson","UpdatedAtUtc"],
             ["BoardMechanicRevisions"] = ["Code","Revision","AtUtc","ActorType","ActorId","SnapshotJson"],

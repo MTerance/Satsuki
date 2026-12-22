@@ -26,6 +26,7 @@
             <button type="button" class="btn btn-outline-secondary" id="bg-undo" disabled>↶ Annuler</button>
             <button type="button" class="btn btn-outline-secondary" id="bg-redo" disabled>↷ Rétablir</button>
             <button type="button" class="btn btn-primary" id="bg-submit" disabled>Enregistrer</button>
+            <a class="btn btn-outline-primary" href="@Url.Action("Review","GamePublicationCatalog",new{area,id=Model.Game.Id})">Valider / publier</a>
         </div>
     </header>
     <div class="gs-statusbar"><span id="bg-status" role="status" aria-live="polite">Chargement…</span><strong id="bg-dirty"></strong></div>
