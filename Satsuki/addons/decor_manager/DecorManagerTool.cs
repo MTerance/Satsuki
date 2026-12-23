@@ -24,6 +24,10 @@ public partial class DecorManagerTool : EditorPlugin
     private readonly SceneManager _sceneManager = SceneManager.Instance;
     private StageResource _currentStage;
     private GameSurfaceDesignerPanel _surfaceDesigner;
+    private EditorDock _boardDock;
+    private ScrollContainer _boardScroll;
+    private Label _boardContext;
+    private bool _pickMouseDown;
 
     public override void _EnterTree()
     {
@@ -41,6 +45,21 @@ public partial class DecorManagerTool : EditorPlugin
         _dockPanel.AddChild(_shell);
         _dockPanel.DefaultSlot = (EditorDock.DockSlot)DockSlot.RightUl;
         AddDock(_dockPanel);
+        _boardDock = new EditorDock { Name = "Board Designer" };
+        var boardShell = new VBoxContainer();
+        boardShell.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        _boardContext = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        boardShell.AddChild(_boardContext);
+        _boardScroll = new ScrollContainer
+        {
+            SizeFlagsVertical = Control.SizeFlags.ExpandFill,
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled
+        };
+        boardShell.AddChild(_boardScroll);
+        _boardDock.AddChild(boardShell);
+        _boardDock.DefaultSlot = (EditorDock.DockSlot)DockSlot.RightUl;
+        AddDock(_boardDock);
+        SetInputEventForwardingAlwaysEnabled();
         _spawnPointGizmoPlugin = new SpawnPointGizmoPlugin();
         AddNode3DGizmoPlugin(_spawnPointGizmoPlugin);
         SetProcess(true);
@@ -82,6 +101,38 @@ public partial class DecorManagerTool : EditorPlugin
             "Decor Manager - editing locked outside the dedicated scene";
         _openWorkspaceButton.Visible = !active;
         _scroll.Visible = active;
+        _boardScroll.Visible = active;
+        _boardContext.Visible = !active;
+        _boardContext.Text = "Ouvrir la scene de travail depuis Decor Manager.";
+        if (GodotObject.IsInstanceValid(_surfaceDesigner))
+            _surfaceDesigner.ProcessMode = active ? ProcessModeEnum.Inherit : ProcessModeEnum.Disabled;
+        if (!active) _pickMouseDown = false;
+    }
+
+    public override int _Forward3DGuiInput(Camera3D camera, InputEvent @event)
+    {
+        if (!CanEdit() || !GodotObject.IsInstanceValid(_surfaceDesigner)) return (int)EditorPlugin.AfterGuiInput.Pass;
+        if (@event is InputEventMouseButton mouse && mouse.ButtonIndex == MouseButton.Left)
+        {
+            if (!mouse.Pressed && _pickMouseDown)
+            {
+                _pickMouseDown = false;
+                return (int)EditorPlugin.AfterGuiInput.Stop;
+            }
+            if (mouse.Pressed && !mouse.AltPressed && !mouse.CtrlPressed && !mouse.ShiftPressed && !mouse.MetaPressed
+                && _surfaceDesigner.AnchorPicking)
+            {
+                _pickMouseDown = true;
+                _surfaceDesigner.PickAnchor(camera, mouse.Position);
+                return (int)EditorPlugin.AfterGuiInput.Stop;
+            }
+        }
+        if (_surfaceDesigner.AnchorPicking && @event is InputEventKey key && key.Pressed && key.Keycode == Key.Escape)
+        {
+            _surfaceDesigner.CancelAnchorPicking();
+            return (int)EditorPlugin.AfterGuiInput.Stop;
+        }
+        return (int)EditorPlugin.AfterGuiInput.Pass;
     }
 
     private bool CanEdit() =>
@@ -116,8 +167,9 @@ public partial class DecorManagerTool : EditorPlugin
         // Child _Ready methods build indicators, only now that the workspace is bound.
         // The existing content has a VBoxContainer inside an ordinary Control.
         // Give the scroll container its true minimum size.
-        _surfaceDesigner = new GameSurfaceDesignerPanel { Name = "GameSurfaceDesigner" };
-        _content.GetNode<VBoxContainer>("VBoxContainer").AddChild(_surfaceDesigner);
+        _surfaceDesigner = new GameSurfaceDesignerPanel
+        { Name = "GameSurfaceDesigner", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        _boardScroll.AddChild(_surfaceDesigner);
         _stageInfoContainer.CanChangeStageAsset = path => _surfaceDesigner.CanChangeStage(path, _currentStage.Id > 0);
         _stageInfoContainer.StageAssetChanged += _surfaceDesigner.OnStageAssetChanged;
         _scroll.AddChild(_content);
@@ -131,8 +183,16 @@ public partial class DecorManagerTool : EditorPlugin
             if (GodotObject.IsInstanceValid(_surfaceDesigner))
                 _stageInfoContainer.StageAssetChanged -= _surfaceDesigner.OnStageAssetChanged;
         }
-        if (GodotObject.IsInstanceValid(_surfaceDesigner)) _surfaceDesigner.CancelPendingDialogs();
+        if (GodotObject.IsInstanceValid(_surfaceDesigner))
+        {
+            _surfaceDesigner.CancelPendingDialogs();
+            _surfaceDesigner.Hide();
+            _surfaceDesigner.ProcessMode = ProcessModeEnum.Disabled;
+            _surfaceDesigner.GetParent()?.RemoveChild(_surfaceDesigner);
+            _surfaceDesigner.QueueFree();
+        }
         _surfaceDesigner = null;
+        _pickMouseDown = false;
         if (GodotObject.IsInstanceValid(_generalInfoContainer))
         {
             _generalInfoContainer.NewStageResourceRequested -= OnNewStageResourceRequested;
@@ -281,6 +341,12 @@ public partial class DecorManagerTool : EditorPlugin
             _spawnPointGizmoPlugin = null;
         }
         _sceneManager.ReleaseWorkspace();
+        if (GodotObject.IsInstanceValid(_boardDock))
+        {
+            RemoveDock(_boardDock);
+            _boardDock.QueueFree();
+            _boardDock = null;
+        }
         if (GodotObject.IsInstanceValid(_dockPanel))
         {
             if (GodotObject.IsInstanceValid(_openWorkspaceButton))

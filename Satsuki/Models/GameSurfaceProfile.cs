@@ -49,6 +49,28 @@ namespace Satsuki.Models
             UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow
         };
 
+        // Editor-only derivation; these four roles do not change the JSON contract.
+        public static int Function(GameSurfaceInfo s) =>
+            (s.PlacementAllowed ? 1 : 0) | (s.TraversalAllowed ? 2 : 0);
+
+        public static bool TryIntersectRectangle(SurfaceVector origin, SurfaceVector direction,
+            double width, double depth, out double t, out double u, out double v)
+        {
+            t = u = v = 0;
+            if (!double.IsFinite(width) || !double.IsFinite(depth) || width <= 0 || depth <= 0 ||
+                !double.IsFinite(direction.Y) || Math.Abs(direction.Y) < 1e-8) return false;
+            t = -origin.Y / direction.Y;
+            if (!double.IsFinite(t) || t < 0) return false;
+            u = (origin.X + direction.X*t)/width + .5;
+            v = (origin.Z + direction.Z*t)/depth + .5;
+            const double tolerance = 1e-5;
+            if (!double.IsFinite(u) || !double.IsFinite(v) ||
+                u < -tolerance || u > 1+tolerance || v < -tolerance || v > 1+tolerance) return false;
+            u = Math.Clamp(u,0,1);
+            v = Math.Clamp(v,0,1);
+            return true;
+        }
+
         // Godot default Euler order YXZ: R_y * R_x * R_z.
         public static SurfaceFrame GetFrame(GameSurfaceInfo s)
         {

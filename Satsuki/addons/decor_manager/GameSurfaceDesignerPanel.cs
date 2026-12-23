@@ -19,7 +19,14 @@ namespace Satsuki.addons.decor_manager
         private VBoxContainer _body, _details;
         private Label _status;
         private Button _add, _export;
-        private CheckButton _show, _xray, _placement, _traversal;
+        private CheckButton _show, _xray;
+        private OptionButton _role, _nameMode;
+        private TabContainer _tabs;
+        private static readonly string[] Roles = { "Non jouable", "Cases uniquement", "Transit", "Jeu + deplacement" };
+        private static readonly Color[] RoleColors = {
+            new Color(.58f,.58f,.58f), new Color(1f,.68f,.18f),
+            new Color(.25f,.53f,1f), new Color(.16f,.86f,.72f)
+        };
         private LineEdit _name, _level;
         private SpinBox[] _numbers;
         private int _selected = -1;
@@ -36,24 +43,36 @@ namespace Satsuki.addons.decor_manager
 
         public override void _Ready()
         {
-            AddChild(new HSeparator());
-            var toggle = new CheckButton { Text = "Surfaces de jeu 3D (Rush / Quest)", ButtonPressed = true };
-            AddChild(toggle);
-            _body = new VBoxContainer();
-            AddChild(_body);
-            toggle.Toggled += v => _body.Visible = v;
             _status = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
-            _body.AddChild(_status);
+            AddChild(_status);
+            _tabs = new TabContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+            AddChild(_tabs);
+            _body = new VBoxContainer { Name = "Surfaces" };
+            _tabs.AddChild(_body);
             _show = new CheckButton { Text = "Afficher les surfaces", ButtonPressed = true };
-            _xray = new CheckButton { Text = "Voir a travers le decor", ButtonPressed = false };
-            _body.AddChild(_show);
-            _body.AddChild(_xray);
+            _xray = new CheckButton { Text = "Surface en transparence", ButtonPressed = false };
+            AddChild(_show);
+            AddChild(_xray);
+            MoveChild(_show,1);
+            MoveChild(_xray,2);
             _show.Toggled += _ => RefreshVisuals();
             _xray.Toggled += _ => RefreshVisuals();
+            _nameMode = new OptionButton { FitToLongestItem = false, ClipText = true };
+            foreach (var mode in new[] { "Noms : tous", "Noms : selection", "Noms : aucun" }) _nameMode.AddItem(mode);
+            _nameMode.Select(0);
+            AddChild(_nameMode);
+            MoveChild(_nameMode,3);
+            _nameMode.ItemSelected += _ => RefreshVisuals();
+            for (int role = 0; role < Roles.Length; role++)
+            {
+                var legend = new Label { Text = Roles[role], AutowrapMode = TextServer.AutowrapMode.WordSmart };
+                legend.AddThemeColorOverride("font_color", RoleColors[role]);
+                _body.AddChild(legend);
+            }
             _list = new ItemList { CustomMinimumSize = new Vector2(0, 110) };
             _body.AddChild(_list);
-            _list.ItemSelected += i => Select((int)i);
-            var toolbar = new HBoxContainer();
+            _list.ItemSelected += i => { Select((int)i); SelectGizmo(); };
+            var toolbar = new VBoxContainer();
             _body.AddChild(toolbar);
             _add = AddButton(toolbar, "Ajouter", AddSurface);
             AddButton(toolbar, "Dupliquer", DuplicateSurface);
@@ -62,35 +81,41 @@ namespace Satsuki.addons.decor_manager
             _body.AddChild(_details);
             _name = AddText("Nom", 100);
             _level = AddText("Etage / niveau", 40);
+            AddLabel(_details, "Fonction");
+            _role = new OptionButton { FitToLongestItem = false, ClipText = true };
+            foreach (string role in Roles) _role.AddItem(role);
+            _details.AddChild(_role);
+            _role.ItemSelected += _ => UpdateFromFields();
+            AddButton(_details, "Selectionner le gizmo 3D", SelectGizmo);
+            var geometryToggle = new CheckButton { Text = "Position / dimensions", ButtonPressed = false };
+            _details.AddChild(geometryToggle);
+            var geometry = new VBoxContainer();
+            _details.AddChild(geometry);
+            geometry.Hide();
+            geometryToggle.Toggled += visible => geometry.Visible = visible;
             _numbers = new SpinBox[8];
             string[] labels = { "Centre X", "Centre Y (hauteur)", "Centre Z", "Rotation X (deg)", "Rotation Y (deg)",
                 "Rotation Z (deg)", "Largeur (U)", "Profondeur (V)" };
             for (int i=0; i<_numbers.Length; i++)
             {
-                AddLabel(_details, labels[i]);
+                AddLabel(geometry, labels[i]);
                 var n = new SpinBox
                 {
                     MinValue = i < 3 ? -1_000_000 : (i < 6 ? -360 : .05),
                     MaxValue = i < 3 ? 1_000_000 : (i < 6 ? 360 : 10000),
                     Step = .001
                 };
-                _details.AddChild(n);
+                geometry.AddChild(n);
                 _numbers[i] = n;
                 int index = i;
                 n.ValueChanged += value => UpdateNumber(index, value);
             }
-            _placement = new CheckButton { Text = "Placement de cases autorise" };
-            _traversal = new CheckButton { Text = "Deplacement autorise (intention)" };
-            _details.AddChild(_placement);
-            _details.AddChild(_traversal);
-            _placement.Toggled += _ => UpdateFromFields();
-            _traversal.Toggled += _ => UpdateFromFields();
-            AddButton(_details, "Selectionner le gizmo 3D", SelectGizmo);
-            AddLabel(_details, "Utiliser deplacement/rotation natifs.\nModifier les dimensions ici (pas le scale du gizmo).");
-            _connections = new SurfaceConnectionDesignerPanel { Name = "SurfaceConnections" };
+            AddLabel(geometry, "Utiliser le gizmo pour deplacer / tourner. Modifier les dimensions ici.");
+            _connections = new SurfaceConnectionDesignerPanel { Name = "Liaisons" };
             _connections.Configure(() => Active && !_exporting, CaptureTransforms);
-            _body.AddChild(_connections);
-            _export = AddButton(_body, "Exporter surfaces et connexions (ZIP F2.3)", OpenExportDialog);
+            _tabs.AddChild(_connections);
+            _tabs.TabChanged += _ => _connections.CancelPicking();
+            _export = AddButton(this, "Exporter ZIP F2.3", OpenExportDialog);
             RefreshList();
             SetProcess(true);
         }
@@ -186,6 +211,12 @@ namespace Satsuki.addons.decor_manager
                 }
             };
             node.AddChild(mesh);
+            node.AddChild(new Label3D
+            {
+                Name = "SurfaceLabel", Position = new Vector3(0,.35f,0),
+                Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, FixedSize = true,
+                FontSize = 26, OutlineSize = 6, PixelSize = .005f
+            });
             if (!_scene.AddNodeToScene(node))
             {
                 node.Free();
@@ -280,7 +311,11 @@ namespace Satsuki.addons.decor_manager
         {
             _list.Clear();
             if (_profile != null)
-                foreach (var s in _profile.Surfaces) _list.AddItem(s.Name + " [" + s.Level + "]");
+                foreach (var s in _profile.Surfaces)
+                {
+                    _list.AddItem(s.Name + " [" + s.Level + "] - " + Roles[GameSurfaceGeometry.Function(s)]);
+                    _list.SetItemCustomFgColor(_list.ItemCount-1,RoleColors[GameSurfaceGeometry.Function(s)]);
+                }
             if (Selected != null) _list.Select(_selected);
             FillFields();
             RefreshVisuals();
@@ -297,8 +332,7 @@ namespace Satsuki.addons.decor_manager
                 _name.Text = s.Name;
                 _level.Text = s.Level;
                 FillNumbers(s);
-                _placement.ButtonPressed = s.PlacementAllowed;
-                _traversal.ButtonPressed = s.TraversalAllowed;
+                _role.Select(GameSurfaceGeometry.Function(s));
             }
             finally { _updating = false; }
         }
@@ -315,16 +349,21 @@ namespace Satsuki.addons.decor_manager
             if (_updating || !Active || _exporting || Selected is not GameSurfaceInfo s) return;
             s.Name = _name.Text;
             s.Level = _level.Text;
-            s.PlacementAllowed = _placement.ButtonPressed;
-            if (!_traversal.ButtonPressed && _connections.ReferencesSurface(s.Id))
+            int role = _role.Selected;
+            if ((role & 2) == 0 && _connections.ReferencesSurface(s.Id))
             {
                 _updating = true;
-                try { _traversal.ButtonPressed = true; }
+                try { _role.Select(GameSurfaceGeometry.Function(s)); }
                 finally { _updating = false; }
-                ShowError("Une surface connectee doit rester traversable. Supprimer les connexions avant de desactiver.");
+                ShowError("Une surface connectee doit rester traversable.");
             }
-            s.TraversalAllowed = _traversal.ButtonPressed;
-            _list.SetItemText(_selected, s.Name + " [" + s.Level + "]");
+            else
+            {
+                s.PlacementAllowed = (role & 1) != 0;
+                s.TraversalAllowed = (role & 2) != 0;
+            }
+            _list.SetItemText(_selected, s.Name + " [" + s.Level + "] - " + Roles[GameSurfaceGeometry.Function(s)]);
+            _list.SetItemCustomFgColor(_selected,RoleColors[GameSurfaceGeometry.Function(s)]);
             RefreshVisuals();
             _connections.RefreshSurfaces(_profile);
         }
@@ -353,14 +392,53 @@ namespace Satsuki.addons.decor_manager
                 if (Marker(s) is Node3D marker)
                 {
                     marker.Visible = _show.ButtonPressed;
+                    int role = GameSurfaceGeometry.Function(s);
+                    var color = RoleColors[role];
+                    var label = marker.GetNodeOrNull<Label3D>("SurfaceLabel");
+                    if (label != null)
+                    {
+                        label.Text = (s == Selected ? "> " : "") + s.Name + "\n" + Roles[role] + " | " + s.Level;
+                        label.Modulate = color;
+                        label.NoDepthTest = _xray.ButtonPressed;
+                        label.Visible = _nameMode.Selected == 0 || (_nameMode.Selected == 1 && s == Selected);
+                    }
                     var mesh = marker.GetNodeOrNull<MeshInstance3D>("Plane");
                     if (mesh?.MaterialOverride is StandardMaterial3D mat)
                     {
-                        mat.AlbedoColor = s == Selected ? new Color(1f,.70f,.18f,.60f)
-                            : s.PlacementAllowed ? new Color(.15f,.85f,.85f,.37f) : new Color(.55f,.55f,.55f,.37f);
+                        mat.AlbedoColor = new Color(color.R,color.G,color.B, s == Selected ? .65f : .34f);
                         mat.NoDepthTest = _xray.ButtonPressed;
                     }
                 }
+        }
+
+        public bool AnchorPicking => Active && !_exporting && _connections.IsPicking;
+        public void CancelAnchorPicking() => _connections?.CancelPicking();
+
+        public void PickAnchor(Camera3D camera, Vector2 position)
+        {
+            if (!AnchorPicking || _profile == null) return;
+            if (!_show.ButtonPressed) { _connections.PickMiss(); return; }
+            CaptureTransforms();
+            string locked = _connections.LockedSurfaceId;
+            Vector3 origin = camera.ProjectRayOrigin(position);
+            Vector3 direction = camera.ProjectRayNormal(position);
+            double best = double.PositiveInfinity, bestU = 0, bestV = 0;
+            GameSurfaceInfo hit = null;
+            foreach (var s in _profile.Surfaces)
+            {
+                if (!s.TraversalAllowed || (!string.IsNullOrEmpty(locked) && s.Id != locked)) continue;
+                var marker = Marker(s);
+                if (marker == null || !marker.IsVisibleInTree()) continue;
+                var inverse = marker.GlobalTransform.AffineInverse();
+                if (GameSurfaceGeometry.TryIntersectRectangle(FromGodot(inverse*origin),
+                    FromGodot(inverse.Basis*direction), s.Width,s.Depth, out double t, out double u, out double v)
+                    && t < best)
+                {
+                    best = t; bestU = u; bestV = v; hit = s;
+                }
+            }
+            if (hit != null) _connections.AcceptPickedAnchor(hit.Id,bestU,bestV);
+            else _connections.PickMiss();
         }
 
         private void CaptureTransforms()
@@ -405,8 +483,21 @@ namespace Satsuki.addons.decor_manager
             _add.Disabled = _exporting || string.IsNullOrEmpty(_scenePath) || (_profile?.Surfaces.Count ?? 0) >= GameSurfaceProfile.Limit;
             _export.Disabled = _exporting || GodotObject.IsInstanceValid(_dialog) || (_profile?.Surfaces.Count ?? 0) == 0;
             if (_exporting) return;
-            if (!_connections.Visible) _connections.Show();
+            if (!_tabs.Visible) _tabs.Show();
             CaptureTransforms();
+            if (!_connections.IsPicking && _tabs.CurrentTab == 0)
+            {
+                var nodes = EditorInterface.Singleton.GetSelection().GetSelectedNodes();
+                if (nodes.Count == 1 && _profile != null)
+                {
+                    int i = _profile.Surfaces.FindIndex(s => Marker(s) == nodes[0]);
+                    if (i >= 0 && i != _selected)
+                    {
+                        _list.Select(i);
+                        Select(i);
+                    }
+                }
+            }
             if (_details.Visible != (Selected != null)) FillFields();
             // Limit whole-graph validation in the editor; actual snapshots always validate synchronously.
             _validationElapsed += delta;
@@ -452,6 +543,7 @@ namespace Satsuki.addons.decor_manager
 
         public void CancelPendingDialogs()
         {
+            CancelAnchorPicking();
             if (GodotObject.IsInstanceValid(_dialog))
             {
                 var dialog = _dialog;
@@ -475,8 +567,7 @@ namespace Satsuki.addons.decor_manager
                 string json = Snapshot();
                 string path = _scenePath;
                 _exporting = true;
-                _details.Hide();
-                _connections.Hide();
+                _tabs.Hide();
                 string result = await GameSurfaceExporter.ExportAsync(this, path, destination, json);
                 GD.Print($"SSS Game Surfaces export: {result}");
                 if (GodotObject.IsInstanceValid(this) && Active) ShowMessage("Export F2 termine", result);
@@ -489,7 +580,7 @@ namespace Satsuki.addons.decor_manager
             finally
             {
                 _exporting = false;
-                if (GodotObject.IsInstanceValid(this) && Active) { _connections.Show(); RefreshList(); }
+                if (GodotObject.IsInstanceValid(this) && Active) { _tabs.Show(); RefreshList(); }
             }
         }
 

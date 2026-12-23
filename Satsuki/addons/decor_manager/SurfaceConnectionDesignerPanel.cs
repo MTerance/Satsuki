@@ -17,7 +17,7 @@ namespace Satsuki.addons.decor_manager
         private GameSurfaceInfo[] _choices = Array.Empty<GameSurfaceInfo>();
         private ItemList _list;
         private VBoxContainer _form;
-        private Button _new, _apply, _cancel, _delete;
+        private Button _new, _apply, _cancel, _delete, _cancelPick;
         private Label _status, _points;
         private LineEdit _name;
         private OptionButton _kind, _from, _to;
@@ -26,12 +26,16 @@ namespace Satsuki.addons.decor_manager
         private CheckButton _both, _show, _xray;
         private string _editingId, _draftId;
         private bool _dirty, _filling, _editing;
+        private int _pickOffset = -1;
+        private readonly List<VBoxContainer> _advanced = new();
+        public bool IsPicking => _pickOffset >= 0 && Editable && _editing && IsVisibleInTree();
+        public string LockedSurfaceId => _pickOffset < 0 ? null : ChoiceId(_pickOffset == 0 ? _from : _to);
         private MeshInstance3D _preview;
         private ImmediateMesh _mesh;
         private StandardMaterial3D _material;
         private Drawing[] _lastDrawing = Array.Empty<Drawing>();
         private double _previewElapsed;
-        private readonly record struct Drawing(Vector3 A, Vector3 B, bool Bidirectional, Color Color);
+        private readonly record struct Drawing(Vector3 A, Vector3 B, bool Bidirectional, Color Color, bool Partial = false);
 
         public bool HasPendingDraft => _editing && _dirty;
         private bool Active => IsInsideTree() && !IsQueuedForDeletion() && _scene.IsWorkspaceActive();
@@ -46,21 +50,17 @@ namespace Satsuki.addons.decor_manager
 
         public override void _Ready()
         {
-            AddChild(new HSeparator());
-            var fold = new CheckButton { Text = "Connexions entre surfaces (F2.3)", ButtonPressed = true };
-            AddChild(fold);
             var body = new VBoxContainer();
             AddChild(body);
-            fold.Toggled += v => body.Visible = v;
             _status = LabelIn(body, "Creer des transitions explicites.");
             _show = new CheckButton { Text = "Afficher les connexions", ButtonPressed = true };
-            _xray = new CheckButton { Text = "Connexions visibles a travers le decor", ButtonPressed = false };
+            _xray = new CheckButton { Text = "Liaisons en transparence", ButtonPressed = false };
             body.AddChild(_show);
             body.AddChild(_xray);
             _list = new ItemList { CustomMinimumSize = new Vector2(0, 100) };
             body.AddChild(_list);
             _list.ItemSelected += i => SelectLink((int)i);
-            var buttons = new HBoxContainer();
+            var buttons = new VBoxContainer();
             body.AddChild(buttons);
             _new = ButtonIn(buttons, "Nouvelle", BeginNew);
             _delete = ButtonIn(buttons, "Supprimer", DeleteSelected);
@@ -71,19 +71,23 @@ namespace Satsuki.addons.decor_manager
             _form.AddChild(_name);
             _name.TextChanged += _ => MarkDirty();
             LabelIn(_form, "Type de passage");
-            _kind = new OptionButton();
-            foreach (string kind in GameSurfaceConnections.Kinds) _kind.AddItem(kind);
+            _kind = new OptionButton { FitToLongestItem = false, ClipText = true };
+            foreach (string kind in new[] { "Marche", "Rampe", "Escalier", "Ascenseur", "Teleportation", "Autre" }) _kind.AddItem(kind);
             _form.AddChild(_kind);
             _kind.ItemSelected += _ => MarkDirty();
-            _both = new CheckButton { Text = "Bidirectionnel (sinon origine vers destination)", ButtonPressed = true };
+            _both = new CheckButton { Text = "Deux sens (sinon A vers B)", ButtonPressed = true };
             _form.AddChild(_both);
             _both.Toggled += _ => MarkDirty();
             _uv = new SpinBox[4];
             _from = BuildEndpoint("Origine (A)", 0);
             _to = BuildEndpoint("Destination (B)", 2);
+            _cancelPick = ButtonIn(_form, "Annuler pointage (Esc)", CancelPicking);
+            var advanced = new CheckButton { Text = "Coordonnees avancees" };
+            _form.AddChild(advanced);
+            advanced.Toggled += visible => { foreach (var panel in _advanced) panel.Visible = visible; };
             _points = LabelIn(_form, "");
-            LabelIn(_form, "Ligne de liaison indicative, pas un trajet de navigation valide.");
-            var actions = new HBoxContainer();
+            LabelIn(_form, "Liaison indicative. Collision non verifiee.");
+            var actions = new VBoxContainer();
             _form.AddChild(actions);
             _apply = ButtonIn(actions, "Appliquer", ApplyDraft);
             _cancel = ButtonIn(actions, "Annuler la saisie", CancelDraft);
@@ -109,25 +113,30 @@ namespace Satsuki.addons.decor_manager
         private OptionButton BuildEndpoint(string title, int offset)
         {
             LabelIn(_form, title);
-            var surfaces = new OptionButton { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+            var surfaces = new OptionButton { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, FitToLongestItem = false, ClipText = true };
             _form.AddChild(surfaces);
-            surfaces.ItemSelected += _ => MarkDirty();
+            surfaces.ItemSelected += _ => { CancelPicking(); MarkDirty(); };
+            ButtonIn(_form, offset == 0 ? "Pointer A en 3D" : "Pointer B en 3D", () => StartPick(offset));
+            var advanced = new VBoxContainer();
+            _advanced.Add(advanced);
+            _form.AddChild(advanced);
+            advanced.Hide();
             for (int i = 0; i < 2; i++)
             {
-                LabelIn(_form, i == 0 ? "U (largeur, 0 a 1)" : "V (profondeur, 0 a 1)");
+                LabelIn(advanced, i == 0 ? "U (largeur, 0 a 1)" : "V (profondeur, 0 a 1)");
                 var spin = new SpinBox { MinValue = 0, MaxValue = 1, Step = .001, Value = .5 };
                 int index = offset + i;
                 _uv[index] = spin;
-                _form.AddChild(spin);
+                advanced.AddChild(spin);
                 spin.ValueChanged += value =>
                 {
                     if (!_filling && Editable && _editing) { _uvExact[index] = value; MarkDirty(); }
                 };
             }
-            var presets = new OptionButton();
-            foreach (var label in new[] { "Placer au...", "Centre", "Bord U min", "Bord U max", "Bord V min", "Bord V max" })
+            var presets = new OptionButton { FitToLongestItem = false, ClipText = true };
+            foreach (var label in new[] { "Placer au...", "Centre", "Gauche local (-X)", "Droite local (+X)", "Avant local (-Z)", "Arriere local (+Z)" })
                 presets.AddItem(label);
-            _form.AddChild(presets);
+            advanced.AddChild(presets);
             presets.ItemSelected += i =>
             {
                 if (Editable && _editing && i > 0)
@@ -143,6 +152,40 @@ namespace Satsuki.addons.decor_manager
             return surfaces;
         }
 
+        private void StartPick(int offset)
+        {
+            if (!Editable || !_editing) return;
+            _pickOffset = offset;
+            _status.Text = $"Pointage {(offset == 0 ? "A" : "B")} : clic gauche sur un plan 3D. Esc annule.";
+        }
+
+        public void CancelPicking()
+        {
+            if (_pickOffset < 0) return;
+            _pickOffset = -1;
+            _status.Text = "Pointage annule. Les ancrages deja choisis sont conserves.";
+        }
+
+        public void PickMiss()
+        {
+            if (IsPicking) _status.Text = "Aucun plan cible. Verifier affichage et selection, ou Esc.";
+        }
+
+        public void AcceptPickedAnchor(string id, double u, double v)
+        {
+            if (!IsPicking || ChoiceIndex(id) == 0) return;
+            int offset = _pickOffset;
+            _pickOffset = -1;
+            (offset == 0 ? _from : _to).Select(ChoiceIndex(id));
+            _uvExact[offset] = u;
+            _uvExact[offset+1] = v;
+            _uv[offset].SetValueNoSignal(u);
+            _uv[offset+1].SetValueNoSignal(v);
+            MarkDirty();
+            if (offset == 0 && ChoiceId(_to) == null) StartPick(2);
+            else _status.Text = "Ancrage place. Pointer l'autre extremite ou Appliquer.";
+        }
+
         private void MarkDirty()
         {
             if (!_filling && Editable && _editing)
@@ -155,6 +198,7 @@ namespace Satsuki.addons.decor_manager
         public void BindProfile(GameSurfaceProfile profile)
         {
             if (!Active) return;
+            CancelPicking();
             _profile = profile;
             _editingId = null;
             _draftId = null;
@@ -168,10 +212,10 @@ namespace Satsuki.addons.decor_manager
         }
 
         private string ChoiceId(OptionButton option) =>
-            option.Selected >= 0 && option.Selected < _choices.Length ? _choices[option.Selected].Id : null;
+            option.Selected > 0 && option.Selected <= _choices.Length ? _choices[option.Selected-1].Id : null;
 
         private int ChoiceIndex(string id) =>
-            Array.FindIndex(_choices, s => string.Equals(s.Id, id, StringComparison.OrdinalIgnoreCase));
+            Array.FindIndex(_choices, s => string.Equals(s.Id, id, StringComparison.OrdinalIgnoreCase)) + 1;
 
         public void RefreshSurfaces(GameSurfaceProfile profile)
         {
@@ -185,6 +229,7 @@ namespace Satsuki.addons.decor_manager
                 foreach (var field in new[] { _from, _to })
                 {
                     field.Clear();
+                    field.AddItem("Clic libre 3D");
                     foreach (var s in _choices)
                         field.AddItem(s.Name + " [" + s.Level + "] " + s.Id.Substring(0,8) + (s.TraversalAllowed ? "" : " - interdit"));
                 }
@@ -227,11 +272,11 @@ namespace Satsuki.addons.decor_manager
             LoadFields(new GameSurfaceConnection
             {
                 Name = "Connexion " + (_profile.Connections.Count + 1),
-                From = new GameSurfaceAnchor { SurfaceId = eligible[0].Id },
-                To = new GameSurfaceAnchor { SurfaceId = eligible[1].Id }
+                From = new GameSurfaceAnchor { SurfaceId = "" },
+                To = new GameSurfaceAnchor { SurfaceId = "" }
             });
             _dirty = true;
-            _status.Text = "Nouvelle connexion : choisir les ancrages puis Appliquer.";
+            _status.Text = "Pointer A, puis B dans la scene. Choisir la surface pour limiter le clic.";
         }
 
         private void SelectLink(int index)
@@ -253,6 +298,7 @@ namespace Satsuki.addons.decor_manager
 
         private void LoadFields(GameSurfaceConnection c)
         {
+            CancelPicking();
             _filling = true;
             try
             {
@@ -288,6 +334,7 @@ namespace Satsuki.addons.decor_manager
         private void ApplyDraft()
         {
             if (!Editable || !_editing || !_dirty) return;
+            CancelPicking();
             try
             {
                 _capture?.Invoke();
@@ -305,6 +352,7 @@ namespace Satsuki.addons.decor_manager
         private void CancelDraft()
         {
             if (!Editable) return;
+            CancelPicking();
             int index = LinkIndex(_editingId);
             if (index >= 0) LoadFields(_profile.Connections[index]);
             else
@@ -334,9 +382,11 @@ namespace Satsuki.addons.decor_manager
         {
             if (!Active) return;
             bool editable = Editable;
+            if (_pickOffset >= 0 && !IsPicking) CancelPicking();
+            _cancelPick.Disabled = !IsPicking;
             _new.Disabled = !editable || HasPendingDraft || _profile == null ||
                 _profile.Connections.Count >= GameSurfaceConnections.Limit || _choices.Count(s => s.TraversalAllowed) < 2;
-            _apply.Disabled = !editable || !HasPendingDraft;
+            _apply.Disabled = !editable || !HasPendingDraft || ChoiceId(_from) == null || ChoiceId(_to) == null;
             _cancel.Disabled = !editable || !HasPendingDraft;
             _delete.Disabled = !editable || HasPendingDraft || LinkIndex(_editingId) < 0;
             _previewElapsed += delta;
@@ -379,9 +429,16 @@ namespace Satsuki.addons.decor_manager
                     try
                     {
                         var draft = ReadFields();
-                        var a = GameSurfaceConnections.Resolve(_profile, draft.From);
-                        var b = GameSurfaceConnections.Resolve(_profile, draft.To);
-                        _points.Text = $"A: ({a.X:F3}, {a.Y:F3}, {a.Z:F3})\nB: ({b.X:F3}, {b.Y:F3}, {b.Z:F3})";
+                        string PointText(GameSurfaceAnchor anchor, string name, Color color, bool partial)
+                        {
+                            if (string.IsNullOrEmpty(anchor.SurfaceId)) return name + ": a pointer";
+                            var point = GameSurfaceConnections.Resolve(_profile, anchor);
+                            if (partial) drawings.Add(new Drawing(ToGodot(point),ToGodot(point),false,color,true));
+                            return $"{name}: ({point.X:F2}, {point.Y:F2}, {point.Z:F2})";
+                        }
+                        bool incomplete = string.IsNullOrEmpty(draft.From.SurfaceId) || string.IsNullOrEmpty(draft.To.SurfaceId);
+                        _points.Text = PointText(draft.From,"A",new Color(.2f,1f,.65f),incomplete) + "\n" +
+                            PointText(draft.To,"B",new Color(1f,.4f,.35f),incomplete);
                         if (HasPendingDraft && TryDrawing(draft, new Color(.95f,.48f,1f), out var preview))
                             drawings.Add(preview);
                     }
@@ -434,6 +491,7 @@ namespace Satsuki.addons.decor_manager
         {
             // Small visual offset prevents z-fighting. Export uses exact positions.
             Vector3 a = d.A + Vector3.Up*.03f, b = d.B + Vector3.Up*.03f;
+            if (d.Partial) { Cross(a,.35f,d.Color); return; }
             Vector3 ab = b-a;
             float length = ab.Length();
             float size = Mathf.Clamp(length*.075f, .15f, 2f);
