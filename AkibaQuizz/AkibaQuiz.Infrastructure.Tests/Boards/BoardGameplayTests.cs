@@ -353,10 +353,11 @@ public sealed class BoardGameplayTests
         await Assert.ThrowsAsync<ApiConflictException>(()=>f.Rules.SaveAsync(2,RuleRequest(),Ct));
         await f.Service.SaveAsync(2,Request(1),Ct);
         var stale=(await f.Rules.GetAsync(2,Ct))!;
-        Assert.True(stale.NeedsRebase);Assert.True(stale.CanSave);
+        Assert.False(stale.NeedsRebase);Assert.True(stale.CanSave);
+        Assert.Equal(2L,stale.Saved!.Revision);Assert.Equal(2L,stale.Saved.GameplayRevision);
         await Assert.ThrowsAsync<ApiConflictException>(()=>f.Rules.SaveAsync(2,RuleRequest(1),Ct));
         await Assert.ThrowsAsync<ApiConflictException>(()=>f.Rules.SaveAsync(2,RuleRequest(1,2),Ct));
-        var refreshed=await f.Rules.SaveAsync(2,RuleRequest(1,2,rebase:true),Ct);
+        var refreshed=stale;
         Assert.False(refreshed.NeedsRebase);Assert.Equal(2L,refreshed.Saved!.Revision);
         var obj=(await f.Mechanics.GetAsync("SECOND_DIE",Ct))!;
         var changed=await f.Mechanics.SaveAsync(obj.Code,Change(obj) with{Name="Autre dé"},Ct);
@@ -372,6 +373,23 @@ public sealed class BoardGameplayTests
         await Assert.ThrowsAsync<ApiConflictException>(()=>f.Rules.SaveAsync(2,RuleRequest(3,2),Ct));
         await f.Service.SaveAsync(2,Request(2,2,rebase:true),Ct);
         Assert.True((await f.Rules.GetAsync(2,Ct))!.NeedsRebase);
+    }
+    [Fact]
+    public async Task J2_ChangedDuelBankStillRequiresReview()
+    {
+        await using var f=new Fixture();await f.InitializeAsync();
+        var request=Request();
+        request=request with{Configuration=request.Configuration with{QuestionBank=new(){ChallengeIds=[1]}}};
+        await f.Service.SaveAsync(2,request,Ct);
+        var rules=RuleRequest();
+        await f.Rules.SaveAsync(2,rules with{Configuration=rules.Configuration with{Duels=new(){Source="Bank"}}},Ct);
+        var updated=request with{ExpectedRevision=1,Configuration=request.Configuration with{
+            QuestionBank=new(){ChallengeIds=[1],WhenExhausted="Repeat"}}};
+        await f.Service.SaveAsync(2,updated,Ct);
+        var stale=(await f.Rules.GetAsync(2,Ct))!;
+        Assert.True(stale.NeedsRebase);
+        Assert.Equal(1L,stale.Saved!.Revision);
+        await Assert.ThrowsAsync<ApiConflictException>(()=>f.Rules.SaveAsync(2,RuleRequest(1,2),Ct));
     }
     [Fact]
     public async Task H_AuditRollbackAndArchivedReferences()

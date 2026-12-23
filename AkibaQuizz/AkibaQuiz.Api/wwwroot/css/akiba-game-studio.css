@@ -84,3 +84,12 @@
 .gs-studio .text-danger{color:#ffabb2!important}
 @media(max-width:850px){.gs-settings-grid,.gs-rules-grid{grid-template-columns:1fr}}
 @media(max-width:520px){.gs-issue{align-items:flex-start;flex-direction:column}}
+
+/* J2: live diagnostics remain beside the editable case, not on another page. */
+.gs-warning-nav:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap;padding:.55rem .7rem;border:1px solid #d5a255;border-radius:.55rem;background:rgba(213,162,85,.09)}
+.gs-cell-validation:not([hidden]){padding:.75rem;margin:.5rem 0;border:1px solid var(--gs-border,#516079);border-radius:.5rem}
+.gs-cell-validation p,.gs-cell-validation ul{margin:0}
+.gs-cell-validation ul{padding-left:1.15rem;margin-top:.35rem}
+.gs-cell-issues{list-style:none;padding:0;display:grid;gap:.5rem}
+.gs-cell-issues li{display:flex;align-items:flex-start;gap:.65rem;flex-wrap:wrap}
+.gs-cell-issues li span{flex:1;min-width:12rem}

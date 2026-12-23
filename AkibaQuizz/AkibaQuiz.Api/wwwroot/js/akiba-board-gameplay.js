@@ -54,7 +54,7 @@ const effects={
         ["FORCE_MOVEMENT","Déplacement forcé"],["FORCE_CATEGORY","Catégorie imposée"]],
  Event:[["CATALOG","Catalogue événementiel"]]
 };
-let editor=null, cells=new Map(), bindings=new Map(), enabledEvents=[], selected=null, dirty=false, busy=false;
+let editor=null, savedCellStates=new Map(), cells=new Map(), bindings=new Map(), enabledEvents=[], selected=null, dirty=false, busy=false;
 let boardPage=1, challengePage=1, boardTicket=0, challengeTicket=0, categories=[];
 const names=new Map(),entries=new Map();
 let bank=new Set(),bankConfigured=false,bankExhausted="Neutral",eventBankRefs=new Map();
@@ -68,7 +68,7 @@ async function get(key,params={}){
  if(!r.ok){const d=await r.json().catch(()=>({}));throw Error(d.error??"HTTP "+r.status);}
  return r.json();
 }
-let plan=null, planTicket=0, planKey='', tab='map', tool='select', inspectorMode='single', multi=new Set(), copied=null, history=[], future=[], lastState='', baseState='', newBoardDirty=false, quickPage=1;
+let pendingFocus=null, plan=null, planTicket=0, planKey='', tab='map', tool='select', inspectorMode='single', multi=new Set(), copied=null, history=[], future=[], lastState='', baseState='', newBoardDirty=false, quickPage=1;
 const studio=new StudioMap($("map-host"),{
  select:(p,m)=>chooseCell(p,m),
  drop:(p,c)=>{try{if(!bank.has(c)||!editable()||!canConfigure(p))throw Error("Case ou épreuve non admissible.");chooseCell(p,false);addToCell([c]);}catch(e){status(e.message,true);}},
@@ -135,7 +135,7 @@ async function refreshReview(){
  try{await renderStudioReview(root,$("review"),navigate,root.querySelector('input[name="__RequestVerificationToken"]').value,locked=>{sectionBusy=locked;$("review-refresh").disabled=locked;});}
  finally{sectionBusy=false;$("review-refresh").disabled=false;}
 }
-async function navigate(next,focusId=null){
+async function navigate(next,focusId=null,cellId=null){
  if(!sectionTabs.includes(next)||busy||sectionBusy||activePanel?.isBusy())return;
  if(next==="quest"&&editor?.game.modeTag!=="AKIBA_QUEST")return;
  if(["bank","events","quest"].includes(next)&&!editor?.board){status("Sélectionnez un plateau avant de configurer cette section.",true);return;}
@@ -151,7 +151,12 @@ async function navigate(next,focusId=null){
   catch(e){$("panel-"+next).replaceChildren(el("p",e.message));status(e.message,true);}
   finally{sectionBusy=false;}
  }else if(next==="controls"){await refreshReview();}
- if(focusId){const target=document.getElementById(focusId);if(target){target.scrollIntoView?.({block:"center"});target.focus?.();}}
+ if(cellId&&next==="map"){
+  const p=editor?.cells.find(x=>x.cellId===cellId);
+  if(p){chooseCell(p,false);locate();}
+  else status("Cette case n’existe plus sur le plateau. Vérifiez les affectations orphelines.",true);
+ }
+ if(focusId){if(focusId==="bg-orphans")$("local-controls").open=true;const target=document.getElementById(focusId);if(target){target.scrollIntoView?.({block:"center"});target.focus?.();}}
 }
 
 function setTool(t){
@@ -172,25 +177,75 @@ function chooseCell(p,m){
  }
  refreshVisual();
 }
+function distinctSources(c){
+ const stored=(editor.cellIssues??[]).find(x=>x.cellId===c.cellId&&x.code==="DISTINCT_QUESTIONS");
+ if(stored&&savedCellStates.get(c.cellId)===JSON.stringify(c)&&Number.isInteger(stored.actualCount))return stored.actualCount;
+ return new Set(c.challengeIds.filter(id=>entries.has(id)).map(id=>bankIdentity(entries.get(id),id))).size;
+}
 function localWarnings(){
- const result=new Set();
+ const result=new Map();
  if(!editor)return result;
+ const savedIssues=new Map();for(const issue of editor.cellIssues??[]){if(!savedIssues.has(issue.cellId))savedIssues.set(issue.cellId,[]);savedIssues.get(issue.cellId).push(issue);}
  for(const p of editor.cells){
   const c=cells.get(p.cellId);if(!c||c.kind==="Neutral")continue;
-  if(!canConfigure(p)||c.kind==="Challenge"&&(!c.challengeIds.length&&!(c.exhaustion==="Bank"&&bank.size)||c.exhaustion==="Bank"&&!bank.size||c.maxActivations!==null&&c.maxActivations<c.challengeIds.length)
-   ||c.kind!=="Challenge"&&(!c.effect||c.effect.code==="CATALOG"&&!c.effect.catalog||["ADD_POINTS","LOSE_POINTS","FORCE_MOVEMENT","FORCE_DIFFICULTY"].includes(c.effect.code)&&!(c.effect.amount>0)||c.effect.code==="FORCE_CATEGORY"&&!c.effect.categoryId))result.add(p.cellId);
+  const messages=[];
+  if(!canConfigure(p))messages.push("Cette case spéciale doit rester neutre.");
+  if(c.kind==="Challenge"){
+   const count=distinctSources(c);
+   if(count<2)messages.push(count+"/2 questions sources distinctes. Ajouter une autre question source.");
+   if(c.exhaustion==="Bank"&&!bank.size)messages.push("La banque de renouvellement est vide.");
+   if(c.maxActivations!==null&&c.maxActivations<c.challengeIds.length)
+    messages.push("Limite d’activations : "+c.maxActivations+" / minimum "+c.challengeIds.length+".");
+  }else if(!c.effect||c.effect.code==="CATALOG"&&!c.effect.catalog||["ADD_POINTS","LOSE_POINTS","FORCE_MOVEMENT","FORCE_DIFFICULTY"].includes(c.effect.code)&&!(c.effect.amount>0)||c.effect.code==="FORCE_CATEGORY"&&!c.effect.categoryId)
+   messages.push("Configurer l’effet de cette case.");
+  // Server-only reference errors remain visible for unchanged saved cells.
+  if(savedCellStates.get(p.cellId)===JSON.stringify(c))
+   for(const issue of savedIssues.get(p.cellId)??[])
+    if(!["DISTINCT_QUESTIONS","ACTIVATION_LIMIT","CELL_SPECIAL"].includes(issue.code))messages.push(issue.message);
+  if(messages.length)result.set(p.cellId,messages);
  }
  return result;
 }
+function goToWarning(direction){
+ const ids=[...localWarnings().keys()];if(!ids.length)return;
+ const i=ids.indexOf(selected);
+ let next=i<0?(direction>0?ids[0]:ids.at(-1)):ids[(i+direction+ids.length)%ids.length];
+ const p=editor.cells.find(x=>x.cellId===next);
+ chooseCell(p,false);locate();
+}
 function refreshVisual(){
  if(!editor)return;
- const warning=localWarnings();
+ const issues=localWarnings(),warning=new Set(issues.keys());
  studio.setVisual({mode:editor.game.modeTag,config:cells,selected:inspectorMode==="single"?selected:null,multi,preview:new Set(preview?.rows.map(r=>r.cellId)??[]),warning});
  $("multi-count").textContent=multi.size+" case(s) sélectionnée(s) — les filtres conservent la sélection";
  $("bank-badge").textContent=bank.size?"("+bank.size+")":"";
  $("issue-count").textContent=warning.size?"("+warning.size+" à compléter)":"";
  $("stats").textContent=editor.cells.length+" cases · "+[...cells.values()].filter(c=>c.kind==="Challenge").length+" cases Épreuve · "+bank.size+" épreuves en banque";
- $("local-warnings").textContent=warning.size?warning.size+" cases à compléter. Les autres contrôles sont effectués par le serveur.":"Aucun manque simple détecté localement (la validation serveur reste nécessaire).";
+ $("local-warnings").textContent=warning.size?warning.size+" case(s) à compléter. Les autres contrôles sont effectués par le serveur.":"Aucun manque simple détecté localement (la validation serveur reste nécessaire).";
+ $("warning-nav").hidden=!warning.size;
+ const index=[...warning].indexOf(selected);
+ $("warning-position").textContent=index>=0?"Case à corriger "+(index+1)+" / "+warning.size:warning.size+" case(s) à corriger";
+ $("warning-prev").disabled=$("warning-next").disabled=!warning.size;
+ const current=cells.get(selected),messages=issues.get(selected)??[];
+ const details=$("cell-validation");details.hidden=!current||inspectorMode!=="single";
+ details.replaceChildren();
+ if(current?.kind==="Challenge"){
+  const count=distinctSources(current);
+  const label=el("p",count+" question(s) source(s) distincte(s) · minimum 2");
+  label.className=count<2?"gs-warning":"gs-muted";details.append(label);
+ }
+ if(messages.length){
+  const ul=el("ul");for(const m of messages)ul.append(el("li",m));details.append(ul);
+ }
+ details.classList.toggle("gs-warning",messages.length>0);
+ details.hidden=details.hidden||current?.kind!=="Challenge"&&!messages.length;
+ const host=$("cell-issue-list");host.replaceChildren();
+ for(const [cellId,msg] of issues){
+  const p=editor.cells.find(x=>x.cellId===cellId),row=el("li");
+  const b=el("button",cellName(p));b.type="button";b.className="btn btn-sm btn-outline-primary";
+  b.onclick=()=>navigate("map","bg-cell-title",cellId);
+  row.append(b,el("span",msg.join(" ")));host.append(row);
+ }
  $("copy").disabled=!editable()||!canConfigure(editor.cells.find(p=>p.cellId===selected));
  $("paste").disabled=$("copy").disabled||!copied;
  $("bulk-paste").disabled=!editable()||!copied||!multi.size;
@@ -209,7 +264,7 @@ async function loadPlan(d){
   plan=validateStudioPlan(result,d);planKey=key;
   $("level").append(...plan.levels.map(l=>opt(l,l)));
   $("map-note").textContent="Coordonnées et connexions de la révision "+d.board.revision+".";
-  studio.load(plan,url("map",{id:plan.board.idCapture}).href);refreshVisual();renderCell();
+  studio.load(plan,url("map",{id:plan.board.idCapture}).href);refreshVisual();renderCell();if(pendingFocus===selected)locate();
  }catch(e){if(ticket===planTicket){$("map-note").textContent="Plan indisponible : "+e.message+" La liste des cases reste accessible.";}}
 }
 function renderChecks(id,notify=null){
@@ -331,7 +386,7 @@ function neutral(cellId){return {cellId,kind:"Neutral",challengeIds:[],exhaustio
 function active(){return cells.get(selected)??neutral(selected);}
 function editable(){return editor&&!!editor.board&&!editor.game.isArchived&&!busy;}
 function canConfigure(p){return p&&p.role!=="Start"&&!(p.role==="Finish"&&editor.game.modeTag==="AKIBA_QUEST");}
-function cellName(p){return (p.label||p.cellId)+" · "+({Normal:"Normale",Start:"Départ",Finish:"Arrivée"}[p.role]??p.role);}
+function cellName(p){return (p.label?.trim()||"Case n° "+(editor.cells.indexOf(p)+1))+" · "+({Normal:"Normale",Start:"Départ",Finish:"Arrivée"}[p.role]??p.role);}
 function list(){
  const q=$("filter").value.trim().toLowerCase();
  const arr=editor.cells.filter(p=>[p.label,p.cellId,p.role,p.surfaceId].some(s=>s.toLowerCase().includes(q)));
@@ -344,7 +399,7 @@ function orphans(){
  const current=new Set(editor.cells.map(x=>x.cellId));
  for(const [key,c] of cells){
   if(current.has(key))continue;
-  const row=el("div");row.append(el("p","Case disparue : "+key+" ("+kinds[c.kind]+")"));
+  const row=el("div");row.append(el("p","Affectation orpheline ("+kinds[c.kind]+") — la case a été supprimée du plateau."));
   const b=el("button","Retirer cette affectation");b.type="button";b.className="btn btn-outline-danger btn-sm mb-2";
   b.disabled=!editable();b.onclick=()=>{if(confirm("Retirer l'affectation de la case disparue ?")){cells.delete(key);mark();orphans();}};
   row.append(b);host.append(row);
@@ -405,7 +460,7 @@ function renderCell(){
  const p=editor.cells.find(x=>x.cellId===selected);
  $("fields").hidden=!p;
  $("cell-title").textContent=p?cellName(p):"Sélectionner une case";
- $("bank-to-case").textContent=p?"Ajouter à "+(p.label||p.cellId):"Ajouter à la case sélectionnée";
+ $("bank-to-case").textContent=p?"Ajouter à "+(p.label||cellName(p)):"Ajouter à la case sélectionnée";
  const pos=plan?.cells.find(x=>x.cellId===selected);
  $("cell-position").textContent=pos?pos.level+" · "+pos.surfaceName+" · XYZ "+[pos.position.x,pos.position.y,pos.position.z].map(v=>v.toFixed(2)).join(" / "):"";
  renderQuickBank();refreshVisual();
@@ -468,7 +523,7 @@ function stageRows(){
 }
 function loadEditor(d){
  const same=editor?.board?.id===d.board?.id,oldSelected=selected;
- editor=d;cells=new Map((d.saved?.configuration.cells??[]).map(c=>[c.cellId,c]));
+ editor=d;savedCellStates=new Map((d.saved?.configuration.cells??[]).map(c=>[c.cellId,JSON.stringify(c)]));cells=new Map((d.saved?.configuration.cells??[]).map(c=>[c.cellId,c]));
  bindings=new Map((d.saved?.configuration.questBindings??[]).map(b=>[b.stageId,b]));
  enabledEvents=d.saved?.configuration.enabledEvents??[];
  const savedBank=d.saved?.configuration.questionBank;
@@ -479,7 +534,8 @@ function loadEditor(d){
  multi.clear();copied=null;history=[];future=[];newBoardDirty=!!d.board&&(!d.saved||d.saved.idBoard!==d.board.id)&&!!d.saved;
  $("current").textContent=(d.board?d.board.name+" · Plateau #"+d.board.id+" · révision "+d.board.revision:"Aucun plateau sélectionné")
   +(d.finishCellId?" · Arrivée "+(d.cells.find(c=>c.cellId===d.finishCellId)?.label||d.finishCellId):"")+" · Jeu révision "+d.game.draftRevision+" · "+(d.saved?"Brouillon fonctionnel révision "+d.saved.revision:"Nouveau brouillon");
- $("issues").replaceChildren(...d.issues.map(x=>el("li",x)));
+ const cellMessages=new Set((d.cellIssues??[]).map(x=>x.message));
+ $("issues").replaceChildren(...d.issues.filter(x=>!cellMessages.has(x)).map(x=>el("li",x)));
  $("rebase").hidden=!d.needsRebase;$("confirm").checked=false;
  $("editor").hidden=false;
  if(root.dataset.settings)for(const t of ["bank","events","quest"])$("tab-"+t).disabled=!d.board;
@@ -626,9 +682,10 @@ $("submit").onclick=run(async()=>{
  }finally{busy=false;$("editor").inert=false;$("submit").disabled=editor.game.isArchived||!editor.board;}
 });
 function locate(){
- const p=plan?.cells.find(c=>c.cellId===selected);if(!p)return;
+ const p=plan?.cells.find(c=>c.cellId===selected);if(!p){pendingFocus=selected;return;}pendingFocus=null;
  $("level").value=p.level;$("type-filter").value="*";studio.setOptions({level:p.level,kind:"*"});studio.focus(selected);
 }
+$("warning-prev").onclick=()=>goToWarning(-1);$("warning-next").onclick=()=>goToWarning(1);
 for(const t of sectionTabs)$("tab-"+t).onclick=()=>root.dataset.settings?navigate(t):showTab(t);
 if(root.dataset.settings){
  $("review-refresh").onclick=refreshReview;

@@ -183,6 +183,7 @@ public sealed class MultimodeGameRepository(SqliteConnectionFactory factory, Aud
 
         var before = await auditTrail.CaptureAsync(db, tx, AuditEntityType.Game, id, ct);
         long gameId;
+        GameDraft? previous = null;
         if (id.HasValue)
         {
             var current = await LoadDraftAsync(db, tx, id.Value, ct);
@@ -192,6 +193,7 @@ public sealed class MultimodeGameRepository(SqliteConnectionFactory factory, Aud
             if (current.Game.DraftRevision != request.ExpectedDraftRevision)
                 throw new ApiConflictException("Le brouillon a changé. Recharger sa révision avant de modifier.");
             gameId = id.Value;
+            previous = current;
 
             var changed = await db.ExecuteAsync(new CommandDefinition("""
                 UPDATE Games SET Name=@name,DraftRevision=DraftRevision+1
@@ -222,6 +224,17 @@ public sealed class MultimodeGameRepository(SqliteConnectionFactory factory, Aud
         if (arcade is not null)
             await ArcadeDraftPersistence.ReplaceRoundsAsync(db, tx, gameId, arcade, ct);
 
+        if (previous is not null && BoardGameplayRules.IsBoardMode(request.ModeTag)
+            && SameBoardStructure(previous, request))
+        {
+            var aligned = await AlignBoardDraftsAsync(db, tx, previous, request, ct);
+            if (aligned.gameplay > 0)
+                await auditTrail.RecordBoardAssociationAsync(db, tx, gameId,
+                    JsonSerializer.Serialize(new { operation="AutomaticBoardAssociation",
+                        oldGameRevision=previous.Game.DraftRevision, newGameRevision=previous.Game.DraftRevision+1,
+                        gameplayAdvanced=aligned.gameplay, rulesAdvanced=aligned.rules }), ct);
+        }
+
         var after = await auditTrail.CaptureAsync(db, tx, AuditEntityType.Game, gameId, ct);
         await auditTrail.RecordAsync(db, tx, AuditEntityType.Game, gameId,
             id.HasValue ? AuditOperation.Update : AuditOperation.Create, before, after, ct);
@@ -231,4 +244,64 @@ public sealed class MultimodeGameRepository(SqliteConnectionFactory factory, Aud
         await tx.CommitAsync(ct);
         return result;
     }
+
+    // Only non-spatial changes are carried forward. Previously stale associations
+    // are never repaired implicitly; physical and Quest objective changes require review.
+    private static bool SameBoardStructure(GameDraft previous, SaveMultimodeGameRequest request)
+    {
+        if (previous.Rush is { } rush && request.Rush is { } nextRush)
+            return rush.Board.BoardLayoutVersionId == nextRush.Board.BoardLayoutVersionId;
+        if (previous.Quest is not { } quest || request.Quest is not { } nextQuest) return false;
+        return quest.Board.BoardLayoutVersionId == nextQuest.Board.BoardLayoutVersionId
+            && quest.Objective.FinishCellId == nextQuest.Objective.FinishCellId
+            && quest.Objective.Stages.Select(x => (x.Id,x.Kind))
+                .SequenceEqual(nextQuest.Objective.Stages.Select(x => (x.Id,x.Kind)));
+    }
+
+    private static async Task<(int gameplay,int rules)> AlignBoardDraftsAsync(SqliteConnection db,
+        IDbTransaction tx, GameDraft previous, SaveMultimodeGameRequest request, CancellationToken ct)
+    {
+        // Historical installations and isolated tests may predate the F6/H tables.
+        var tables = (await db.QueryAsync<string>(new CommandDefinition("""
+            SELECT name FROM sqlite_master WHERE type='table'
+            AND name IN ('BoardGameplayDrafts','BoardLayouts','BoardRuleDrafts')
+            """, transaction:tx, cancellationToken:ct))).ToHashSet();
+        if (!tables.Contains("BoardGameplayDrafts") || !tables.Contains("BoardLayouts")) return (0,0);
+        var args = new { id=previous.Game.Id, old=previous.Game.DraftRevision,
+            next=previous.Game.DraftRevision+1, now=SqlHelpers.Now() };
+        var gameplay = await db.ExecuteAsync(new CommandDefinition("""
+            UPDATE BoardGameplayDrafts SET GameRevision=@next,Revision=Revision+1,UpdatedAtUtc=@now
+            WHERE IdGame=@id AND GameRevision=@old
+            AND EXISTS (SELECT 1 FROM BoardLayouts b WHERE b.Id=BoardGameplayDrafts.IdBoard AND b.Revision=BoardGameplayDrafts.BoardRevision)
+            """,args,tx,cancellationToken:ct));
+        if (gameplay!=1 || !tables.Contains("BoardRuleDrafts")) return (gameplay,0);
+
+        // Validate existing timings/rank count against the new settings before advancing.
+        var json = await db.QuerySingleOrDefaultAsync<string>(new CommandDefinition("""
+            SELECT r.ConfigurationJson FROM BoardRuleDrafts r JOIN BoardGameplayDrafts f ON f.IdGame=r.IdGame
+            WHERE r.IdGame=@id AND r.GameRevision=@old AND f.GameRevision=@next
+            AND r.IdBoard=f.IdBoard AND r.BoardRevision=f.BoardRevision AND r.GameplayRevision=f.Revision-1
+            """,args,tx,cancellationToken:ct));
+        if (json is null) return (gameplay,0);
+        try
+        {
+            var rules = ReadJson<AkibaQuiz.Contracts.Models.Boards.BoardRuleConfiguration>(json);
+            BoardRuleValidator.Validate(rules);
+            BoardRuleValidator.ValidateModeAndTime(rules, request.ModeTag,
+                request.Rush?.Board.TurnTimeLimitSeconds ?? request.Quest?.Board.TurnTimeLimitSeconds,
+                request.Common.MaximumPlayers);
+        }
+        catch (JsonException) { return (gameplay,0); }
+        catch (ApiValidationException) { return (gameplay,0); }
+        var advanced = await db.ExecuteAsync(new CommandDefinition("""
+            UPDATE BoardRuleDrafts SET GameRevision=@next,GameplayRevision=GameplayRevision+1,
+                Revision=Revision+1,UpdatedAtUtc=@now
+            WHERE IdGame=@id AND GameRevision=@old
+            AND EXISTS (SELECT 1 FROM BoardGameplayDrafts f WHERE f.IdGame=@id AND f.GameRevision=@next
+                AND f.IdBoard=BoardRuleDrafts.IdBoard AND f.BoardRevision=BoardRuleDrafts.BoardRevision
+                AND f.Revision=BoardRuleDrafts.GameplayRevision+1)
+            """,args,tx,cancellationToken:ct));
+        return (gameplay,advanced);
+    }
+
 }

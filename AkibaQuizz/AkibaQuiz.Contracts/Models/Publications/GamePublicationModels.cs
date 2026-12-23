@@ -6,7 +6,15 @@ using System.Text.Json.Serialization;
 
 namespace AkibaQuiz.Contracts.Models.Publications;
 
-public sealed record PublicationIssue(string Severity,string Section,string Code,string Message);
+public sealed record PublicationIssue(string Severity,string Section,string Code,string Message)
+{
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public string? CellId { get; init; }
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public int? ActualCount { get; init; }
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public int? RequiredCount { get; init; }
+}
 public sealed record PublishedGameInfo(long GameId,long Version,string Name,string ModeTag,long GameRevision,
     string SnapshotSha256,string PublishedAtUtc,int AssetCount,long AssetBytes);
 public sealed record PublishedGamePage(IReadOnlyList<PublishedGameInfo> Items,long TotalCount,int Page,int PageSize);

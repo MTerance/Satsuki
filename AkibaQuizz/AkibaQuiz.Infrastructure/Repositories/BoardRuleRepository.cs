@@ -92,7 +92,9 @@ public sealed class BoardRuleRepository(SqliteConnectionFactory factory):IBoardR
         if(!canSave)issues.Add("Enregistrer d'abord les cases sur un jeu et un plateau à jour, non archivés.");
         if(saved is null)issues.Add("Règles H non enregistrées : les valeurs affichées sont un brouillon proposé.");
         if(stale)issues.Add("Le jeu, le plateau ou les cases ont changé : réassociation explicite requise.");
-        issues.AddRange(gameplay.Issues.Select(x=>"Cases : "+x));
+        // Cell-specific diagnostics belong to the case inspector and publication report.
+        var cellMessages=gameplay.CellIssues.Select(x=>x.Message).ToHashSet();
+        issues.AddRange(gameplay.Issues.Where(x=>!cellMessages.Contains(x)).Select(x=>"Cases : "+x));
         try{BoardRuleValidator.ValidateModeAndTime(config,gameplay.Game.ModeTag,turnLimit,common.MaximumPlayers);}
         catch(ApiValidationException ex){issues.Add(ex.Message);}
         issues.AddRange(BoardRuleValidator.ReferenceIssues(config,gameplay.Game.ModeTag,objects,challenges.Select(x=>x.Id).ToHashSet()));

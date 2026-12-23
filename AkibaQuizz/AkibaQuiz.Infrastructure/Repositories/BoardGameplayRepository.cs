@@ -135,9 +135,12 @@ public sealed class BoardGameplayRepository(SqliteConnectionFactory factory):IBo
         var result=new BoardGameplayEditor(game.Model(),board,cells,stages,saved,stale,[]);
         var cfg=saved?.Configuration??new();
         var refs=await ReferencesAsync(db,tx,idGame,cfg,ct);
-        var issues=BoardGameplayRules.Issues(result,cfg,refs.challenges,refs.categories);
+        var issues=BoardGameplayRules.Issues(result,cfg,refs.challenges,refs.categories,includeCells:false);
         var catalog=await BoardMechanicRepository.LoadAsync(db,tx,ct);
-        issues.AddRange(BoardMechanicRules.ReferenceIssues(cfg,game.ModeTag,catalog));
+        var entries=await EntriesAsync(db,tx,cfg,ct);
+        var cellIssues=BoardGameplayRules.CellIssues(result,cfg,refs.challenges,refs.categories,entries);
+        issues.AddRange(cellIssues.Select(x=>x.Message));
+        issues.AddRange(BoardMechanicRules.ReferenceIssues(cfg,game.ModeTag,catalog,result,cellIssues));
         var choices=catalog.Where(x=>(x.IsSelectable||BoardMechanicRules.AcceptsBank(x))&&x.Configuration.ModeTags.Contains(game.ModeTag)&&x.Kind!="Object")
             .Select(x=>new BoardGameplayMechanicChoice(x.Code,x.Name,x.Kind,x.Revision,
                 x.Kind!="Event"||x.Configuration.Trigger!.Sources.Contains("Cell"),
@@ -146,9 +149,8 @@ public sealed class BoardGameplayRepository(SqliteConnectionFactory factory):IBo
                     RequiresBank=!x.IsSelectable,
                     MinimumBankSize=BoardMechanicRules.AcceptsBank(x)?BoardMechanicRules.MinimumBankSize(x):0
                 }).ToList();
-        var entries=await EntriesAsync(db,tx,cfg,ct);
         issues.AddRange(BankEventIssues(cfg,entries,refs.challenges,catalog));
-        result=result with{Mechanics=choices,BankEntries=entries};
+        result=result with{Mechanics=choices,BankEntries=entries,CellIssues=cellIssues};
         if(stale)issues.Insert(0,"Référence au jeu ou au plateau modifiée : vérifier les affectations et confirmer la réassociation.");
         if(game.IsArchived)issues.Insert(0,"Jeu archivé : lecture seule.");
         return result with {Issues=issues};
@@ -193,10 +195,27 @@ public sealed class BoardGameplayRepository(SqliteConnectionFactory factory):IBo
                     Revision=@next,ConfigurationJson=@json,UpdatedAtUtc=@now WHERE IdGame=@idGame AND Revision=@ExpectedRevision
                 """,args,tx,ct));
         if(changed!=1)throw new ApiConflictException("Révision fonctionnelle obsolète.");
+        // Preserve independent rules on ordinary cell edits. A changed bank used
+        // by duels, or a genuine rebase, still demands an explicit rule review.
+        int rulesAdvanced=0;
+        var oldBank=editor.Saved?.Configuration.QuestionBank;
+        var newBank=request.Configuration.QuestionBank;
+        bool sameBank=(oldBank is null)==(newBank is null)
+            && (oldBank?.ChallengeIds??[]).SequenceEqual(newBank?.ChallengeIds??[])
+            && oldBank?.WhenExhausted==newBank?.WhenExhausted;
+        if(editor.Saved is not null && !editor.NeedsRebase
+            && await db.ExecuteScalarAsync<long>(Cmd("SELECT count(*) FROM sqlite_master WHERE type='table' AND name='BoardRuleDrafts'",null,tx,ct))==1)
+            rulesAdvanced=await db.ExecuteAsync(Cmd("""
+                UPDATE BoardRuleDrafts SET GameplayRevision=@next,Revision=Revision+1,UpdatedAtUtc=@now
+                WHERE IdGame=@idGame AND GameRevision=@GameRevision AND IdBoard=@IdBoard
+                  AND BoardRevision=@BoardRevision AND GameplayRevision=@ExpectedRevision
+                  AND (@sameBank=1 OR COALESCE(json_extract(ConfigurationJson,'$.duels.source'),'Specific')<>'Bank')
+                """,new{idGame,request.IdBoard,BoardRevision=request.ExpectedBoardRevision,
+                    GameRevision=request.ExpectedGameRevision,request.ExpectedRevision,next,now,sameBank},tx,ct));
         await AuditSqlWriter.WriteAsync(db,tx,actor,"Game",idGame,"Update",ct,
             JsonSerializer.Serialize(new{operation="BoardGameplay",oldRevision=request.ExpectedRevision,newRevision=next,
                 request.IdBoard,boardRevision=request.ExpectedBoardRevision,gameRevision=request.ExpectedGameRevision,
-                caseCount=request.Configuration.Cells.Count,questBindingCount=request.Configuration.QuestBindings.Count,bankCount=request.Configuration.QuestionBank?.ChallengeIds.Count??0}));
+                rulesAdvanced,caseCount=request.Configuration.Cells.Count,questBindingCount=request.Configuration.QuestBindings.Count,bankCount=request.Configuration.QuestionBank?.ChallengeIds.Count??0}));
         var result=(await LoadAsync(db,tx,idGame,request.IdBoard,ct))!;
         tx.Commit();return result;
     }

@@ -127,7 +127,8 @@ public static class BoardMechanicRules
         var spec=Types.Single(x=>x.Kind==d.Kind&&x.Type==d.Type);
         return (int)Math.Max(spec.MinChallenges,d.Configuration.Numbers.GetValueOrDefault("QuestionCount",1L));
     }
-    public static List<string> ReferenceIssues(BoardGameplayConfiguration cfg,string mode,IReadOnlyList<BoardMechanicDefinition> items)
+    public static List<string> ReferenceIssues(BoardGameplayConfiguration cfg,string mode,IReadOnlyList<BoardMechanicDefinition> items,
+        BoardGameplayEditor? editor=null,List<BoardCellIssue>? cellIssues=null)
     {
         var map=items.ToDictionary(x=>x.Code,StringComparer.Ordinal);
         var issues=new List<string>();
@@ -136,22 +137,31 @@ public static class BoardMechanicRules
             .OfType<MechanicReference>().Concat(cfg.EnabledEvents).ToHashSet();
         foreach(var r in bankRefs)
             if(!used.Contains(r))issues.Add($"Source banque orpheline : {r.Code}.");
-        void Check(string code,long? rev,string kind,bool cell,bool global)
+        void Check(string code,long? rev,string kind,bool cell,bool global,string? cellId=null)
         {
+            void Add(string message)
+            {
+                if(cellId is not null&&editor is not null&&cellIssues is not null)
+                {
+                    var issue=new BoardCellIssue(cellId,"CELL_MECHANIC",$"Case {BoardGameplayRules.CellLabel(editor,cellId)} : {message}");
+                    cellIssues.Add(issue);issues.Add(issue.Message);
+                }
+                else issues.Add(message);
+            }
             var fromBank=rev.HasValue&&bankRefs.Any(x=>x.Code==code&&x.Revision==rev.Value);
             if(!map.TryGetValue(code,out var d)||d.Kind!=kind||
                 (fromBank?!AcceptsBank(d):!d.IsSelectable)||!d.Configuration.ModeTags.Contains(mode))
-            {issues.Add($"Mécanique {code} absente, archivée, incomplète ou incompatible.");return;}
+            {Add($"Mécanique {code} absente, archivée, incomplète ou incompatible.");return;}
             if(fromBank&&(cfg.QuestionBank?.ChallengeIds.Count??0)<MinimumBankSize(d))
-                issues.Add($"Événement {code} : banque insuffisante ({MinimumBankSize(d)} épreuves nécessaires).");
-            if(rev.HasValue&&rev!=d.Revision)issues.Add($"Mécanique {code} : révision modifiée, sélectionner de nouveau.");
-            if(kind=="Event"&&cell&&!d.Configuration.Trigger!.Sources.Contains("Cell"))issues.Add($"Événement {code} non déclenchable sur une case.");
-            if(global&&!d.Configuration.Trigger!.Sources.Any(s=>s!="Cell"))issues.Add($"Événement {code} uniquement sur case.");
+                Add($"Événement {code} : banque insuffisante ({MinimumBankSize(d)} épreuves nécessaires).");
+            if(rev.HasValue&&rev!=d.Revision)Add($"Mécanique {code} : révision modifiée, sélectionner de nouveau.");
+            if(kind=="Event"&&cell&&!d.Configuration.Trigger!.Sources.Contains("Cell"))Add($"Événement {code} non déclenchable sur une case.");
+            if(global&&!d.Configuration.Trigger!.Sources.Any(s=>s!="Cell"))Add($"Événement {code} uniquement sur case.");
         }
         foreach(var c in cfg.Cells)
         {
-            if(c.Effect?.Catalog is { } reference)Check(reference.Code,reference.Revision,c.Kind,true,false);
-            else if(c.Kind=="Event"&&c.Effect?.EventCode is string code)Check(code,null,"Event",true,false);
+            if(c.Effect?.Catalog is { } reference)Check(reference.Code,reference.Revision,c.Kind,true,false,c.CellId);
+            else if(c.Kind=="Event"&&c.Effect?.EventCode is string code)Check(code,null,"Event",true,false,c.CellId);
         }
         foreach(var reference in cfg.EnabledEvents)Check(reference.Code,reference.Revision,"Event",false,true);
         return issues.Distinct().ToList();

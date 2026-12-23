@@ -65,12 +65,15 @@ public sealed record BoardGameplayCell(string CellId,string Label,string Role,st
 public sealed record BoardGameplayQuestStage(string Id,string Kind,string? Label);
 public sealed record BoardGameplayDraft(long IdGame,long IdBoard,long BoardRevision,long GameRevision,
     long Revision,BoardGameplayConfiguration Configuration,string UpdatedAtUtc);
+// Administration diagnostics only; never part of a published game snapshot.
+public sealed record BoardCellIssue(string CellId,string Code,string Message,int? ActualCount=null,int? RequiredCount=null);
 public sealed record BoardGameplayEditor(BoardGameplayGame Game,BoardGameplayBoard? Board,
     IReadOnlyList<BoardGameplayCell> Cells,IReadOnlyList<BoardGameplayQuestStage> QuestStages,
     BoardGameplayDraft? Saved,bool NeedsRebase,IReadOnlyList<string> Issues)
 {
     public IReadOnlyList<BoardGameplayMechanicChoice> Mechanics { get; init; } = [];
     public IReadOnlyList<BoardBankEntry> BankEntries { get; init; } = [];
+    public IReadOnlyList<BoardCellIssue> CellIssues { get; init; } = [];
     // Only Quest interprets the physical Finish role as an arrival.
     public string? FinishCellId => Game.ModeTag=="AKIBA_QUEST" && Cells.Count(c=>c.Role=="Finish")==1
         ? Cells.Single(c=>c.Role=="Finish").CellId : null;

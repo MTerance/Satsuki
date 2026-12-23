@@ -89,10 +89,10 @@ internal sealed class PublicationCandidateBuilder(SqliteConnection db,IDbTransac
     private int omitted;
     private CommandDefinition Cmd(string sql,object? args=null)=>new(sql,args,tx,cancellationToken:ct);
     private static string Ids(IEnumerable<long> ids)=>JsonSerializer.Serialize(ids.Distinct().OrderBy(x=>x));
-    private void Issue(string severity,string section,string code,string message)
+    private void Issue(string severity,string section,string code,string message,BoardCellIssue? cell=null)
     {
         if(severity=="Error")bad=true;
-        var item=new PublicationIssue(severity,section,code,message);
+        var item=new PublicationIssue(severity,section,code,message){CellId=cell?.CellId,ActualCount=cell?.ActualCount,RequiredCount=cell?.RequiredCount};
         if(issues.Contains(item))return;
         if(issues.Count<250)issues.Add(item);else omitted++;
     }
@@ -131,8 +131,11 @@ internal sealed class PublicationCandidateBuilder(SqliteConnection db,IDbTransac
         catch(ApiConflictException e){Error("Plateau","BOARD_INVALID",e.Message);return null;}
         catch(KeyNotFoundException){Error("Plateau","BOARD_MISSING","Plateau de référence introuvable.");return null;}
         if(gameplay is null||rules is null){Error("Plateau","BOARD_MISSING","Configuration de plateau absente.");return null;}
-        foreach(var x in gameplay.Issues.Where(x=>x!="Référence au jeu ou au plateau modifiée : vérifier les affectations et confirmer la réassociation."))
+        var cellMessages=gameplay.CellIssues.Select(x=>x.Message).ToHashSet();
+        foreach(var x in gameplay.Issues.Where(x=>x!="Référence au jeu ou au plateau modifiée : vérifier les affectations et confirmer la réassociation."&&!cellMessages.Contains(x)))
             Error("Cases","GAMEPLAY_ISSUE",x);
+        foreach(var x in gameplay.CellIssues)
+            Issue("Error","Cases",x.Code,x.Message,x);
         foreach(var x in rules.Issues.Where(x=>!x.StartsWith("Cases : ",StringComparison.Ordinal)
             &&x!="Le jeu, le plateau ou les cases ont changé : réassociation explicite requise."
             &&x!="Règles H non enregistrées : les valeurs affichées sont un brouillon proposé."
@@ -158,17 +161,6 @@ internal sealed class PublicationCandidateBuilder(SqliteConnection db,IDbTransac
             Warn("Événements","NO_EVENTS","Aucun événement dynamique ou sur case configuré.");
         if(rule.RushFinale is {Enabled:true})
             Warn("Règles","RUSH_FINALE","Finale Rush configurée : son exécution devra être qualifiée dans Ciel.");
-        var entries=gameplay.BankEntries.ToDictionary(x=>x.Id);
-        foreach(var c in cfg.Cells.Where(x=>x.Kind=="Challenge"))
-        {
-            if(c.MaxActivations is int limit&&limit<c.ChallengeIds.Count)
-                Error("Cases","ACTIVATION_LIMIT",$"Case {c.CellId} : limite d'activations inférieure à la séquence.");
-            // H2 allows explicit repetitions in drafts. Publication requires two distinct sources.
-            var sourceIds=c.ChallengeIds.Where(entries.ContainsKey).Select(id=>entries[id])
-                .Select(x=>x.IdQuestionAnswer.HasValue?("QA",x.IdQuestionAnswer.Value):
-                    x.IdQCMQuestion.HasValue?("QCM",x.IdQCMQuestion.Value):("CH",x.Id)).Distinct().Count();
-            if(sourceIds<2)Error("Cases","DISTINCT_QUESTIONS",$"Case {c.CellId} : au moins deux questions sources distinctes.");
-        }
         // Copy exactly the selected mechanics, including their own explicit question pools.
         var codes=cfg.Cells.Select(x=>x.Effect?.Catalog?.Code??x.Effect?.EventCode).OfType<string>()
             .Concat(cfg.EnabledEvents.Select(x=>x.Code)).Concat((cfg.EventBankReferences??[]).Select(x=>x.Code)).Concat(rule.Inventory.ObjectPool.Select(x=>x.Code))

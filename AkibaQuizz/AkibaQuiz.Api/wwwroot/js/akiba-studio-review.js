@@ -1,6 +1,8 @@
 // All values from the server are rendered as text, never HTML.
 export function correctionTarget(issue){
  const text=issue.message??"",section=issue.section??"";
+ if(issue.code==="CELL_MISSING")return ["controls","bg-orphans"];
+ if(issue.cellId)return ["map","bg-cell-title",issue.cellId];
  if(/Définir au moins une étape|Prévoir les étapes de collecte/i.test(text))return ["settings","addQuestPair"];
  if(/étape.*(?:affectée|absente)|jeton|Étape .*choisir/i.test(text))return ["quest","bg-stages"];
  if(/Durée de session/i.test(text))return ["settings","SessionTimeLimitSeconds"];
@@ -13,6 +15,7 @@ export function correctionTarget(issue){
  if(/choix d.embro?nchement/i.test(text)||/embranchement/i.test(text))return ["rules","br-junction"];
  if(/Temps de réponse/i.test(text))return ["rules","br-response"];
  if(/Temps d.interception/i.test(text))return ["rules","br-interception"];
+ if(/^Duels\s*:.*banque/i.test(text))return ["bank","bg-bank-search"];
  if(/duels/i.test(text)&&section==="Règles")return ["rules","br-duel-source"];
  if(/récompenses d.arrivée/i.test(text))return ["rules","br-arrival-rewards"];
  if(section==="Règles")return ["rules","br-status"];

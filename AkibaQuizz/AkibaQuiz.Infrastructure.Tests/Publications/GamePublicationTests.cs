@@ -235,6 +235,50 @@ public sealed class GamePublicationTests
         Assert.Equal(1,board.GetProperty("mechanics").GetArrayLength());
         Assert.Equal(quest?cells[3].CellId:null,board.GetProperty("finishCellId").GetString());
         Assert.NotNull(await f.Service.AssetAsync(gameId,1,"stage-map",Ct));
+
+        // J2: naming/session changes advance linked drafts under real F6/H triggers.
+        var games=new MultimodeGameRepository(f.Factory,new AkibaQuiz.Infrastructure.Auditing.AuditTrail(actor));
+        var current=(await games.GetByIdAsync(gameId,Ct))!;
+        var edit=new AkibaQuiz.Contracts.Requests.SaveMultimodeGameRequest{
+            Name="Publication J2",ModeTag=current.Game.ModeTag,ExpectedDraftRevision=1,
+            Common=current.Common,Rush=current.Rush,Quest=current.Quest};
+        edit.Common.SessionTimeLimitSeconds=1800;
+        var game2=await games.SaveAsync(gameId,edit,"publication-test",Ct);
+        Assert.Equal(2L,game2.Game.DraftRevision);
+        var gp2=(await gameplay.GetAsync(gameId,null,Ct))!;
+        var rules2=(await rules.GetAsync(gameId,Ct))!;
+        Assert.False(gp2.NeedsRebase);Assert.False(rules2.NeedsRebase);
+        Assert.Equal(2L,gp2.Saved!.Revision);Assert.Equal(2L,rules2.Saved!.Revision);
+        Assert.Equal(2L,rules2.Saved.GameplayRevision);
+        await Assert.ThrowsAsync<ApiConflictException>(()=>games.SaveAsync(gameId,edit,"publication-test",Ct));
+        Assert.True((await f.Service.ValidateAsync(gameId,Ct))!.CanPublish);
+        var savedRequest=new SaveBoardGameplayRequest{
+            IdBoard=gp2.Board!.Id,ExpectedBoardRevision=gp2.Board.Revision,ExpectedGameRevision=2,
+            ExpectedRevision=2,Configuration=gp2.Saved.Configuration with{
+                Cells=[gp2.Saved.Configuration.Cells.Single() with{ChallengeIds=[1,1]}]}};
+        var invalid=await gameplay.SaveAsync(gameId,savedRequest,Ct);
+        var blocked=(await f.Service.ValidateAsync(gameId,Ct))!;
+        Assert.False(blocked.CanPublish);
+        var issue=Assert.Single(blocked.Issues.Where(x=>x.Code=="DISTINCT_QUESTIONS"));
+        Assert.Equal(cells[1].CellId,issue.CellId);Assert.Contains("Case 1",issue.Message);
+        Assert.DoesNotContain(cells[1].CellId,issue.Message);
+        Assert.Equal(1,issue.ActualCount);Assert.Equal(2,issue.RequiredCount);
+        Assert.False((await rules.GetAsync(gameId,Ct))!.NeedsRebase);
+        await gameplay.SaveAsync(gameId,savedRequest with{
+            ExpectedRevision=invalid.Saved!.Revision,Configuration=gp2.Saved.Configuration},Ct);
+        Assert.True((await f.Service.ValidateAsync(gameId,Ct))!.CanPublish);
+        var unchanged=(await f.Service.SnapshotAsync(gameId,published.Publication.Version,Ct))!.Bytes;
+        using var unchangedDocument=JsonDocument.Parse(unchanged);
+        Assert.Equal(snapshot.RootElement.GetRawText(),unchangedDocument.RootElement.GetRawText());
+
+        // A genuine structural change is never auto-associated.
+        edit.ExpectedDraftRevision=2;
+        if(quest)edit.Quest!.Objective.Stages[0].Id="collect2";
+        else edit.Rush!.Board.BoardLayoutVersionId=99;
+        await games.SaveAsync(gameId,edit,"publication-test",Ct);
+        Assert.True((await gameplay.GetAsync(gameId,null,Ct))!.NeedsRebase);
+        Assert.True((await rules.GetAsync(gameId,Ct))!.NeedsRebase);
+
     }
 
 }

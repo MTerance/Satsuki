@@ -85,6 +85,13 @@
                         <span id="bg-visible" class="gs-visible"></span>
                     </div>
                     <div class="gs-legend"><span><i class="gs-dot" style="background:#64748b"></i>Neutre</span><span><i class="gs-dot" style="background:#3478d5"></i>Épreuve</span><span><i class="gs-dot" style="background:#e7b749"></i>Bonus</span><span><i class="gs-dot" style="background:#db6274"></i>Malus</span><span><i class="gs-dot" style="background:#a16fde"></i>Événement</span><span><i class="gs-dot" style="background:#36b58c"></i>Départ</span><span id="bg-finish-legend"><i class="gs-dot" style="background:#eb8d49"></i>Arrivée</span><span>! À compléter</span></div>
+                    <div class="gs-warning-nav" id="bg-warning-nav" hidden>
+                        <span id="bg-warning-position" role="status"></span>
+                        <div class="gs-actions">
+                            <button type="button" class="btn btn-sm btn-outline-secondary" id="bg-warning-prev" aria-label="Case en erreur précédente">← Précédente</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" id="bg-warning-next" aria-label="Case en erreur suivante">Suivante →</button>
+                        </div>
+                    </div>
                     <div id="bg-map-note" class="gs-muted" role="status"></div>
                     <details class="gs-cell-list"><summary>Rechercher une case par son nom</summary><input id="bg-filter" class="form-control" placeholder="Nom, rôle ou identifiant" aria-label="Filtrer les cases"><select id="bg-cells" class="form-select" aria-label="Cases du plateau"></select></details>
                 </div>
@@ -93,7 +100,8 @@
                         <div class="gs-panel-head"><span class="gs-muted">Inspecteur de case</span></div>
                         <p id="bg-cell-position" class="gs-muted"></p>
                         <div class="gs-actions"><button id="bg-copy" type="button" class="btn btn-sm btn-outline-secondary">Copier</button><button id="bg-paste" type="button" class="btn btn-sm btn-outline-secondary">Coller</button></div>
-                <h2 class="akiba-section-title" id="bg-cell-title">Sélectionner une case</h2>
+                <h2 class="akiba-section-title" id="bg-cell-title" tabindex="-1">Sélectionner une case</h2>
+                <div id="bg-cell-validation" class="gs-cell-validation" role="status" hidden></div>
                 <div id="bg-fields" hidden>
                     <label class="form-label" for="bg-kind">Type de case</label>
                     <select id="bg-kind" class="form-select mb-3">
@@ -220,7 +228,7 @@
         <section id="bg-panel-controls" class="gs-content" hidden>
             <div class="gs-panel-head"><h2>Validation et publication</h2><button id="bg-review-refresh" type="button" class="btn btn-outline-secondary">Relancer la validation</button></div>
             <div id="bg-review" aria-live="polite"></div>
-            <details class="gs-local-controls" id="bg-local-controls"><summary>Contrôles de configuration des cases</summary><p id="bg-stats"></p><p id="bg-local-warnings"></p><ul id="bg-issues"></ul><div id="bg-orphans"></div></details>
+            <details class="gs-local-controls" id="bg-local-controls"><summary>Contrôles de configuration des cases</summary><p id="bg-stats"></p><p id="bg-local-warnings"></p><ul id="bg-cell-issue-list" class="gs-cell-issues"></ul><ul id="bg-issues"></ul><div id="bg-orphans"></div></details>
         </section>
     </div>
 </div>

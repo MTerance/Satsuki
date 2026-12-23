@@ -98,22 +98,14 @@ public static class BoardGameplayRules
     }
     // Structural errors prevent saving. Lack of complete objectives is a draft warning.
     public static List<string> Issues(BoardGameplayEditor editor,BoardGameplayConfiguration config,
-        ISet<long> challenges,ISet<long> categories,bool structuralOnly=false)
+        ISet<long> challenges,ISet<long> categories,bool structuralOnly=false,bool includeCells=true)
     {
         var issues=new List<string>();
         foreach(var id in config.QuestionBank?.ChallengeIds??[])
             if(!challenges.Contains(id))issues.Add($"Banque : épreuve #{id} absente, archivée ou incompatible.");
         var cells=editor.Cells.ToDictionary(c=>c.CellId,StringComparer.Ordinal);
         var stages=editor.QuestStages.ToDictionary(s=>s.Id,StringComparer.Ordinal);
-        foreach(var c in config.Cells)
-        {
-            if(!cells.TryGetValue(c.CellId,out var p)){issues.Add($"Case absente : {c.CellId}.");continue;}
-            if((p.Role=="Start"||p.Role=="Finish"&&editor.Game.ModeTag==GameModeTags.Quest)&&c.Kind!="Neutral")
-                issues.Add($"Case spéciale #{c.CellId} : elle doit rester neutre.");
-            foreach(var id in c.ChallengeIds.Distinct())
-                if(!challenges.Contains(id))issues.Add($"Épreuve #{id} absente, archivée ou incompatible.");
-            if(c.Effect?.CategoryId is long cat&&!categories.Contains(cat))issues.Add($"Catégorie #{cat} absente.");
-        }
+        if(includeCells)issues.AddRange(CellIssues(editor,config,challenges,categories).Select(x=>x.Message));
         var collectTokens=new HashSet<string>(StringComparer.Ordinal);
         if(editor.Game.ModeTag!=GameModeTags.Quest&&config.QuestBindings.Count>0)issues.Add("Les objectifs Quest sont interdits en Rush.");
         foreach(var b in config.QuestBindings)
@@ -125,8 +117,9 @@ public static class BoardGameplayRules
         if(!structuralOnly)
         {
             if(config.QuestionBank is {ChallengeIds.Count:0})issues.Add("La banque du jeu est vide.");
-            foreach(var c in config.Cells.Where(c=>c.Kind=="Challenge"&&c.ChallengeIds.Count<2))
-                issues.Add($"Case {cells.GetValueOrDefault(c.CellId)?.Label??c.CellId} : prévoir plusieurs épreuves.");
+            if(includeCells)
+                foreach(var c in config.Cells.Where(c=>c.Kind=="Challenge"&&c.ChallengeIds.Count<2))
+                    issues.Add($"Case {CellLabel(editor,c.CellId)} : prévoir plusieurs épreuves.");
             if(editor.Board is null)issues.Add("Aucun plateau associé.");
             if(editor.Cells.Count(c=>c.Role=="Start")!=1)issues.Add("Prévoir exactement un départ.");
             if(editor.Game.ModeTag==GameModeTags.Quest)
@@ -143,4 +136,44 @@ public static class BoardGameplayRules
         }
         return issues.Distinct().ToList();
     }
+
+    public static string CellLabel(BoardGameplayEditor editor,string id)
+    {
+        var index=editor.Cells.ToList().FindIndex(c=>c.CellId==id);
+        if(index<0)return "supprimée du plateau";
+        var cell=editor.Cells[index];
+        return string.IsNullOrWhiteSpace(cell.Label)?$"n° {index+1}":cell.Label;
+    }
+    // A missing entry cannot be counted as a distinct source. Wrapped challenges
+    // use the underlying QA/QCM identity supplied by the catalogue.
+    public static List<BoardCellIssue> CellIssues(BoardGameplayEditor editor,BoardGameplayConfiguration config,
+        ISet<long> challenges,ISet<long> categories,IReadOnlyList<BoardBankEntry>? entries=null)
+    {
+        var result=new List<BoardCellIssue>();
+        var physical=editor.Cells.Select((cell,index)=>(cell,index)).ToDictionary(x=>x.cell.CellId,StringComparer.Ordinal);
+        var sourceEntries=entries?.ToDictionary(x=>x.Id);
+        foreach(var c in config.Cells)
+        {
+            bool exists=physical.TryGetValue(c.CellId,out var placement);
+            var label=!exists?"supprimée du plateau":string.IsNullOrWhiteSpace(placement.cell.Label)?$"n° {placement.index+1}":placement.cell.Label;
+            void Add(string code,string message,int? actual=null,int? required=null)
+                =>result.Add(new(c.CellId,code,$"Case {label} : {message}",actual,required));
+            if(!exists){Add("CELL_MISSING","affectation orpheline à retirer.");continue;}
+            var p=placement.cell;
+            if((p.Role=="Start"||p.Role=="Finish"&&editor.Game.ModeTag==GameModeTags.Quest)&&c.Kind!="Neutral")
+                Add("CELL_SPECIAL","elle doit rester neutre.");
+            foreach(var id in c.ChallengeIds.Distinct())
+                if(!challenges.Contains(id))Add("CELL_CHALLENGE",$"épreuve #{id} absente, archivée ou incompatible.");
+            if(c.Effect?.CategoryId is long cat&&!categories.Contains(cat))Add("CELL_CATEGORY",$"catégorie #{cat} absente.");
+            if(sourceEntries is null||c.Kind!="Challenge")continue;
+            if(c.MaxActivations is int limit&&limit<c.ChallengeIds.Count)
+                Add("ACTIVATION_LIMIT",$"limite d'activations {limit}, minimum {c.ChallengeIds.Count} (longueur de la séquence).",limit,c.ChallengeIds.Count);
+            var count=c.ChallengeIds.Where(id=>challenges.Contains(id)&&sourceEntries.ContainsKey(id)).Select(id=>sourceEntries[id])
+                .Select(x=>x.IdQuestionAnswer.HasValue?("QA",x.IdQuestionAnswer.Value):
+                    x.IdQCMQuestion.HasValue?("QCM",x.IdQCMQuestion.Value):("CH",x.Id)).Distinct().Count();
+            if(count<2)Add("DISTINCT_QUESTIONS",$"{count}/2 questions sources distinctes. Ajouter une autre question source.",count,2);
+        }
+        return result;
+    }
+
 }
