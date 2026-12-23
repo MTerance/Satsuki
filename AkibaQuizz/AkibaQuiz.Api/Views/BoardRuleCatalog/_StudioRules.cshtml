@@ -4,28 +4,22 @@
 @{
     const string area="AkibaQuiz.Api";
     var id=Model.Game.Id;
-    ViewData["Title"]="Règles de plateau";
+
 }
-@await Html.PartialAsync("../Shared/AkibaAdmin/_AdminResources.cshtml",new AdminResourcesVm{LoadJavaScript=false})
 <div id="board-rule-editor" class="akiba-admin"
      data-data="@Url.Action("Data","BoardRuleCatalog",new{area,id})"
      data-save="@Url.Action("Save","BoardRuleCatalog",new{area,id})"
      data-challenges="@Url.Action("Challenges","BoardGameplayCatalog",new{area,id})">
-    @await Html.PartialAsync("../Shared/AkibaAdmin/_PageHeader.cshtml",new PageHeaderVm{Title=Model.Game.Name,Subtitle="Règles avancées de plateau"})
-    <div class="d-flex flex-wrap gap-2 mb-3">
-        <a class="btn btn-outline-secondary" href="@Url.Action("Index","BoardRuleCatalog",new{area})">Retour aux règles</a>
-        <a class="btn btn-outline-secondary" href="@Url.Action("Edit","BoardDraft",new{area,id})">Réglages du jeu et durées</a>
-        <a class="btn btn-outline-secondary" href="@Url.Action("Edit","BoardGameplayCatalog",new{area,id})">Configurer les cases</a>
-    </div>
-    <p id="br-status" role="status" aria-live="polite">Chargement…</p>
-    <section class="akiba-card akiba-section">
+    <h2>Règles du jeu</h2>
+    <p id="br-status" role="status" aria-live="polite">Chargement…</p><p id="br-dirty" class="gs-muted"></p>
+    <section class="gs-form-card gs-rule-context">
         <div id="br-context"></div>
         <ul id="br-issues" class="mb-0"></ul>
     </section>
     <form id="br-form">
         @Html.AntiForgeryToken()
-        <fieldset id="br-editable" disabled>
-            <section class="akiba-card akiba-section">
+        <fieldset id="br-editable" class="gs-rules-grid" disabled>
+            <section class="gs-form-card">
                 <h2 class="h5">Déplacement et tours</h2>
                 <div class="row g-3">
                     <div class="col-md-4"><label for="br-dice">Faces du dé</label><input id="br-dice" type="number" min="2" max="100" step="1" required class="form-control"></div>
@@ -36,13 +30,13 @@
                 </div>
                 <p class="small mt-3 mb-0">Ordre aléatoire initial puis fixe. Dé manuel puis automatique. Pas de demi-tour ni d'arrêt anticipé ; embranchement aléatoire si le délai expire. Un déplacement supplémentaire et un objet maximum par tour ; tour supplémentaire immédiat sans réinitialiser les droits.</p>
             </section>
-            <section class="akiba-card akiba-section">
+            <section class="gs-form-card">
                 <h2 class="h5">Inventaire</h2>
                 <p class="small">Quatre emplacements, un objet aléatoire au départ, pas de doublon et usage unique. Choisir les variantes autorisées par ce jeu.</p>
                 <div id="br-objects" class="row g-2"></div>
                 <div id="br-stale-objects"></div>
             </section>
-            <section class="akiba-card akiba-section">
+            <section class="gs-form-card gs-wide">
                 <h2 class="h5">Économie</h2>
                 <div class="row g-3">
                     <div class="col-md-6"><label for="br-points">Points par niveau de difficulté</label><input id="br-points" type="number" min="1" max="100000" required class="form-control"></div>
@@ -55,7 +49,7 @@
                     <tbody id="br-rewards"></tbody>
                 </table></div>
             </section>
-            <section class="akiba-card akiba-section">
+            <section class="gs-form-card gs-wide">
                 <h2 class="h5">Duels et interceptions</h2>
                 <div class="row g-3">
                     <div class="col-md-6"><label for="br-duel-penalty">Pénalité des perdants (points)</label><input id="br-duel-penalty" type="number" min="0" max="100000" required class="form-control"></div>
@@ -81,7 +75,7 @@
                     <button id="br-add-reward" type="button" class="btn btn-outline-secondary">Ajouter un barème</button>
                 </div>
             </section>
-            <section class="akiba-card akiba-section">
+            <section class="gs-form-card">
                 <h2 class="h5">Conditions de victoire</h2>
                 <div id="br-victory"></div>
                 <div id="br-rush" hidden>
@@ -96,7 +90,7 @@
                 </div>
                 <p id="br-ranking" class="small mt-2 mb-0"></p>
             </section>
-            <section class="akiba-card akiba-section">
+            <section class="gs-form-card gs-wide">
                 <div id="br-rebase-row" hidden>
                     <label class="form-check mb-3"><input id="br-rebase" type="checkbox" class="form-check-input"> J'ai revérifié les règles et confirme la réassociation aux nouvelles révisions.</label>
                 </div>
@@ -105,4 +99,3 @@
         </fieldset>
     </form>
 </div>
-<script asp-src="~/AkibaQuiz.Api/js/akiba-board-rules.js" asp-append-version="true" type="module" at="Foot"></script>

@@ -17,7 +17,7 @@ namespace AkibaQuiz.Api.Controllers;
 [Authorize]
 [ResponseCache(Duration=0,Location=ResponseCacheLocation.None,NoStore=true)]
 public sealed class BoardGameplayCatalogController(IBoardGameplayService gameplay,
-    IMultimodeGameService games,IBoardLayoutService boards,IAuthorizationService authorization,IQuickChallengeService quick,IQuestionCatalogService questions):Controller
+    IBoardLayoutService boards,IAuthorizationService authorization,IQuickChallengeService quick,IQuestionCatalogService questions):Controller
 {
     private static readonly JsonSerializerOptions Options=new(JsonSerializerDefaults.Web)
         {UnmappedMemberHandling=JsonUnmappedMemberHandling.Disallow};
@@ -28,7 +28,7 @@ public sealed class BoardGameplayCatalogController(IBoardGameplayService gamepla
     public async Task<IActionResult> Index(CancellationToken ct)
     {
         if(!await Allowed())return Forbid();
-        return View((await games.GetAllAsync(false,ct)).Where(g=>BoardGameplayRules.IsBoardMode(g.ModeTag)).ToList());
+        return RedirectToAction("Index","GameCatalog",new{area="AkibaQuiz.Api"});
     }
     [HttpGet]
     [Admin("AkibaQuizz/BoardGameplay/Edit","AkibaQuizzBoardGameplayEdit")]

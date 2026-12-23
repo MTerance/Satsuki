@@ -12,14 +12,8 @@
 <div class="akiba-admin">
     @await Html.PartialAsync("../Shared/AkibaAdmin/_PageHeader.cshtml",new PageHeaderVm{Title=Model.Name,Subtitle="Validation et publication — "+Model.ModeTag+" · brouillon r"+Model.GameRevision})
     <div class="d-flex flex-wrap gap-2 mb-3">
-        <a class="btn btn-outline-secondary" href="@Url.Action("Index","GamePublicationCatalog",new{area})">Toutes les publications</a>
+        <a class="btn btn-outline-secondary" href="@Url.Action("Index","GamePublicationCatalog",new{area})">Retour aux jeux Arcade</a>
         <a class="btn btn-outline-secondary" href="@Url.Action("Review","GamePublicationCatalog",new{area,id=Model.GameId})">Relancer la validation</a>
-        @if(Model.ModeTag!="ARCADE")
-        {
-            <a class="btn btn-outline-secondary" href="@Url.Action("Edit","BoardGameplayCatalog",new{area,id=Model.GameId})">Cases et banque</a>
-            <a class="btn btn-outline-secondary" href="@Url.Action("Edit","BoardRuleCatalog",new{area,id=Model.GameId})">Règles</a>
-            <a class="btn btn-outline-secondary" href="@Url.Action("Edit","BoardDraft",new{area,id=Model.GameId})">Réglages</a>
-        }
     </div>
     @if(TempData["PublicationMessage"] is string message){<div class="alert alert-success" role="status">@message</div>}
     @if(ViewData["PublishError"] is string fail){<div class="alert alert-danger" role="alert">@fail</div>}

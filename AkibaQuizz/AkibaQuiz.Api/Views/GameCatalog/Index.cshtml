@@ -4,7 +4,7 @@
 @model GameCatalogIndexVm
 
 @{
-    ViewData["Title"] = "Catalogue des quiz";
+    ViewData["Title"] = "Game Studio — Jeux";
     const string area = "AkibaQuiz.Api";
     var modeTags = new[] { GameModeTags.Arcade, GameModeTags.Rush, GameModeTags.Quest };
     var catalogUrl = Url.Action("Index", "GameCatalog", new { area });
@@ -15,7 +15,7 @@
 
 <div class="akiba-admin" id="akiba-game-catalog">
     @await Html.PartialAsync("../Shared/AkibaAdmin/_PageHeader.cshtml",
-        new PageHeaderVm { Title = "Catalogue des quiz", Subtitle = "Arcade, Akiba Rush et Akiba Quest" })
+        new PageHeaderVm { Title = "Game Studio — Jeux", Subtitle = "Créer, modifier et publier des jeux Arcade, Rush et Quest" })
 
     @if (TempData["Notice"] is string notice)
     {
@@ -110,8 +110,12 @@
                                         {
                                             var editUrl = game.ModeTag == GameModeTags.Arcade
                                                 ? Url.Action("GameEditor", "QuizStudio", new { area, id = game.Id })
-                                                : Url.Action("Edit", "BoardDraft", new { area, id = game.Id });
-                                            <a class="akiba-btn akiba-btn-secondary" href="@editUrl">Modifier</a>
+                                                : Url.Action("Edit", "BoardGameplayCatalog", new { area, id = game.Id });
+                                            <a class="akiba-btn akiba-btn-secondary" href="@editUrl">Ouvrir</a>
+                                            @if(game.ModeTag == GameModeTags.Arcade)
+                                            {
+                                                <a class="akiba-btn akiba-btn-secondary" href="@Url.Action("Review","GamePublicationCatalog",new{area,id=game.Id})">Valider / publier</a>
+                                            }
                                         }
                                         else
                                         {

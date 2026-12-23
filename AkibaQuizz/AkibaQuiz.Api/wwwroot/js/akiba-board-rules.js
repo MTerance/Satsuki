@@ -1,8 +1,8 @@
-const root=document.getElementById("board-rule-editor");
-if(root){
+export function initializeBoardRules(root){
+    if(!root)throw Error("Éditeur de règles absent.");
     const $=id=>document.getElementById("br-"+id);
     const form=$("form");
-    let editor=null, draft=null, names=new Map(), page=1, total=0, search="", loading=false, saving=false;
+    let editor=null, draft=null, names=new Map(), page=1, total=0, search="", loading=false, saving=false, baseline=null;
     const element=(tag,txt,cls)=>{
         const el=document.createElement(tag);if(txt!==undefined)el.textContent=txt;
         if(cls)el.className=cls;return el;
@@ -148,6 +148,7 @@ if(root){
         $("rebase-row").hidden=!data.needsRebase;$("rebase").checked=false;
         $("editable").disabled=!data.canSave;
         renderObjects();renderDuel();renderRewards();
+        baseline=data.canSave?JSON.stringify(makePayload()):null;reflect();
     }
     function pageButtons(){
         $("prev").disabled=loading||page<=1;
@@ -214,6 +215,9 @@ if(root){
                 questProgress:rush?null:{arrivalRewardsByRank:arrivalValues()}
             }};
     }
+    function isDirty(){if(saving)return true;if(!editor?.canSave||baseline===null)return false;try{return JSON.stringify(makePayload())!==baseline;}catch{return true;}}
+    function reflect(){if($("dirty"))$("dirty").textContent=isDirty()?"Modifications non enregistrées":editor?.saved?"Règles enregistrées":"Règles à enregistrer";}
+    for(const event of ["input","change","click"])form.addEventListener(event,reflect);
     form.addEventListener("submit",async event=>{
         event.preventDefault();
         if(saving||!editor?.canSave||!form.reportValidity())return;
@@ -237,13 +241,15 @@ if(root){
             render(data);status("Règles enregistrées · révision "+data.saved.revision+".");
             if(data.canSave)await find(page,search);
         }catch(e){status(e.message,true);}
-        finally{saving=false;$("editable").disabled=!editor?.canSave;}
+        finally{saving=false;$("editable").disabled=!editor?.canSave;reflect();}
     });
-    (async()=>{
+    const ready=(async()=>{
         try{
             const data=await request(root.dataset.data);render(data);
             status(data.canSave?"Règles chargées.":"Lecture seule : enregistrer les cases à jour en premier.");
             if(data.canSave)await find(1,"");
         }catch(e){status(e.message,true);}
     })();
+    return {ready,isBusy:()=>saving||loading,isDirty};
 }
+

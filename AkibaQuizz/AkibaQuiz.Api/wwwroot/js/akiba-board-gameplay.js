@@ -1,4 +1,7 @@
 import {StudioMap,validateStudioPlan,displayedKind} from './akiba-game-studio-map.js';
+import {initializeStudioSettings} from './akiba-studio-settings.js';
+import {initializeBoardRules} from './akiba-board-rules.js';
+import {renderStudioReview} from './akiba-studio-review.js';
 // Group by underlying QA/QCM, including wrapped challenges. A case never gets
 // the same underlying question twice in generated sequences.
 function bankIdentity(entry,id){
@@ -87,14 +90,70 @@ function restore(state){
  eventBankRefs=new Map(d.eventBank.map(r=>[refValue(r),r]));
  lastState=state;invalidatePreview();list();orphans();renderCell();renderBank();stageRows();renderGlobal();renderEventSources();updateDirty();refreshVisual();
 }
+const sectionTabs=["settings","map","bank","events","quest","rules","controls"];
+let activePanel=null,sectionBusy=false;
+const external=t=>t==="settings"||t==="rules";
 function showTab(next){
  if(next==="quest"&&editor?.game.modeTag!=="AKIBA_QUEST")next="map";
  tab=next;
- for(const t of ["map","bank","events","quest","controls"]){
+ for(const t of sectionTabs){
   $("panel-"+t).hidden=t!==next;$("tab-"+t).setAttribute("aria-pressed",String(t===next));
+ }
+ if(root.dataset.settings){
+  const local=!external(next)&&(next!=="controls"||dirty);
+  $("board-details").hidden=!local;$("rebase").hidden=!local||!editor?.needsRebase;
+  for(const key of ["submit","undo","redo"])$(key).hidden=!local;
+  $("section-discard").hidden=!external(next);$("dirty").hidden=external(next);
+  if(editor)$("game-name").textContent=editor.game.name;
  }
  if(next==="map"){studio.resize();refreshVisual();}
 }
+
+async function loadSection(next){
+ const host=$("panel-"+next);host.replaceChildren(el("p","Chargement…"));activePanel=null;
+ const response=await fetch(url(next),{credentials:"same-origin",cache:"no-store"});
+ if(!response.ok)throw Error("Section indisponible (HTTP "+response.status+").");
+ const html=await response.text();
+ // Razor partial from this same-origin authenticated route; user values are Razor-escaped.
+ const template=document.createElement("template");template.innerHTML=html;
+ const expected=next==="settings"?"#boardDraftForm":"#board-rule-editor";
+ if(!template.content.querySelector(expected))throw Error("Réponse inattendue. Vérifiez la connexion.");
+ host.replaceChildren(template.content);
+ if(next==="settings")activePanel=initializeStudioSettings(host,async()=>{
+  try{const data=await get("data",{id});loadEditor(data);status("Réglages enregistrés. Vérifiez les cases si une réassociation est requise.");}
+  catch(e){status("Réglages enregistrés, mais rechargement impossible. Actualisez Game Studio.",true);$("editor").inert=true;throw e;}
+ });
+ else {activePanel=initializeBoardRules(host.querySelector(expected));await activePanel.ready;}
+}
+async function refreshReview(){
+ if(sectionBusy)return;
+ if(dirty){
+  $("review").replaceChildren(el("p","Modifications non enregistrées : seuls les contrôles locaux sont disponibles. Enregistrez les cases pour valider et publier."));
+  $("local-controls").open=true;return;
+ }
+ sectionBusy=true;$("review-refresh").disabled=true;
+ try{await renderStudioReview(root,$("review"),navigate,root.querySelector('input[name="__RequestVerificationToken"]').value,locked=>{sectionBusy=locked;$("review-refresh").disabled=locked;});}
+ finally{sectionBusy=false;$("review-refresh").disabled=false;}
+}
+async function navigate(next,focusId=null){
+ if(!sectionTabs.includes(next)||busy||sectionBusy||activePanel?.isBusy())return;
+ if(next==="quest"&&editor?.game.modeTag!=="AKIBA_QUEST")return;
+ if(["bank","events","quest"].includes(next)&&!editor?.board){status("Sélectionnez un plateau avant de configurer cette section.",true);return;}
+ if(next!==tab){
+  if(external(tab)&&activePanel?.isDirty()){status("Enregistrez les modifications de cette section avant de continuer, ou annulez-les explicitement.",true);return;}
+  if(dirty&&external(next)){status("Enregistrez les cases avant de continuer : leurs modifications ne seront pas perdues.",true);return;}
+  if(external(tab)){$("panel-"+tab).replaceChildren();activePanel=null;}
+ }
+ showTab(next);
+ if(external(next)&&!activePanel){
+  sectionBusy=true;
+  try{await loadSection(next);}
+  catch(e){$("panel-"+next).replaceChildren(el("p",e.message));status(e.message,true);}
+  finally{sectionBusy=false;}
+ }else if(next==="controls"){await refreshReview();}
+ if(focusId){const target=document.getElementById(focusId);if(target){target.scrollIntoView?.({block:"center"});target.focus?.();}}
+}
+
 function setTool(t){
  tool=t;if(t!=="pan")inspectorMode=t==="multi"?"bulk":"single";
  if(t==="select"){multi.clear();invalidatePreview();if(editor)renderBulk();}
@@ -156,10 +215,14 @@ async function loadPlan(d){
 function renderChecks(id,notify=null){
  const select=$(id),host=$(id+"-cards");host.replaceChildren();
  for(const o of select.options){
-  const row=el("label");row.className="gs-choice";
+  const row=el("label");row.className=id==="global-events"?"gs-event-card":"gs-choice";
   const cb=el("input");cb.type="checkbox";cb.checked=o.selected;cb.disabled=select.disabled||!editable();
   cb.onchange=()=>{o.selected=cb.checked;if(notify)notify();};
-  row.append(cb,el("span",o.textContent));host.append(row);
+  if(id==="global-events"){
+   const item=(editor.mechanics??[]).find(x=>refValue(x)===o.value);
+   const desc=el("span");desc.append(el("strong",item?.name??o.textContent),el("small",item?(item.cellAllowed?"Hors case et sur case":"Hors case")+" · r"+item.revision:"Révision à revoir"));
+   row.append(cb,desc);
+  }else row.append(cb,el("span",o.textContent));host.append(row);
  }
  if(!select.options.length)host.append(el("p","Aucun résultat."));
 }
@@ -266,7 +329,7 @@ function addToCell(ids){
 
 function neutral(cellId){return {cellId,kind:"Neutral",challengeIds:[],exhaustion:"Neutral",maxActivations:null,effect:null};}
 function active(){return cells.get(selected)??neutral(selected);}
-function editable(){return editor&&!editor.game.isArchived&&!busy;}
+function editable(){return editor&&!!editor.board&&!editor.game.isArchived&&!busy;}
 function canConfigure(p){return p&&p.role!=="Start"&&!(p.role==="Finish"&&editor.game.modeTag==="AKIBA_QUEST");}
 function cellName(p){return (p.label||p.cellId)+" · "+({Normal:"Normale",Start:"Départ",Finish:"Arrivée"}[p.role]??p.role);}
 function list(){
@@ -418,10 +481,12 @@ function loadEditor(d){
   +(d.finishCellId?" · Arrivée "+(d.cells.find(c=>c.cellId===d.finishCellId)?.label||d.finishCellId):"")+" · Jeu révision "+d.game.draftRevision+" · "+(d.saved?"Brouillon fonctionnel révision "+d.saved.revision:"Nouveau brouillon");
  $("issues").replaceChildren(...d.issues.map(x=>el("li",x)));
  $("rebase").hidden=!d.needsRebase;$("confirm").checked=false;
- $("editor").hidden=!d.board;$("submit").disabled=d.game.isArchived||!d.board;
+ $("editor").hidden=false;
+ if(root.dataset.settings)for(const t of ["bank","events","quest"])$("tab-"+t).disabled=!d.board;
+ $("submit").disabled=d.game.isArchived||!d.board;
  $("board-details").open=!d.board;$("tab-quest").hidden=d.game.modeTag!=="AKIBA_QUEST";$("finish-legend").hidden=d.game.modeTag!=="AKIBA_QUEST";
  list();orphans();renderCell();stageRows();renderGlobal();renderBank();renderEventSources();
- lastState=baseState=snapshot();updateDirty();setTool("select");showTab(same?tab:"map");loadPlan(d);
+ lastState=baseState=snapshot();updateDirty();setTool("select");showTab(root.dataset.settings?tab:(same?tab:"map"));loadPlan(d);
  status(d.game.isArchived?"Jeu archivé : lecture seule.":"Brouillon chargé.");
 }
 async function boards(page){
@@ -557,13 +622,23 @@ $("submit").onclick=run(async()=>{
   const r=await fetch(url("save",{id}),{method:"POST",body:form,credentials:"same-origin",headers:{Accept:"application/json"}});
   const data=await r.json().catch(()=>({}));if(!r.ok)throw Error(data.error??"HTTP "+r.status);
   busy=false;loadEditor(data);status("Brouillon fonctionnel enregistré.");
+  if(root.dataset.settings&&tab==="controls")await refreshReview();
  }finally{busy=false;$("editor").inert=false;$("submit").disabled=editor.game.isArchived||!editor.board;}
 });
 function locate(){
  const p=plan?.cells.find(c=>c.cellId===selected);if(!p)return;
  $("level").value=p.level;$("type-filter").value="*";studio.setOptions({level:p.level,kind:"*"});studio.focus(selected);
 }
-for(const t of ["map","bank","events","quest","controls"])$("tab-"+t).onclick=()=>showTab(t);
+for(const t of sectionTabs)$("tab-"+t).onclick=()=>root.dataset.settings?navigate(t):showTab(t);
+if(root.dataset.settings){
+ $("review-refresh").onclick=refreshReview;
+ $("configure-steps").onclick=()=>navigate("settings","addQuestPair");
+ $("section-discard").onclick=run(async()=>{
+  if(sectionBusy||activePanel?.isBusy()||!external(tab))return;
+  if(activePanel?.isDirty()&&!confirm("Annuler les modifications non enregistrées de cette section ?"))return;
+  sectionBusy=true;try{await loadSection(tab);status("Section rechargée.");}finally{sectionBusy=false;}
+ });
+}
 for(const t of ["select","multi","pan"])$("tool-"+t).onclick=()=>setTool(t);
 $("go-bank").onclick=()=>showTab("bank");
 $("level").onchange=() => studio.setOptions({level:$("level").value});
@@ -598,11 +673,14 @@ $("bulk-paste").onclick=run(async()=>{
 });
 $("undo").onclick=()=>{if(editable()&&history.length){future.push(lastState);restore(history.pop());status("Modification annulée localement.");}};
 $("redo").onclick=()=>{if(editable()&&future.length){history.push(lastState);restore(future.pop());status("Modification rétablie localement.");}};
-window.addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue="";}});
+window.addEventListener("beforeunload",e=>{if(dirty||busy||sectionBusy||activePanel?.isDirty()){e.preventDefault();e.returnValue="";}});
 run(async()=>{
  categories=await get("categories");
  $("bank-category").replaceChildren(opt("","Toutes"),...categories.map(x=>opt(x.id,x.name)));
  const d=await get("data",{id});loadEditor(d);
  await boards(1);await challenges(1);if(d.board)await changeBankSource();
+ if(root.dataset.settings){
+  const requested=new URL(location.href).searchParams.get("section");if(sectionTabs.includes(requested))await navigate(requested);
+ }
 })();
 }

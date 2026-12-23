@@ -24,7 +24,7 @@ public sealed class BoardDraftController(
 
     [HttpGet]
     [Admin("AkibaQuiz/Studio/BoardDraft", "AkibaQuizzBoardDraftEdit")]
-    public async Task<IActionResult> Edit(long? id, string? modeTag, CancellationToken ct)
+    public async Task<IActionResult> Edit(long? id, string? modeTag, CancellationToken ct, bool panel = false)
     {
         if (!await authorizationService.AuthorizeAsync(User, QuizPermissions.ManageQuizGames))
             return Forbid();
@@ -34,6 +34,7 @@ public sealed class BoardDraftController(
 
         if (id is null)
         {
+            if (panel) return BadRequest();
             if (!IsBoardMode(modeTag))
                 return BadRequest("Choisir Akiba Rush ou Akiba Quest.");
 
@@ -52,7 +53,8 @@ public sealed class BoardDraftController(
                 return BadRequest("Utiliser l'éditeur Arcade pour ce mode.");
 
             var board = GetBoard(draft);
-            return View(new BoardDraftVm
+            if (!panel) return RedirectToAction("Edit","BoardGameplayCatalog",new{area="AkibaQuiz.Api",id,section="settings"});
+            return PartialView("_SettingsForm",new BoardDraftVm
             {
                 Id = draft.Game.Id,
                 ModeTag = draft.Game.ModeTag,
@@ -86,7 +88,7 @@ public sealed class BoardDraftController(
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Admin("AkibaQuiz/Studio/SaveBoardDraft", "AkibaQuizzBoardDraftSave")]
-    public async Task<IActionResult> Save([FromForm] BoardDraftVm model, CancellationToken ct)
+    public async Task<IActionResult> Save([FromForm] BoardDraftVm model, CancellationToken ct, [FromForm] bool studio = false)
     {
         if (!await authorizationService.AuthorizeAsync(User, QuizPermissions.ManageQuizGames))
             return Forbid();
@@ -132,7 +134,7 @@ public sealed class BoardDraftController(
             ModelState.AddModelError("", "Le nombre de joueurs est obligatoire.");
 
         if (!ModelState.IsValid)
-            return InvalidForm(model);
+            return InvalidForm(model, studio);
 
         try
         {
@@ -188,12 +190,13 @@ public sealed class BoardDraftController(
             var result = await games.SaveAsync(model.Id, request,
                 User.Identity?.Name ?? User.FindFirstValue(ClaimTypes.NameIdentifier)
                     ?? "UnknownAuthenticatedUser", ct);
-            return RedirectToAction(nameof(Edit), new { area = "AkibaQuiz.Api", id = result.Game.Id });
+            if(studio) return new JsonResult(new { id = result.Game.Id, revision = result.Game.DraftRevision });
+            return RedirectToAction("Edit","BoardGameplayCatalog",new { area = "AkibaQuiz.Api", id = result.Game.Id });
         }
         catch (ApiValidationException ex)
         {
             ModelState.AddModelError("", ex.Message);
-            return InvalidForm(model);
+            return InvalidForm(model, studio);
         }
         catch (ApiConflictException ex)
         {
@@ -209,8 +212,9 @@ public sealed class BoardDraftController(
         }
     }
 
-    private ViewResult InvalidForm(BoardDraftVm model)
+    private IActionResult InvalidForm(BoardDraftVm model,bool studio)
     {
+        if(studio)return BadRequest(new{error=string.Join(" ",ModelState.Values.SelectMany(v=>v.Errors).Select(e=>string.IsNullOrWhiteSpace(e.ErrorMessage)?"Valeur invalide.":e.ErrorMessage))});
         var result = View("Edit", model);
         result.StatusCode = 400;
         return result;

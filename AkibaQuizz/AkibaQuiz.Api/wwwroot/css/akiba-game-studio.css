@@ -62,3 +62,25 @@
 @media(max-width:1000px){.gs-workspace{grid-template-columns:minmax(0,1fr) minmax(225px,285px)}.gs-bank{grid-column:1/-1;min-height:0;max-height:none}.gs-quick-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));max-height:145px}.gs-sidebar{max-height:none;min-height:0}.gs-map canvas{height:540px}}
 @media(max-width:650px){.gs-workspace{display:flex;flex-direction:column}.gs-workspace>*{width:100%}.gs-map canvas{height:440px}.gs-content{padding:12px}.gs-header{align-items:flex-start}.gs-tabs button,.gs-tabs a{padding:7px 8px}.gs-map-controls button{padding:5px}.gs-statusbar{flex-wrap:wrap}}
 .gs-alternative{padding:9px 0;margin:6px 0 12px;border-top:1px solid var(--gs-border);border-bottom:1px solid var(--gs-border)}.gs-alternative summary{color:var(--gs-accent);margin-bottom:6px;font-size:12px}
+/* Game Studio 2.0 — compact configuration cards; same visual language as the map. */
+.gs-form-card{background:#192b43;border:1px solid var(--gs-border);border-radius:8px;padding:14px;min-width:0;margin:0 0 12px}
+.gs-settings-grid,.gs-rules-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;min-width:0}
+.gs-settings-grid>.gs-form-card:last-child,.gs-wide{grid-column:1/-1}
+.gs-settings-grid .gs-form-card,.gs-rules-grid .gs-form-card{margin:0}
+.gs-settings-grid{margin-bottom:14px}.gs-rules-grid{border:0;padding:0}
+.gs-review-summary h3,.gs-form-card h3{margin:0 0 10px}
+.gs-stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(108px,1fr));gap:8px}
+.gs-stat{background:#101d31;border:1px solid #3b5068;border-radius:6px;padding:10px}
+.gs-stat strong,.gs-stat small{display:block}.gs-stat strong{font-size:21px;color:#e5edf8}
+.gs-issue{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--gs-border)}
+.gs-issue>div{flex:1;min-width:0}.gs-issue p{margin:4px 0 0;overflow-wrap:anywhere}
+.gs-issue-error strong{color:#ffabb2}.gs-local-controls{color:var(--gs-muted);padding:10px}
+.gs-event-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin:12px 0}
+.gs-event-card{display:flex;align-items:flex-start;gap:10px;padding:14px;border:1px solid #425873;border-radius:8px;background:#1e3049;cursor:pointer}
+.gs-event-card:has(input:checked){border-color:var(--gs-accent);background:#19384b}.gs-event-card input{margin-top:4px;flex:none}
+.gs-event-card:hover{background:#2a405b}.gs-event-card strong,.gs-event-card small{display:block;overflow-wrap:anywhere}
+.gs-studio #bg-panel-rules #board-rule-editor{background:transparent;padding:0}
+.gs-studio #br-context{font-size:12px;color:var(--gs-muted);overflow-wrap:anywhere}
+.gs-studio .text-danger{color:#ffabb2!important}
+@media(max-width:850px){.gs-settings-grid,.gs-rules-grid{grid-template-columns:1fr}}
+@media(max-width:520px){.gs-issue{align-items:flex-start;flex-direction:column}}

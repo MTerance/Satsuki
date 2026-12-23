@@ -76,7 +76,7 @@ namespace AkibaQuiz.Api.Navigation
                     // ==================================
 
                     menu.Add(
-                        _localizer["Catalogue des quiz"],
+                        _localizer["Game Studio — Jeux"],
                         "3",
                         item => item
                             .Action(
@@ -112,30 +112,10 @@ namespace AkibaQuiz.Api.Navigation
                             .Permission(QuizPermissions.ViewQuizCatalog));
 
                     menu.Add(
-                        _localizer["Game Studio — Rush / Quest"],
-                        "3.8",
-                        item => item
-                            .Action("Index", "BoardGameplayCatalog", new { area = "AkibaQuiz.Api" })
-                            .Permission(QuizPermissions.ManageQuizGames));
-
-                    menu.Add(
                         _localizer["Mécaniques de plateau"],
                         "3.9",
                         item => item
                             .Action("Index", "BoardMechanicCatalog", new { area = "AkibaQuiz.Api" })
-                            .Permission(QuizPermissions.ManageQuizGames));
-
-                    menu.Add(
-                        _localizer["Règles de plateau"],
-                        "3.95",
-                        item => item
-                            .Action("Index", "BoardRuleCatalog", new { area = "AkibaQuiz.Api" })
-                            .Permission(QuizPermissions.ManageQuizGames));
-
-                    menu.Add(
-                        _localizer["Publications des jeux"],
-                        "3.97",
-                        item => item.Action("Index", "GamePublicationCatalog", new { area = "AkibaQuiz.Api" })
                             .Permission(QuizPermissions.ManageQuizGames));
 
                     // 4. CATEGORIES ET TAGS

@@ -8,6 +8,11 @@
 @await Html.PartialAsync("../Shared/AkibaAdmin/_AdminResources.cshtml", new AdminResourcesVm { LoadJavaScript = false })
 <div class="akiba-admin gs-studio" id="board-gameplay"
      data-id="@Model.Game.Id"
+     data-settings="@Url.Action("Edit","BoardDraft",new{area,id=Model.Game.Id,panel=true})"
+     data-rules="@Url.Action("Edit","BoardRuleCatalog",new{area,id=Model.Game.Id,panel=true})"
+     data-publication="@Url.Action("Data","GamePublicationCatalog",new{area,id=Model.Game.Id})"
+     data-publish="@Url.Action("Publish","GamePublicationCatalog",new{area,id=Model.Game.Id})"
+     data-download="@Url.Action("Download","GamePublicationCatalog",new{area,id=Model.Game.Id})"
      data-data="@Url.Action("Data","BoardGameplayCatalog",new{area})"
      data-boards="@Url.Action("Boards","BoardGameplayCatalog",new{area})"
      data-challenges="@Url.Action("Challenges","BoardGameplayCatalog",new{area})"
@@ -20,13 +25,14 @@
 
     @Html.AntiForgeryToken()
     <header class="gs-header">
-        <div><a href="@Url.Action("Index","BoardGameplayCatalog",new{area})" class="gs-back">← Mes jeux Rush / Quest</a>
-        <h1>@Model.Game.Name</h1><p>@(Model.Game.ModeTag=="AKIBA_QUEST"?"Akiba Quest":"Akiba Rush") · Game Studio</p></div>
+        <div><a href="@Url.Action("Index","GameCatalog",new{area})" class="gs-back">← Mes jeux</a>
+        <h1 id="bg-game-name">@Model.Game.Name</h1><p>@(Model.Game.ModeTag=="AKIBA_QUEST"?"Akiba Quest":"Akiba Rush") · Game Studio</p></div>
         <div class="gs-actions">
             <button type="button" class="btn btn-outline-secondary" id="bg-undo" disabled>↶ Annuler</button>
             <button type="button" class="btn btn-outline-secondary" id="bg-redo" disabled>↷ Rétablir</button>
-            <button type="button" class="btn btn-primary" id="bg-submit" disabled>Enregistrer</button>
-            <a class="btn btn-outline-primary" href="@Url.Action("Review","GamePublicationCatalog",new{area,id=Model.Game.Id})">Valider / publier</a>
+            <button type="button" class="btn btn-primary" id="bg-submit" disabled>Enregistrer les cases</button>
+            <button type="button" class="btn btn-outline-secondary" id="bg-section-discard" hidden>Recharger la section</button>
+            
         </div>
     </header>
     <div class="gs-statusbar"><span id="bg-status" role="status" aria-live="polite">Chargement…</span><strong id="bg-dirty"></strong></div>
@@ -41,14 +47,16 @@
         <label for="bg-confirm">Je confirme la réassociation aux révisions affichées, après vérification des cases et objectifs.</label></div>
     <div id="bg-editor" hidden>
         <nav class="gs-tabs" aria-label="Configuration du jeu">
+            <button type="button" id="bg-tab-settings" aria-pressed="false">Réglages</button>
             <button type="button" id="bg-tab-map" aria-pressed="true">Plateau</button>
             <button type="button" id="bg-tab-bank" aria-pressed="false">Banque <span id="bg-bank-badge"></span></button>
             <button type="button" id="bg-tab-events" aria-pressed="false">Événements</button>
             <button type="button" id="bg-tab-quest" aria-pressed="false">Objectifs Quest</button>
-            <button type="button" id="bg-tab-controls" aria-pressed="false">Contrôles <span id="bg-issue-count"></span></button>
-            <a href="@Url.Action("Edit","BoardDraft",new{area,id=Model.Game.Id})">Réglages ↗</a>
-            <a href="@Url.Action("Edit","BoardRuleCatalog",new{area,id=Model.Game.Id})">Règles ↗</a>
+            <button type="button" id="bg-tab-rules" aria-pressed="false">Règles</button>
+            <button type="button" id="bg-tab-controls" aria-pressed="false">Validation et publication <span id="bg-issue-count"></span></button>
         </nav>
+        <section id="bg-panel-settings" class="gs-content" hidden></section>
+        <section id="bg-panel-rules" class="gs-content" hidden></section>
         <section id="bg-panel-map">
             <div class="gs-toolbar" aria-label="Outils du plateau">
                 <div class="gs-tools">
@@ -196,7 +204,7 @@
         <section id="bg-panel-events" class="gs-content" hidden>
                 <h2 class="akiba-section-title">Événements dynamiques du jeu</h2>
                 <label for="bg-global-events">Activer les configurations hors case (sélection multiple)</label>
-                <select hidden aria-hidden="true" tabindex="-1" id="bg-global-events" class="form-select" multiple size="7"></select><div class="gs-checklist" id="bg-global-events-cards"></div>
+                <select hidden aria-hidden="true" tabindex="-1" id="bg-global-events" class="form-select" multiple size="7"></select><div class="gs-event-grid" id="bg-global-events-cards"></div>
                 <p class="small">Les événements sur case sont associés séparément aux cases. Les révisions obsolètes doivent être décochées et remplacées.</p>
                 <h3 class="h6">Source des épreuves des événements sélectionnés</h3>
                 <div id="bg-event-sources"></div>
@@ -204,13 +212,15 @@
         </section>
         <section id="bg-panel-quest" class="gs-content" hidden><div id="bg-quest">
                 <h2 class="akiba-section-title">Objectifs Quest</h2>
-                <p>Associez les étapes définies dans les réglages du jeu à une case normale et à un code de jeton commun à la collecte et au déblocage.</p>
+                <p>Associez les étapes à une case normale et utilisez le même code de jeton pour la collecte et le déblocage.</p>
+                <button type="button" id="bg-configure-steps" class="btn btn-outline-secondary mb-3">Définir les étapes Quest</button>
                 <div id="bg-stages"></div>
 
         </div></section>
         <section id="bg-panel-controls" class="gs-content" hidden>
-            <h2>Contrôles du brouillon</h2><p id="bg-stats"></p><p id="bg-local-warnings"></p>
-            <h3>Dernière validation serveur</h3><ul id="bg-issues"></ul><div id="bg-orphans"></div>
+            <div class="gs-panel-head"><h2>Validation et publication</h2><button id="bg-review-refresh" type="button" class="btn btn-outline-secondary">Relancer la validation</button></div>
+            <div id="bg-review" aria-live="polite"></div>
+            <details class="gs-local-controls" id="bg-local-controls"><summary>Contrôles de configuration des cases</summary><p id="bg-stats"></p><p id="bg-local-warnings"></p><ul id="bg-issues"></ul><div id="bg-orphans"></div></details>
         </section>
     </div>
 </div>

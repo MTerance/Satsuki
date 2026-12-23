@@ -14,7 +14,7 @@ namespace AkibaQuiz.Api.Controllers;
 
 [Authorize]
 [ResponseCache(Duration=0,Location=ResponseCacheLocation.None,NoStore=true)]
-public sealed class BoardRuleCatalogController(IBoardRuleService rules,IMultimodeGameService games,
+public sealed class BoardRuleCatalogController(IBoardRuleService rules,
     IAuthorizationService authorization):Controller
 {
     private static readonly JsonSerializerOptions Options=new(JsonSerializerDefaults.Web)
@@ -26,15 +26,16 @@ public sealed class BoardRuleCatalogController(IBoardRuleService rules,IMultimod
     public async Task<IActionResult> Index(CancellationToken ct)
     {
         if(!await Allowed())return Forbid();
-        return View((await games.GetAllAsync(false,ct)).Where(g=>BoardGameplayRules.IsBoardMode(g.ModeTag)).ToList());
+        return RedirectToAction("Index","GameCatalog",new{area="AkibaQuiz.Api"});
     }
     [HttpGet]
     [Admin("AkibaQuizz/BoardRules/Edit","AkibaQuizzBoardRulesEdit")]
-    public async Task<IActionResult> Edit(long id,CancellationToken ct)
+    public async Task<IActionResult> Edit(long id,CancellationToken ct,bool panel=false)
     {
         if(!await Allowed())return Forbid();
         if(!ModelState.IsValid)return BadRequest();
-        try{var editor=await rules.GetAsync(id,ct);return editor is null?NotFound():View(editor);}
+        try{var editor=await rules.GetAsync(id,ct);if(editor is null)return NotFound();
+            return panel?PartialView("_StudioRules",editor):RedirectToAction("Edit","BoardGameplayCatalog",new{area="AkibaQuiz.Api",id,section="rules"});}
         catch(ApiValidationException ex){return BadRequest(ex.Message);}
         catch(ApiConflictException ex){return Conflict(ex.Message);}
         catch(KeyNotFoundException){return NotFound();}

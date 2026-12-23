@@ -265,8 +265,10 @@ public sealed class MvpDAdminTests
         var repo = new Repository();
         var service = new MultimodeGameService(repo);
         var first = await service.SaveAsync(null, Seed(GameModeTags.Quest), "seed", Ct);
-        var controller = AttachUser(new BoardDraftController(service, new PermissionStub(true, true)));
-        var view = Assert.IsType<ViewResult>(await controller.Edit(first.Game.Id, null, Ct));
+        // The studio redirect, settings partial and save each authorize independently.
+        var controller = AttachUser(new BoardDraftController(service, new PermissionStub(true, true, true)));
+        Assert.IsType<RedirectToActionResult>(await controller.Edit(first.Game.Id, null, Ct));
+        var view = Assert.IsType<PartialViewResult>(await controller.Edit(first.Game.Id, null, Ct, panel:true));
         var input = Assert.IsType<BoardDraftVm>(view.ViewData!.Model);
         Assert.Equal("collect", Assert.Single(input.Stages).Kind);
         var form = Form(GameModeTags.Quest, first.Game.Id, first.Game.DraftRevision);

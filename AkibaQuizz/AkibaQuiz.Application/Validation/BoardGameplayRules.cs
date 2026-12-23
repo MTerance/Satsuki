@@ -133,7 +133,7 @@ public static class BoardGameplayRules
             {
                 if(editor.Cells.Count(c=>c.Role=="Finish")!=1)issues.Add("Quest nécessite exactement une arrivée.");
                 if(!editor.QuestStages.Any(s=>s.Kind=="collect")||!editor.QuestStages.Any(s=>s.Kind=="unlock"))
-                    issues.Add("Prévoir les étapes de collecte et de déblocage Quest.");
+                    issues.Add("Définir au moins une étape de collecte et une étape de déblocage dans les réglages Quest, puis les affecter aux cases.");
                 foreach(var s in editor.QuestStages.Where(s=>!config.QuestBindings.Any(b=>b.StageId==s.Id)))
                     issues.Add($"Étape non affectée : {s.Label??s.Id}.");
                 foreach(var b in config.QuestBindings)

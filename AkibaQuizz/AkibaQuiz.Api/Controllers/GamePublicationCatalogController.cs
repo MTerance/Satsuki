@@ -21,7 +21,7 @@ public sealed class GamePublicationCatalogController(IGamePublicationService pub
     public async Task<IActionResult> Index(CancellationToken ct)
     {
         if(!await Allowed())return Forbid();
-        return View((await games.GetAllAsync(false,ct)).ToList());
+        return RedirectToAction("Index","GameCatalog",new{area="AkibaQuiz.Api",modeTag="ARCADE"});
     }
 
     [HttpGet]
@@ -36,23 +36,45 @@ public sealed class GamePublicationCatalogController(IGamePublicationService pub
     }
     private async Task<IActionResult> ReviewCore(long id,CancellationToken ct)
     {
+        var game=await games.GetByIdAsync(id,ct);
+        if(game is null)return NotFound();
+        if(game.Game.ModeTag is "AKIBA_RUSH" or "AKIBA_QUEST")
+            return RedirectToAction("Edit","BoardGameplayCatalog",new{area="AkibaQuiz.Api",id,section="controls"});
         var report=await publications.ValidateAsync(id,ct);
         if(report is null)return NotFound();
         ViewData["History"]=(await publications.ListAsync(id,1,100,false,ct)).Items;
         return View("Review",report);
     }
 
+    [HttpGet]
+    [Admin("AkibaQuizz/Publications/Data","AkibaQuizzPublicationData")]
+    public async Task<IActionResult> Data(long id,CancellationToken ct)
+    {
+        if(!await Allowed())return Forbid();
+        if(id<=0||!ModelState.IsValid)return BadRequest();
+        try
+        {
+            var report=await publications.ValidateAsync(id,ct);
+            if(report is null)return NotFound();
+            var history=(await publications.ListAsync(id,1,100,false,ct)).Items;
+            return new JsonResult(new{report,history},new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web));
+        }
+        catch(ApiValidationException e){return BadRequest(new{error=e.Message});}
+        catch(ApiConflictException e){return Conflict(new{error=e.Message});}
+    }
+
     [HttpPost]
     [ValidateAntiForgeryToken]
     [RequestSizeLimit(16384)]
     [Admin("AkibaQuizz/Publications/Publish","AkibaQuizzPublicationPublish")]
-    public async Task<IActionResult> Publish(long id,[FromForm]string expectedFingerprint,[FromForm]bool confirm,CancellationToken ct)
+    public async Task<IActionResult> Publish(long id,[FromForm]string expectedFingerprint,[FromForm]bool confirm,CancellationToken ct,[FromForm]bool studio=false)
     {
         if(!await Allowed())return Forbid();
         if(id<=0||!confirm||!ModelState.IsValid)return BadRequest("Confirmation et empreinte requises.");
         try
         {
             var result=await publications.PublishAsync(id,new PublishGameRequest{ExpectedFingerprint=expectedFingerprint},ct);
+            if(studio)return new JsonResult(new{created=result.Created,version=result.Publication.Version});
             TempData["PublicationMessage"]=result.Created
                 ?$"Version {result.Publication.Version} publiée."
                 :$"Version {result.Publication.Version} déjà publiée sans modification.";
@@ -62,6 +84,7 @@ public sealed class GamePublicationCatalogController(IGamePublicationService pub
         catch(ApiValidationException e){return BadRequest(e.Message);}
         catch(ApiConflictException e)
         {
+            if(studio)return Conflict(new{error=e.Message});
             ViewData["PublishError"]=e.Message;
             Response.StatusCode=409;
             return await ReviewCore(id,ct);

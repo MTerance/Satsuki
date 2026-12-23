@@ -131,14 +131,20 @@ internal sealed class PublicationCandidateBuilder(SqliteConnection db,IDbTransac
         catch(ApiConflictException e){Error("Plateau","BOARD_INVALID",e.Message);return null;}
         catch(KeyNotFoundException){Error("Plateau","BOARD_MISSING","Plateau de référence introuvable.");return null;}
         if(gameplay is null||rules is null){Error("Plateau","BOARD_MISSING","Configuration de plateau absente.");return null;}
-        foreach(var x in gameplay.Issues)Error("Cases","GAMEPLAY_ISSUE",x);
-        foreach(var x in rules.Issues.Where(x=>!x.StartsWith("Cases : ",StringComparison.Ordinal)))
+        foreach(var x in gameplay.Issues.Where(x=>x!="Référence au jeu ou au plateau modifiée : vérifier les affectations et confirmer la réassociation."))
+            Error("Cases","GAMEPLAY_ISSUE",x);
+        foreach(var x in rules.Issues.Where(x=>!x.StartsWith("Cases : ",StringComparison.Ordinal)
+            &&x!="Le jeu, le plateau ou les cases ont changé : réassociation explicite requise."
+            &&x!="Règles H non enregistrées : les valeurs affichées sont un brouillon proposé."
+            &&x!="Enregistrer d'abord les cases sur un jeu et un plateau à jour, non archivés."))
             Error("Règles","RULE_ISSUE",x);
         if(gameplay.Board is null||gameplay.Saved is null)
         {Error("Cases","GAMEPLAY_NOT_SAVED","Enregistrer les cases et le plateau avant la publication.");return null;}
         if(rules.Saved is null)Error("Règles","RULES_NOT_SAVED","Enregistrer les règles du jeu.");
-        if(gameplay.NeedsRebase||rules.NeedsRebase||!rules.CanSave)
-            Error("Révisions","REBASE_REQUIRED","Réassocier le jeu, les cases et les règles à leurs dernières révisions.");
+        if(gameplay.NeedsRebase)
+            Error("Cases","REBASE_REQUIRED","Vérifier et enregistrer les cases sur les dernières révisions du jeu et du plateau.");
+        else if(rules.NeedsRebase||!rules.CanSave)
+            Error("Règles","REBASE_REQUIRED","Vérifier et enregistrer les règles sur les dernières révisions des cases et du jeu.");
         var cfg=gameplay.Saved.Configuration;
         var rule=rules.Configuration;
         challengeIds.UnionWith(cfg.Cells.SelectMany(x=>x.ChallengeIds));
