@@ -23,7 +23,7 @@ main{min-width:0}section{margin-bottom:20px;background:#fff;border:1px solid var
 </style>
 </head>
 <body>
-<header class="hero"><small>AKIBA QUIZ SHOW · GUIDE ÉDITORIAL</small><h1>Créer, valider et publier un jeu</h1><p>Game Studio 2.0 — MVP-J3. Guide de référence pour Arcade, Akiba Rush et Akiba Quest, de la préparation des ressources à l’instantané officiel utilisable par l’orchestrateur.</p></header>
+<header class="hero"><small>AKIBA QUIZ SHOW · GUIDE ÉDITORIAL</small><h1>Créer, valider et publier un jeu</h1><p>Game Studio 2.0 — MVP-J4. Guide de référence pour Arcade, Akiba Rush et Akiba Quest, de la préparation des ressources à l’instantané officiel utilisable par l’orchestrateur.</p></header>
 <div class="layout">
 <nav class="toc" aria-label="Sommaire"><h2>Sommaire</h2>
 <a href="#demarrage">Choisir un mode</a>
@@ -44,7 +44,7 @@ main{min-width:0}section{margin-bottom:20px;background:#fff;border:1px solid var
 <h3>Brouillon, révision, version officielle</h3>
 <div class="flow" aria-label="Parcours éditorial"><span>Créer</span><b>→</b><span>Configurer</span><b>→</b><span>Enregistrer</span><b>→</b><span>Valider</span><b>→</b><span>Confirmer et publier</span></div>
 <p>Un <strong>brouillon</strong> est modifiable. Les révisions identifient les sauvegardes du jeu, du plateau, des cases et des règles. Une <strong>publication</strong> est une version figée, avec ses questions, références, réglages et ressources. Enregistrer ne publie jamais automatiquement. Relancer la validation ne crée aucune version.</p>
-<div class="callout"><p>Dans Rush et Quest, les onglets Réglages, Banque, Plateau, Événements, Objectifs Quest, Règles et Validation appartiennent au même studio. Le lien Mode d'emploi ouvre ce guide dans un nouvel onglet. Arcade conserve pour l'instant son éditeur de manches et son écran de publication distinct ; leur intégration complète est prévue en J4.</p></div>
+<div class="callout"><p>Dans Rush et Quest, les onglets Réglages, Banque, Plateau, Événements, Objectifs Quest, Règles et Validation appartiennent au même studio. Le lien Mode d'emploi ouvre ce guide dans un nouvel onglet. Arcade partage le même en-tête, les onglets Réglages, Manches et questions et Validation et publication. Il n'existe plus de page séparée de publication.</p></div>
 </section>
 <section id="preparation">
 <h2>2. Préparer les ressources</h2>
@@ -72,20 +72,21 @@ main{min-width:0}section{margin-bottom:20px;background:#fff;border:1px solid var
 <p>Exemple pédagogique : « Akiba Arcade — Découverte », 2 à 4 joueurs, deux manches de deux questions. Chaque manche doit contenir au moins une question. Les chiffres ci-dessous illustrent un petit jeu de recette, pas un format imposé.</p>
 <ol>
 <li>Dans le catalogue Game Studio, cliquer <strong>Créer Arcade</strong>.</li>
-<li>Renseigner le nom du quiz (au moins deux caractères), le minimum et le maximum de joueurs (2 à 8, minimum ≤ maximum). La durée de session en secondes est facultative : la laisser vide pour une session sans limite configurée.</li>
-<li>Cliquer <strong>+ Ajouter une manche</strong>. Dans la manche, utiliser la commande d'ajout de question. Le sélecteur permet de chercher les QA et QCM du catalogue. Sélectionner la question, puis l'ajouter. Répéter pour compléter la manche.</li>
+<li>Dans <strong>Réglages</strong>, renseigner le nom du quiz (au moins deux caractères), le minimum et le maximum de joueurs (2 à 8, minimum ≤ maximum). La durée de session en secondes est facultative : la laisser vide pour une session sans limite configurée.</li>
+<li>Ouvrir <strong>Manches et questions</strong>. Cliquer <strong>+ Ajouter une manche</strong> si une nouvelle manche est nécessaire. Dans la manche, utiliser la commande d'ajout de question. Le sélecteur permet de chercher les QA et QCM du catalogue. Sélectionner la question, puis l'ajouter. Répéter pour compléter la manche.</li>
 <li>Ajouter une seconde manche, puis d'autres questions. Utiliser les flèches ↑ et ↓ pour déplacer les manches et les questions. Retirer les éléments indésirables avec leur action dédiée.</li>
 <li>Contrôler les compteurs Manches, Questions et QCM. Une question identique ne doit pas être répétée dans une même manche. Les mêmes questions peuvent apparaître dans des manches différentes si l'intention éditoriale le justifie.</li>
-<li>Cliquer <strong>Enregistrer le quiz</strong>. Le studio Arcade recharge le jeu enregistré. En cas d'erreur, la saisie est conservée ; corriger le motif affiché avant de réessayer.</li>
+<li>Cliquer <strong>Enregistrer le quiz</strong>. Le studio recharge le brouillon enregistré dans le même onglet. Le statut indique la révision sauvegardée. En cas d'erreur, la saisie est conservée ; corriger le motif affiché avant de réessayer.</li>
 </ol>
 <div class="table-wrap"><table><thead><tr><th>Manche</th><th>Position 1</th><th>Position 2</th></tr></thead><tbody><tr><td>Découverte (manche 1)</td><td>QA A : culture japonaise</td><td>QCM B : anime</td></tr><tr><td>Culture (manche 2)</td><td>QCM C : manga</td><td>QA D : jeu vidéo</td></tr></tbody></table></div>
 <p>Dans l'interface actuelle, les manches portent des numéros ; les intitulés du tableau sont des exemples de progression éditoriale, pas des champs supplémentaires.</p>
+<div class="callout"><p>Les onglets conservent la saisie locale, mais ne sauvegardent pas automatiquement. Le bouton Enregistrer le quiz reste accessible dans tous les onglets. Si vous quittez le studio avec des modifications, le navigateur peut afficher une confirmation. En cas de conflit de révision, ne rechargez qu’après avoir pris note des changements à reporter.</p></div>
 <h3 id="arcade-publication">Valider puis publier Arcade</h3>
 <ol>
-<li>Après avoir enregistré le quiz, utiliser <strong>Retour au catalogue des quiz</strong>. Sur la ligne du jeu, cliquer <strong>Valider / publier</strong>.</li>
-<li>Examiner le rapport. Si la publication est bloquée, cliquer <strong>Modifier le quiz Arcade</strong>, corriger la structure ou les références, enregistrer, puis revenir à la validation. Pour une ressource partagée défectueuse, corriger la question ou le média dans son catalogue.</li>
+<li>Ouvrir <strong>Validation et publication</strong> dans le studio. Si des modifications restent non enregistrées, les contrôles locaux signalent les problèmes ; les corriger via <strong>Corriger</strong>, puis cliquer <strong>Enregistrer le quiz</strong>. Le rapport serveur se charge automatiquement après la sauvegarde si cet onglet est actif.</li>
+<li>Examiner le rapport. Si la publication est bloquée, cliquer <strong>Corriger</strong> pour rejoindre le réglage ou les manches concernées, corriger la structure ou remplacer les références, enregistrer, puis revenir à Validation et publication si nécessaire. Pour une ressource partagée défectueuse, corriger la question ou le média dans son catalogue.</li>
 <li>L'avertissement indiquant que l'arène Arcade est choisie par l'orchestrateur est attendu dans ce MVP. Ce n'est pas une erreur bloquante. Vérifier les autres avertissements.</li>
-<li>Lorsque l'état est <strong>Prêt à publier</strong>, cocher la confirmation de la prochaine version puis cliquer <strong>Publier la version officielle</strong>. Vérifier l'historique et télécharger le JSON si nécessaire.</li>
+<li>Lorsque l'état est <strong>Prêt à publier</strong>, cocher la confirmation de la prochaine version puis cliquer <strong>Publier</strong>. Vérifier l'historique et télécharger le JSON si nécessaire.</li>
 <li>Si le jeu est déjà publié avec le même contenu, aucune version supplémentaire n'est nécessaire. Pour une modification, revenir à l'éditeur et refaire la validation.</li>
 </ol>
 <ul class="checklist"><li>Au moins une manche, chaque manche non vide.</li><li>Pas de doublon QA/QCM dans une manche, une seule référence par entrée.</li><li>Ordre des manches et questions cohérent ; médias accessibles.</li><li>Brouillon enregistré, aucune erreur bloquante, confirmation explicite.</li></ul>
@@ -185,7 +186,7 @@ main{min-width:0}section{margin-bottom:20px;background:#fff;border:1px solid var
 </section>
 <section id="publication" class="print-start">
 <h2>13. Validation et publication officielles</h2>
-<p>La validation serveur est l'autorité. Elle porte sur le dernier brouillon enregistré, pas sur les changements non sauvegardés. Dans Rush et Quest, elle est intégrée à Game Studio ; dans Arcade, elle s'ouvre depuis la ligne du jeu dans le catalogue.</p>
+<p>La validation serveur est l'autorité. Elle porte sur le dernier brouillon enregistré, pas sur les changements non sauvegardés. Elle est intégrée dans l’onglet Validation et publication des trois modes. Les anciens liens de publication redirigent vers cet onglet.</p>
 <div class="flow"><span>Enregistré</span><b>→</b><span>Rapport</span><b>→</b><span>Corriger si nécessaire</span><b>→</b><span>Prêt à publier</span><b>→</b><span>Historique officiel</span></div>
 <div class="table-wrap"><table><thead><tr><th>État</th><th>Signification</th><th>Action</th></tr></thead><tbody><tr><td>Modifications non enregistrées</td><td>Contrôles locaux disponibles uniquement.</td><td>Enregistrer dans la section qui contient la saisie.</td></tr><tr><td>Publication bloquée</td><td>Au moins une erreur bloquante, ou instantané impossible.</td><td>Corriger, enregistrer, relancer la validation.</td></tr><tr><td>Avertissements</td><td>Anomalies ou limites non bloquantes.</td><td>Les examiner avant publication ; certains sont attendus.</td></tr><tr><td>Prêt à publier</td><td>Rapport valide et empreinte calculée.</td><td>Confirmer la prochaine version, puis publier.</td></tr><tr><td>Déjà publié</td><td>Le contenu correspond au dernier instantané officiel.</td><td>Aucune nouvelle publication nécessaire.</td></tr></tbody></table></div>
 <h3>Corriger une erreur de case</h3>
@@ -222,8 +223,8 @@ main{min-width:0}section{margin-bottom:20px;background:#fff;border:1px solid var
 <article class="mode quest"><h3>Quest</h3><ul class="checklist"><li>Durées session/tour</li><li>Départ + arrivée neutres</li><li>Collecte / déblocage liés</li><li>Épreuves, règles et duels</li><li>Tous les rangs d'arrivée</li></ul></article>
 </div>
 <h3>Dans les trois modes</h3><ul class="checklist"><li>Les références et médias sont à jour et accessibles.</li><li>Le brouillon est enregistré ; la validation officielle n'a aucune erreur bloquante.</li><li>Les avertissements ont été revus.</li><li>La version officielle a été confirmée et apparaît dans l’historique.</li><li>Le contenu exact publié a été vérifié ; essai de session dans Ciel/Satsuki sur la version choisie.</li></ul>
-<p>Ce guide décrit les fonctions du lot MVP-J3 et propose des configurations de recette. Les exemples n'impliquent pas une qualification du moteur de jeu en production. La disponibilité des ressources dépend de votre catalogue et de vos permissions.</p>
+<p>Ce guide décrit les fonctions du lot MVP-J4 et propose des configurations de recette. Les exemples n'impliquent pas une qualification du moteur de jeu en production. En Arcade, un avertissement protège le départ de la page si la composition n’est pas enregistrée ; il ne remplace pas une sauvegarde. La disponibilité des ressources dépend de votre catalogue et de vos permissions.</p>
 </section>
 </main></div>
-<footer>Akiba Quiz Show · AkibaQuizz Web · Game Studio 2.0 / MVP-J3 · Guide utilisable hors connexion et imprimable depuis le navigateur.</footer>
+<footer>Akiba Quiz Show · AkibaQuizz Web · Game Studio 2.0 / MVP-J4 · Guide utilisable hors connexion et imprimable depuis le navigateur.</footer>
 </body></html>

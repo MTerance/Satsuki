@@ -4,30 +4,19 @@
     Version: 1.0.0
 */
 
-/* ========================================
-   01 - STATISTIQUES
-   ======================================== */
-
-.akiba-game-editor .akiba-game-stat {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
+/* Composition compacte : chaque manche reste une carte autonome. */
+.gs-arcade #arcade-settings .gs-form-card { max-width: 860px; }
+.gs-arcade #gameRounds {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 34rem), 1fr));
+    align-items: start;
+    gap: 12px;
 }
-
-.akiba-game-editor .akiba-game-stat-value {
-    font-size: 2rem;
-    line-height: 1.2;
-    font-weight: 700;
-    color: var(--akiba-primary, #33d4e5);
-}
-
-.akiba-game-editor .akiba-game-stat-success {
-    color: var(--akiba-success, #43dc86);
-}
-
-.akiba-game-editor .akiba-game-stat-qcm {
-    color: #aa96fa;
-}
+.gs-arcade #gameRounds > .game-round { margin-bottom: 0 !important; }
+.gs-arcade #addRound { margin-top: 12px; }
+.gs-arcade .game-round .akiba-game-round-body > .d-flex,
+.gs-arcade .game-question > .d-flex { flex-wrap: wrap; }
+.gs-arcade .question-label { flex-basis: 50%; }
 
 /* ========================================
    02 - MANCHES
@@ -120,25 +109,6 @@
     opacity: 0.4;
     cursor: not-allowed;
 }
-
-/* ========================================
-   05 - ACTIONS DE L'EDITEUR
-   ======================================== */
-
-.akiba-game-editor .akiba-game-actions {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 12px;
-    padding-top: 16px;
-    margin-top: 16px;
-    border-top: 1px solid var(--akiba-border, #405678);
-}
-
-    .akiba-game-editor .akiba-game-actions form {
-        margin: 0;
-    }
 
 /* ========================================
    06 - DIALOGUE DE RECHERCHE

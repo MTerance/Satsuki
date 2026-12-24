@@ -1,5 +1,19 @@
 // All values from the server are rendered as text, never HTML.
-export function correctionTarget(issue){
+export function correctionTarget(issue,mode){
+ if(mode==="ARCADE"){
+  if(issue.code==="GAME_STRUCTURE"){
+   const msg=issue.message??"";
+   if(/joueur/i.test(msg))return ["settings","gameMinimumPlayers"];
+   if(/durée|seconde/i.test(msg))return ["settings","gameSessionTime"];
+   if(/\bnom\b/i.test(msg))return ["settings","gameName"];
+   return ["rounds","gameRounds"];
+  }
+  if(issue.section==="Questions"&&/QUESTION.*(?:MISSING|REFERENCE)/.test(issue.code??"")){
+   const ref=(issue.message??"").match(/(QA|QCM) #([0-9]+)/);
+   return ref?["rounds","gameRounds",(ref[1]==="QA"?"QuestionAnswer":"QCM")+":"+ref[2]]:["rounds","gameRounds"];
+  }
+  return null;
+ }
  const text=issue.message??"",section=issue.section??"";
  if(issue.code==="CELL_MISSING")return ["controls","bg-orphans"];
  if(issue.cellId)return ["map","bg-cell-title",issue.cellId];
@@ -38,13 +52,17 @@ export async function renderStudioReview(root,host,navigate,token,setBusy=()=>{}
  try{
   const {report,history}=await request(root.dataset.publication);
   if(!report||String(report.gameId)!==root.dataset.id||!Array.isArray(history))throw Error("Rapport non conforme au jeu courant.");
+  if(root.dataset.mode==="ARCADE"&&String(report.gameRevision)!==root.dataset.revision)throw Error("Ce brouillon a changé dans un autre écran. Rechargez le Game Studio avant de publier.");
   host.replaceChildren();
   const top=element("section",null,"gs-review-summary gs-form-card");
   top.append(element("h3",report.isAlreadyPublished?"Déjà publié":report.canPublish?"Prêt à publier":"Publication bloquée"),
     element("p","Brouillon r"+report.gameRevision,"gs-muted"));
   const grid=element("div",null,"gs-stat-grid");
   const stats=report.statistics;
-  for(const [v,label] of [[stats.questionCount,"Questions"],[stats.challengeCount,"Épreuves"],[stats.cellCount,"Cases"],[stats.assetCount,"Ressources"],[report.issues.filter(x=>x.severity==="Error").length,"Blocages"]]){
+  const metrics=[[stats.questionCount,"Questions"]];
+  if(root.dataset.mode!=="ARCADE")metrics.push([stats.challengeCount,"Épreuves"],[stats.cellCount,"Cases"]);
+  metrics.push([stats.assetCount,"Ressources"],[report.issues.filter(x=>x.severity==="Error").length,"Blocages"]);
+  for(const [v,label] of metrics){
    const card=element("div",null,"gs-stat");card.append(element("strong",String(v)),element("small",label));grid.append(card);
   }
   top.append(grid);host.append(top);
@@ -55,7 +73,7 @@ export async function renderStudioReview(root,host,navigate,token,setBusy=()=>{}
    for(const issue of issues){
     const row=element("div",null,"gs-issue "+(severity==="Error"?"gs-issue-error":""));
     const desc=element("div");desc.append(element("strong",issue.section),element("p",issue.message));row.append(desc);
-    const target=correctionTarget(issue);
+    const target=correctionTarget(issue,root.dataset.mode);
     if(target)row.append(button("Corriger",()=>navigate(...target),"btn btn-sm btn-outline-primary"));
     else row.append(element("small","Catalogue partagé ou contrôle technique"));
     section.append(row);

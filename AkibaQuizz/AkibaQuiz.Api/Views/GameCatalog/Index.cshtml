@@ -110,10 +110,6 @@
                                                 ? Url.Action("GameEditor", "QuizStudio", new { area, id = game.Id })
                                                 : Url.Action("Edit", "BoardGameplayCatalog", new { area, id = game.Id });
                                             <a class="akiba-btn akiba-btn-secondary" href="@editUrl">Ouvrir</a>
-                                            @if(game.ModeTag == GameModeTags.Arcade)
-                                            {
-                                                <a class="akiba-btn akiba-btn-secondary" href="@Url.Action("Review","GamePublicationCatalog",new{area,id=game.Id})">Valider / publier</a>
-                                            }
                                         }
                                         else
                                         {

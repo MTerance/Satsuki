@@ -178,6 +178,33 @@ public sealed class MvpDAdminTests
             })
         };
 
+    [Theory]
+    [InlineData(GameModeTags.Arcade, "QuizStudio", "GameEditor")]
+    [InlineData(GameModeTags.Rush, "BoardGameplayCatalog", "Edit")]
+    [InlineData(GameModeTags.Quest, "BoardGameplayCatalog", "Edit")]
+    public async Task Legacy_publication_review_redirects_to_current_studio(string mode, string controllerName, string actionName)
+    {
+        var repo = new Repository();
+        var draft = await repo.SaveAsync(null, Seed(mode), "orchard-test", Ct);
+        var controller = AttachUser(new GamePublicationCatalogController(null!,
+            new MultimodeGameService(repo), new PermissionStub(true, true)));
+        var result = Assert.IsType<RedirectToActionResult>(await controller.Review(draft.Game.Id, Ct));
+        Assert.Equal(controllerName, result.ControllerName);
+        Assert.Equal(actionName, result.ActionName);
+        Assert.Equal("controls", result.RouteValues!["section"]);
+        Assert.Equal(draft.Game.Id, result.RouteValues["id"]);
+    }
+
+    [Fact]
+    public async Task Legacy_publication_review_preserves_permission_checks()
+    {
+        var repo = new Repository();
+        var draft = await repo.SaveAsync(null, Seed(GameModeTags.Arcade), "orchard-test", Ct);
+        var controller = AttachUser(new GamePublicationCatalogController(null!,
+            new MultimodeGameService(repo), new PermissionStub(true, false)));
+        Assert.IsType<ForbidResult>(await controller.Review(draft.Game.Id, Ct));
+    }
+
     [Fact]
     public async Task Catalogue_requires_view_permission()
     {

@@ -40,10 +40,7 @@ public sealed class GamePublicationCatalogController(IGamePublicationService pub
         if(game is null)return NotFound();
         if(game.Game.ModeTag is "AKIBA_RUSH" or "AKIBA_QUEST")
             return RedirectToAction("Edit","BoardGameplayCatalog",new{area="AkibaQuiz.Api",id,section="controls"});
-        var report=await publications.ValidateAsync(id,ct);
-        if(report is null)return NotFound();
-        ViewData["History"]=(await publications.ListAsync(id,1,100,false,ct)).Items;
-        return View("Review",report);
+        return RedirectToAction("GameEditor","QuizStudio",new{area="AkibaQuiz.Api",id,section="controls"});
     }
 
     [HttpGet]
@@ -85,9 +82,7 @@ public sealed class GamePublicationCatalogController(IGamePublicationService pub
         catch(ApiConflictException e)
         {
             if(studio)return Conflict(new{error=e.Message});
-            ViewData["PublishError"]=e.Message;
-            Response.StatusCode=409;
-            return await ReviewCore(id,ct);
+            return Conflict(e.Message);
         }
     }
 
