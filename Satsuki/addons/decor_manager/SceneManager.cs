@@ -12,7 +12,7 @@ namespace Satsuki.addons.decor_manager
     {
         public const string WorkspaceScenePath = "res://addons/decor_manager/DecorManager.tscn";
         private const string PreviewName = "__DecorManagerPreview";
-        private const string PreviewMeta = "satsuki_decor_manager_preview";
+        internal const string PreviewMeta = "satsuki_decor_manager_preview";
         private static readonly SceneManager _instance = new SceneManager();
         public static SceneManager Instance => _instance;
 

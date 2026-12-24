@@ -1,0 +1,17 @@
+; Run with the Godot .NET editor matching Satsuki, with a graphical renderer.
+config_version=5
+
+[application]
+config/name="Stage Capture Service Test"
+run/main_scene="res://CaptureTest.tscn"
+
+[dotnet]
+project/assembly_name="StageCaptureServiceTest"
+
+[display]
+window/size/viewport_width=640
+window/size/viewport_height=360
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"

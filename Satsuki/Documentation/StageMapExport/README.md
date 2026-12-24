@@ -71,3 +71,8 @@ Le test de geometrie independant sous `Satsuki-Tools/StageMapGeometryTest` verif
 godot --headless --path Satsuki-Tools/StageMapGeometryTest --script test.gd
 ```
  Il n'est pas un test de compilation C# ni de l'export complet. Exigence avant reception : compiler avec Godot .NET du projet et generer le PNG reel dans l'editeur. Le TP SS-MVP-F.1 centralise egalement l'isolation du dock et de ses indicateurs. Voir [WorkspaceIsolation.md](WorkspaceIsolation.md) pour le fonctionnement et la recette de validation distincte.
+
+
+## Socle commun de rendu — TP SS-MVP-F.2.1
+
+La capture isolée est désormais déléguée à `StageCaptureService`. Le contrat cartographique v1 reste inchangé pour AQW et le Board Designer. Voir [StageCaptureService.md](StageCaptureService.md) pour l'audit, les limites et la nouvelle recette d'intégration .NET.

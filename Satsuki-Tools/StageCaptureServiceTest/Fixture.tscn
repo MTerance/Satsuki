@@ -1,0 +1,37 @@
+[gd_scene load_steps=3 format=3 uid="uid://c7tmdjsqirr2"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_red"]
+shading_mode = 0
+albedo_color = Color(1, 0, 0, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_stage"]
+material = SubResource("StandardMaterial3D_red")
+size = Vector3(4, 2, 6)
+
+[node name="Fixture" type="Node3D"]
+position = Vector3(2, 3, -4)
+
+; A legitimate stage mesh must NOT be excluded merely for matching a tool node's name.
+[node name="__DecorManagerPreview" type="MeshInstance3D" parent="."]
+mesh = SubResource("BoxMesh_stage")
+
+[node name="ActualTaggedPreview" type="Node3D" parent="."]
+position = Vector3(200, 200, 200)
+metadata/satsuki_decor_manager_preview = true
+
+[node name="InvisibleToCapture" type="MeshInstance3D" parent="ActualTaggedPreview"]
+mesh = SubResource("BoxMesh_stage")
+
+[node name="HiddenDecoration" type="Node3D" parent="."]
+visible = false
+position = Vector3(-200, -200, -200)
+
+[node name="HiddenMesh" type="MeshInstance3D" parent="HiddenDecoration"]
+mesh = SubResource("BoxMesh_stage")
+
+[node name="DifferentWorld" type="SubViewport" parent="."]
+own_world_3d = true
+
+[node name="ScreenWorldMesh" type="MeshInstance3D" parent="DifferentWorld"]
+position = Vector3(500, 500, 500)
+mesh = SubResource("BoxMesh_stage")

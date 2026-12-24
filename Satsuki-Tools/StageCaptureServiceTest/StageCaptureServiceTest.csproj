@@ -1,0 +1,12 @@
+<Project Sdk="Godot.NET.Sdk/4.7.0">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+  </PropertyGroup>
+  <!-- Compile the production files, not a second implementation. -->
+  <ItemGroup>
+    <Compile Include="../../Satsuki/addons/decor_manager/Tools/StageCaptureService.cs" Link="StageCaptureService.cs" />
+    <Compile Include="../../Satsuki/addons/decor_manager/Tools/StageMapExporter.cs" Link="StageMapExporter.cs" />
+    <Compile Include="../../Satsuki/addons/decor_manager/SceneManager.cs" Link="SceneManager.cs" />
+  </ItemGroup>
+</Project>
