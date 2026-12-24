@@ -4,29 +4,34 @@
     ViewData["Title"]="Mécaniques de plateau";
 }
 @await Html.PartialAsync("../Shared/AkibaAdmin/_AdminResources.cshtml",new AdminResourcesVm{LoadJavaScript=false})
-<div id="board-mechanic-catalog" class="akiba-admin"
+<div id="board-mechanic-catalog" class="akiba-admin gs-studio gs-mechanics-catalog"
      data-data="@Url.Action("Data","BoardMechanicCatalog",new{area})"
      data-save="@Url.Action("Save","BoardMechanicCatalog",new{area})"
      data-history="@Url.Action("History","BoardMechanicCatalog",new{area})">
     @await Html.PartialAsync("../Shared/AkibaAdmin/_PageHeader.cshtml",new PageHeaderVm{Title="Mécaniques de plateau",Subtitle="Objets, bonus, malus et événements Rush / Quest"})
     @Html.AntiForgeryToken()
     <p id="gm-status" role="status" aria-live="polite">Chargement…</p>
-    <div class="row g-3">
-        <div class="col-lg-4">
-            <section class="akiba-card akiba-section">
+    <div class="gs-panel-head"><span class="gs-muted">Variantes partagées entre les jeux. Les modifications créent une nouvelle révision.</span><a class="btn btn-outline-secondary" href="@Url.Content("~/AkibaQuiz.Api/help/game-studio.html#catalogues")" target="_blank" rel="noopener">Mode d’emploi ↗</a></div>
+    <div class="gs-mechanics-workspace">
+        <aside>
+            <section class="gs-form-card">
+                <div class="gs-panel-head"><h2>Catalogue</h2><button id="gm-new" type="button" class="btn btn-primary">Nouvelle variante</button></div>
                 <label for="gm-family">Famille</label>
                 <select id="gm-family" class="form-select mb-2">
                     <option value="">Toutes</option><option value="Object">Objets</option><option value="Bonus">Bonus</option><option value="Malus">Malus</option><option value="Event">Événements</option>
                 </select>
                 <label for="gm-filter">Recherche</label><input id="gm-filter" class="form-control mb-2">
-                <select id="gm-items" size="15" class="form-select" aria-label="Mécaniques"></select>
-                <button id="gm-new" type="button" class="btn btn-primary mt-2">Nouvelle variante</button>
+                <div id="gm-count" class="gs-muted" role="status"></div>
+                <select id="gm-items" hidden aria-hidden="true" tabindex="-1" class="form-select" aria-label="Mécaniques"></select>
+                <div class="gs-mechanic-grid" id="gm-cards" aria-label="Variantes disponibles"></div>
             </section>
-        </div>
-        <div class="col-lg-8">
-            <section class="akiba-card akiba-section" id="gm-editor" hidden>
-                <div id="gm-revision" class="small mb-2"></div>
-                <ul id="gm-issues"></ul>
+        </aside>
+        <div class="gs-mechanic-editor">
+            <section class="gs-form-card" id="gm-empty"><h2>Inspecteur</h2><p>Sélectionner une variante pour consulter ou modifier sa configuration, ou créer une nouvelle variante.</p></section>
+            <section class="gs-form-card" id="gm-editor" hidden>
+                <div class="gs-panel-head"><h2>Inspecteur de mécanique</h2><div id="gm-revision" class="gs-muted"></div></div>
+                <ul id="gm-issues" class="gs-warning"></ul>
+                <section class="gs-mechanic-section"><h3>Identité et compatibilité</h3>
                 <label for="gm-type">Type (identité immuable)</label>
                 <select id="gm-type" class="form-select mb-2"></select>
                 <p id="gm-type-description" class="small"></p>
@@ -40,6 +45,8 @@
                     <label><input type="checkbox" id="gm-quest"> Quest</label>
                     <label><input type="checkbox" id="gm-archived"> Archivée</label>
                 </div>
+                </section>
+                <section class="gs-mechanic-section"><h3>Paramètres et ressources</h3>
                 <div id="gm-numbers" class="row g-2 mb-3"></div>
                 <div id="gm-challenge-field" hidden>
                     <label for="gm-challenges" id="gm-challenge-label">Identifiants d'épreuves</label>
@@ -50,7 +57,8 @@
                     <label for="gm-categories" id="gm-category-label">Identifiants de catégories</label>
                     <input id="gm-categories" class="form-control mb-2" placeholder="1, 2, 3, 4">
                 </div>
-                <fieldset id="gm-trigger" hidden class="mt-3 mb-3">
+                </section>
+                <fieldset id="gm-trigger" hidden class="gs-mechanic-section mt-3 mb-3">
                     <legend class="h5">Déclenchement</legend>
                     <div id="gm-sources" class="d-flex flex-wrap gap-3 mb-2"></div>
                     <div class="row g-2">
@@ -61,9 +69,10 @@
                         <div class="col-md-6"><label for="gm-limit">Occurrences max. (vide = illimité)</label><input id="gm-limit" class="form-control" type="number" min="1" max="10000"></div>
                     </div>
                     <label for="gm-announcement">Annonce préalable</label><input id="gm-announcement" class="form-control mb-2" maxlength="500">
+                    <details class="gs-advanced" id="gm-advanced-conditions"><summary>Conditions avancées de déclenchement</summary>
                     <label for="gm-logic">Conditions</label><select id="gm-logic" class="form-select mb-2"><option value="All">Toutes (ET)</option><option value="Any">Au moins une (OU)</option></select>
                     <div id="gm-conditions"></div>
-                    <button id="gm-add-condition" type="button" class="btn btn-outline-secondary btn-sm">Ajouter une condition</button>
+                    <button id="gm-add-condition" type="button" class="btn btn-outline-secondary btn-sm">Ajouter une condition</button></details>
                 </fieldset>
                 <button id="gm-save" type="button" class="btn btn-primary mt-3">Enregistrer</button>
                 <button id="gm-history" type="button" class="btn btn-outline-secondary mt-3">Historique des révisions</button>
@@ -73,3 +82,5 @@
     </div>
 </div>
 <script asp-src="~/AkibaQuiz.Api/js/akiba-board-mechanics.js" asp-append-version="true" type="module" at="Foot"></script>
+
+<style asp-src="~/AkibaQuiz.Api/css/akiba-game-studio.css" asp-append-version="true" at="Head"></style>

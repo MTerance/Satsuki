@@ -20,9 +20,20 @@ function key(s){return s.kind+"|"+s.type;}
 function spec(){return catalog.types.find(x=>key(x)===$("type").value);}
 function list(){
  const q=$("filter").value.trim().toLowerCase(),family=$("family").value;
- const options=catalog.items.filter(d=>(!family||d.kind===family)&&[d.name,d.code].some(s=>s.toLowerCase().includes(q)))
- .map(d=>opt(d.code,fam[d.kind]+" · "+d.name+" · "+(d.isArchived?"Archivée":d.isSelectable?"Prête":"À compléter")+" · r"+d.revision));
+ const visible=catalog.items.filter(d=>(!family||d.kind===family)&&[d.name,d.code].some(s=>s.toLowerCase().includes(q)));
+ const options=visible.map(d=>opt(d.code,fam[d.kind]+" · "+d.name+" · "+(d.isArchived?"Archivée":d.isSelectable?"Prête":"À compléter")+" · r"+d.revision));
  $("items").replaceChildren(...options);$("items").value=current?.code??"";
+ $("count").textContent=visible.length+" variante(s)";
+ const host=$("cards");host.replaceChildren();
+ for(const d of visible){
+  const button=el("button");button.type="button";button.className="gs-library-card";button.dataset.kind=d.kind;
+  button.setAttribute("aria-pressed",String(d.code===current?.code));
+  const top=el("span");top.className="gs-library-top";top.append(el("small",fam[d.kind]),el("small",d.isArchived?"Archivée":d.isSelectable?"Prête":"À compléter"));
+  const modes=(d.configuration.modeTags??[]).map(t=>t==="AKIBA_RUSH"?"Rush":"Quest").join(" · ");
+  button.append(top,el("strong",d.name),el("small",modes+" · r"+d.revision));
+  button.onclick=()=>{$("items").value=d.code;$("items").onchange();};host.append(button);
+ }
+ if(!visible.length)host.append(el("p","Aucune variante pour ces filtres."));
 }
 function nums(s,cfg){
  numberInputs=[];const host=$("numbers");host.replaceChildren();
@@ -65,6 +76,7 @@ function trigger(s,t){
  $("cooldown").value=t?.cooldownTurns??2;$("limit").value=t?.maxOccurrences??"";
  $("announcement").value=t?.announcement??s.label+" !";$("logic").value=t?.logic??"All";
  for(const c of t?.conditions??[])addCondition(c);
+ $("advanced-conditions").open=!!t?.conditions?.length;
  syncChance();
 }
 function renderType(cfg){
@@ -81,9 +93,9 @@ function renderType(cfg){
 }
 function open(d){
  current=d;
- $("editor").hidden=false;$("history-items").replaceChildren();
+ $("empty").hidden=true;$("editor").hidden=false;$("history-items").replaceChildren();
  $("history").disabled=!d;$("revision").textContent=d?"Révision "+d.revision:"Nouvelle variante";
- $("issues").replaceChildren(...(d?.issues??[]).map(x=>el("li",x)));
+ $("issues").replaceChildren(...(d?.issues??[]).map(x=>el("li",x)));$("issues").hidden=!(d?.issues?.length);
  $("type").replaceChildren(...catalog.types.map(s=>opt(key(s),fam[s.kind]+" · "+s.label)));
  if(d)$("type").value=key(d);
  else if($("family").value){const s=catalog.types.find(x=>x.kind===$("family").value);if(s)$("type").value=key(s);}

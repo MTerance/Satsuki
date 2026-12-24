@@ -30,8 +30,8 @@ export function initializeBoardRules(root){
         $("objects").replaceChildren();$("stale-objects").replaceChildren();
         const choices=editor.objectChoices;
         for(const x of choices){
-            const div=element("div",undefined,"col-md-4");
-            const l=element("label",undefined,"form-check");
+            const div=element("div",undefined,"gs-object-tile");
+            const l=element("label",undefined,"gs-object-card");
             const input=element("input",undefined,"form-check-input");
             input.type="checkbox";
             input.checked=draft.inventory.objectPool.some(r=>r.code===x.code&&r.revision===x.revision);
@@ -43,7 +43,8 @@ export function initializeBoardRules(root){
                 }
                 draft.inventory.objectPool=pool;renderObjects();
             });
-            l.append(input,document.createTextNode(x.name+" · "+x.code+" r"+x.revision));
+            const desc=element("span");desc.append(element("strong",x.name),element("small",x.code+" · r"+x.revision));
+            l.append(input,desc);
             div.append(l);$("objects").append(div);
         }
         for(const r of draft.inventory.objectPool.filter(r=>!choices.some(x=>x.code===r.code&&x.revision===r.revision))){
@@ -130,6 +131,8 @@ export function initializeBoardRules(root){
             " s · jeu r"+data.game.draftRevision+" · plateau "+(data.board?.name??"non affecté")+
             " r"+show(data.board?.revision)+" · cases r"+show(data.gameplayRevision)+" · règles r"+(data.saved?.revision??0);
         $("issues").replaceChildren(...data.issues.map(x=>element("li",x)));
+        if($("issue-total"))$("issue-total").textContent=data.issues.length?"("+data.issues.length+")":"— aucun signalement";
+        if($("diagnostics"))$("diagnostics").open=data.issues.length>0;
         set("dice",draft.movement.diceFaces);
         set("roll",draft.turns.rollTimeoutSeconds);set("junction",draft.turns.junctionTimeoutSeconds);
         set("response",draft.turns.challengeTimeoutSeconds);set("interception",draft.turns.interceptionTimeoutSeconds);
@@ -194,7 +197,7 @@ export function initializeBoardRules(root){
         if(!Number.isSafeInteger(id)||id<=0||draft.economy.challengeRewards.some(x=>x.challengeId===id))return;
         if(draft.economy.challengeRewards.length>=2000){status("2000 barèmes maximum.",true);return;}
         draft.economy.challengeRewards.push({challengeId:id,difficulty:null,multiplierPercent:100,speedBonusPoints:null,speedBonusWindowSeconds:null});
-        renderRewards();
+        renderRewards();if($("advanced-rewards"))$("advanced-rewards").open=true;
     });
     $("finale").addEventListener("change",finaleState);
     function makePayload(){
@@ -220,7 +223,13 @@ export function initializeBoardRules(root){
     for(const event of ["input","change","click"])form.addEventListener(event,reflect);
     form.addEventListener("submit",async event=>{
         event.preventDefault();
-        if(saving||!editor?.canSave||!form.reportValidity())return;
+        if(saving||!editor?.canSave)return;
+        // A collapsed advanced section must not hide an invalid required field.
+        for(const invalid of form.querySelectorAll(":invalid")){
+            let details=invalid.closest?.("details");
+            while(details){details.open=true;details=details.parentElement?.closest?.("details");}
+        }
+        if(!form.reportValidity())return;
         if(editor.needsRebase&&!$("rebase").checked){status("Confirmer la réassociation avant d'enregistrer.",true);return;}
         if(loading){status("Attendre la fin de la recherche.",true);return;}
         let payload;

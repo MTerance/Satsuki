@@ -13,7 +13,9 @@
     @await Html.PartialAsync("../Shared/AkibaAdmin/_PageHeader.cshtml",new PageHeaderVm{Title=Model.Name,Subtitle="Validation et publication — "+Model.ModeTag+" · brouillon r"+Model.GameRevision})
     <div class="d-flex flex-wrap gap-2 mb-3">
         <a class="btn btn-outline-secondary" href="@Url.Action("Index","GamePublicationCatalog",new{area})">Retour aux jeux Arcade</a>
+        <a class="btn btn-outline-secondary" href="@Url.Action("GameEditor","QuizStudio",new{area,id=Model.GameId})">Modifier le quiz Arcade</a>
         <a class="btn btn-outline-secondary" href="@Url.Action("Review","GamePublicationCatalog",new{area,id=Model.GameId})">Relancer la validation</a>
+        <a class="btn btn-outline-secondary" href="@Url.Content("~/AkibaQuiz.Api/help/game-studio.html#arcade-publication")" target="_blank" rel="noopener">Mode d’emploi ↗</a>
     </div>
     @if(TempData["PublicationMessage"] is string message){<div class="alert alert-success" role="status">@message</div>}
     @if(ViewData["PublishError"] is string fail){<div class="alert alert-danger" role="alert">@fail</div>}

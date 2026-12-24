@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Akiba Quiz Show — Mode d'emploi Game Studio 2.0</title>
+<style>
+:root{color-scheme:light;--ink:#17283f;--muted:#51647c;--line:#d6e0ea;--bg:#f4f7fb;--teal:#086f76;--violet:#6451a4;--gold:#92641c}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:1rem}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 system-ui,-apple-system,Segoe UI,sans-serif}
+a{color:var(--teal);text-underline-offset:3px}a:hover{text-decoration-thickness:2px}a:focus-visible{outline:2px solid #087f82;outline-offset:3px}
+.hero{background:#152640;color:#eef6ff;padding:3rem max(1.5rem,calc((100vw - 1200px)/2));border-bottom:5px solid #63d5cf}
+.hero small{font-weight:600;color:#b8d7e4}.hero h1{font-size:clamp(2rem,4vw,3.5rem);letter-spacing:-.04em;line-height:1.13;margin:.5rem 0}.hero p{margin:0;max-width:65ch;color:#d4e3f2}
+.layout{display:grid;grid-template-columns:230px minmax(0,1fr);max-width:1240px;gap:26px;padding:24px;margin:auto}.toc{position:sticky;top:16px;align-self:start;background:white;border:1px solid var(--line);border-radius:12px;padding:16px;max-height:calc(100vh - 32px);overflow:auto;font-size:14px}
+.toc h2{font-size:15px;margin:0 0 .4rem}.toc a{display:block;color:var(--ink);text-decoration:none;padding:5px;border-bottom:1px solid #eef2f6}.toc a:hover{background:#e8f4f5;color:var(--teal)}.toc .sub{padding-left:19px;color:var(--muted)}
+main{min-width:0}section{margin-bottom:20px;background:#fff;border:1px solid var(--line);border-radius:13px;padding:clamp(18px,3vw,34px);scroll-margin-top:12px}h2{font-size:clamp(1.4rem,2.4vw,2rem);line-height:1.25;letter-spacing:-.025em;margin:0 0 .8rem}h3{font-size:1.18rem;line-height:1.35;margin:1.5rem 0 .5rem}h4{margin:1rem 0 .3rem}p,ul,ol{margin:.5rem 0 1rem}li{margin:.3rem 0}li>p{margin:.3rem 0 .7rem}strong{font-weight:680}
+.mode-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.mode{padding:16px;border:1px solid var(--line);border-top:4px solid var(--teal);border-radius:9px;min-width:0}.mode h3{margin:0 0 .5rem}.mode.arcade{border-color:#b9a2ff var(--line) var(--line)}.mode.quest{border-color:#e8bc78 var(--line) var(--line)}.mode p{font-size:14px}.mode a{font-weight:bold}
+.flow{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 20px;align-items:center}.flow span{border:1px solid var(--line);background:#eff6fa;border-radius:8px;padding:9px 12px;font-weight:600;font-size:14px}.flow b{color:#7690a1}
+.callout{border-left:4px solid #339b9a;padding:12px 16px;background:#eaf6f5;margin:16px 0;border-radius:0 8px 8px 0}.callout p{margin:0}.warn{border-color:#d6a64c;background:#fff4df}.error{border-color:#c84c61;background:#fff0f2}.tag{display:inline-block;font-size:12px;font-weight:700;color:#0c615e;padding:3px 8px;border-radius:5px;background:#ddf0ec}.tag.warn-tag{background:#fff0cf;color:#795417}
+.table-wrap{overflow:auto}table{border-collapse:collapse;width:100%;margin:12px 0;font-size:14px}th,td{border-bottom:1px solid var(--line);padding:10px;text-align:left;vertical-align:top}th{background:#eaf0f6;color:#263a54}code{font:0.93em ui-monospace,Consolas,monospace;background:#edf2f7;padding:2px 4px;border-radius:4px;overflow-wrap:anywhere}
+.checklist{list-style:none;padding-left:0}.checklist li{position:relative;padding-left:25px}.checklist li:before{content:"☐";position:absolute;left:2px;color:var(--teal);font-size:18px}.mode-label{font-size:13px;text-transform:uppercase;letter-spacing:.08em;font-weight:650;color:var(--muted)}footer{text-align:center;padding:24px;color:var(--muted);font-size:13px}
+@media(max-width:850px){.layout{grid-template-columns:1fr;padding:12px;gap:12px}.toc{position:static;max-height:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:3px}.toc h2{grid-column:1/-1}.toc .sub{padding-left:5px}.mode-grid{grid-template-columns:1fr}}
+@media print{body{background:white;color:#111;font-size:10.5pt;line-height:1.45}.hero{background:white;color:black;border-bottom:2px solid #333;padding:12pt}.hero p,.hero small{color:#333}.hero h1{font-size:24pt}.layout{display:block;padding:0;max-width:none}.toc{position:static;max-height:none;display:none}section{border:0;padding:0;margin:0 0 15pt}.callout,.mode,.flow span,table{break-inside:avoid}h2,h3,h4{break-after:avoid}.print-start{break-before:page}a{color:#111;text-decoration:none}.tag{border:1px solid #999}footer{padding:8pt}}
+</style>
+</head>
+<body>
+<header class="hero"><small>AKIBA QUIZ SHOW · GUIDE ÉDITORIAL</small><h1>Créer, valider et publier un jeu</h1><p>Game Studio 2.0 — MVP-J3. Guide de référence pour Arcade, Akiba Rush et Akiba Quest, de la préparation des ressources à l’instantané officiel utilisable par l’orchestrateur.</p></header>
+<div class="layout">
+<nav class="toc" aria-label="Sommaire"><h2>Sommaire</h2>
+<a href="#demarrage">Choisir un mode</a>
+<a href="#preparation">Prérequis et ressources</a>
+<a href="#arcade">Arcade : pas à pas</a><a class="sub" href="#arcade-publication">Validation Arcade</a>
+<a href="#rush">Rush : pas à pas</a><a href="#quest">Quest : pas à pas</a>
+<a href="#reglages">Réglages</a><a href="#banque">Banque</a><a href="#plateau">Plateau et cases</a><a href="#evenements">Événements</a><a href="#objectifs">Objectifs Quest</a><a href="#regles">Règles</a><a href="#catalogues">Catalogues partagés</a><a href="#publication">Validation / publication</a><a href="#depannage">Dépannage</a><a href="#recette">Recette finale</a>
+</nav>
+<main>
+<section id="demarrage">
+<h2>1. Choisir le mode de jeu</h2>
+<p>Dans l’administration AkibaQuizz Web, ouvrir <strong>Game Studio — Jeux</strong>. Le catalogue central permet de créer un brouillon, de reprendre un jeu actif et de filtrer par mode ou statut. Un jeu archivé ne peut pas être modifié. Le mode d’un jeu est immuable après création : choisir le bon mode dès le départ.</p>
+<div class="mode-grid">
+<article class="mode arcade"><h3>Arcade</h3><p>Des manches et des questions QA/QCM ordonnées, sans plateau. L’arène est choisie par l’orchestrateur.</p><a href="#arcade">Créer Arcade →</a></article>
+<article class="mode"><h3>Akiba Rush</h3><p>Des points à gagner sur un plateau pendant une durée fixée. Pas d’arrivée, pas de victoire anticipée aux points.</p><a href="#rush">Créer Rush →</a></article>
+<article class="mode quest"><h3>Akiba Quest</h3><p>Un plateau parcouru pour collecter et débloquer des objectifs avant de rejoindre l’arrivée. Le chronomètre reste prioritaire.</p><a href="#quest">Créer Quest →</a></article>
+</div>
+<h3>Brouillon, révision, version officielle</h3>
+<div class="flow" aria-label="Parcours éditorial"><span>Créer</span><b>→</b><span>Configurer</span><b>→</b><span>Enregistrer</span><b>→</b><span>Valider</span><b>→</b><span>Confirmer et publier</span></div>
+<p>Un <strong>brouillon</strong> est modifiable. Les révisions identifient les sauvegardes du jeu, du plateau, des cases et des règles. Une <strong>publication</strong> est une version figée, avec ses questions, références, réglages et ressources. Enregistrer ne publie jamais automatiquement. Relancer la validation ne crée aucune version.</p>
+<div class="callout"><p>Dans Rush et Quest, les onglets Réglages, Banque, Plateau, Événements, Objectifs Quest, Règles et Validation appartiennent au même studio. Le lien Mode d'emploi ouvre ce guide dans un nouvel onglet. Arcade conserve pour l'instant son éditeur de manches et son écran de publication distinct ; leur intégration complète est prévue en J4.</p></div>
+</section>
+<section id="preparation">
+<h2>2. Préparer les ressources</h2>
+<h3>Questions et épreuves</h3>
+<ul>
+<li>Une <strong>QA</strong> correspond à une question avec réponse libre. Un <strong>QCM</strong> propose des réponses et doit comporter une réponse correcte selon son format. Donner un nom ou un texte identifiable, une catégorie cohérente et vérifier les réponses.</li>
+<li>Les questions peuvent être réutilisées. En Arcade, on ajoute directement les QA/QCM aux manches. Rush et Quest utilisent des <strong>épreuves</strong> compatibles avec leur mode. Une épreuve peut encapsuler une question source.</li>
+<li>Vérifier que les fichiers multimédias associés existent réellement et se chargent au bon moment (avant question, pendant question, avant/pendant/après réponse selon l'association retenue). Un fichier manquant peut empêcher la publication.</li>
+<li>Dans la banque d’un jeu plateau, la création rapide transforme les QA/QCM sélectionnés en épreuves compatibles, en réutilisant si possible une épreuve existante.</li>
+</ul>
+<h3>Décor et plateau physique (Rush / Quest)</h3>
+<ol>
+<li>Préparer/importer un décor, une capture orthographique et la géométrie des surfaces (export Satsuki Stage Studio). Utiliser une révision disponible dans AkibaQuizz Web.</li>
+<li>Dans <strong>Plateaux → Créer un nouveau plateau</strong>, choisir le décor, la capture et la géométrie ; donner un nom au plateau. Ouvrir le Board Designer.</li>
+<li>Positionner les cases sur les surfaces autorisées, les nommer (ex. Hall, Rue centrale, Escalier Est), définir leur rôle et les connexions. Vérifier la lisibilité et la circulation. Favoriser un réseau connecté et sans impasse.</li>
+<li>Rush : exactement un départ commun. Utiliser un plateau sans arrivée dédiée pour un jeu Rush ; une case physique Arrivée d’un plateau partagé n’a pas le sens d’une victoire dans Rush. Quest : exactement un départ commun et une arrivée Quest. Prévoir des cases normales pour les objectifs.</li>
+<li>Enregistrer et vérifier le plateau physique. Il peut être réutilisé par plusieurs jeux : Game Studio associe les fonctions du jeu aux cases, sans déplacer leur géométrie.</li>
+</ol>
+<div class="callout warn"><p>Ne pas corriger un problème géométrique en changeant artificiellement le type fonctionnel d’une case. Modifier la géométrie dans le Board Designer ou Stage Studio, puis contrôler la nouvelle révision dans le jeu. Une modification réelle du plateau exige une réassociation.</p></div>
+<h3>Avant de commencer</h3>
+<ul class="checklist"><li>Accès autorisé à Game Studio et aux catalogues nécessaires.</li><li>Questions et médias vérifiés.</li><li>Pour Rush et Quest : plateau physique disponible et valide, mécaniques et objets compatibles.</li><li>Connaissance du nombre de joueurs, de la durée cible et du mode de victoire.</li></ul>
+</section>
+<section id="arcade" class="print-start">
+<span class="mode-label">Parcours Arcade</span><h2>3. Créer un quiz Arcade</h2>
+<p>Exemple pédagogique : « Akiba Arcade — Découverte », 2 à 4 joueurs, deux manches de deux questions. Chaque manche doit contenir au moins une question. Les chiffres ci-dessous illustrent un petit jeu de recette, pas un format imposé.</p>
+<ol>
+<li>Dans le catalogue Game Studio, cliquer <strong>Créer Arcade</strong>.</li>
+<li>Renseigner le nom du quiz (au moins deux caractères), le minimum et le maximum de joueurs (2 à 8, minimum ≤ maximum). La durée de session en secondes est facultative : la laisser vide pour une session sans limite configurée.</li>
+<li>Cliquer <strong>+ Ajouter une manche</strong>. Dans la manche, utiliser la commande d'ajout de question. Le sélecteur permet de chercher les QA et QCM du catalogue. Sélectionner la question, puis l'ajouter. Répéter pour compléter la manche.</li>
+<li>Ajouter une seconde manche, puis d'autres questions. Utiliser les flèches ↑ et ↓ pour déplacer les manches et les questions. Retirer les éléments indésirables avec leur action dédiée.</li>
+<li>Contrôler les compteurs Manches, Questions et QCM. Une question identique ne doit pas être répétée dans une même manche. Les mêmes questions peuvent apparaître dans des manches différentes si l'intention éditoriale le justifie.</li>
+<li>Cliquer <strong>Enregistrer le quiz</strong>. Le studio Arcade recharge le jeu enregistré. En cas d'erreur, la saisie est conservée ; corriger le motif affiché avant de réessayer.</li>
+</ol>
+<div class="table-wrap"><table><thead><tr><th>Manche</th><th>Position 1</th><th>Position 2</th></tr></thead><tbody><tr><td>Découverte (manche 1)</td><td>QA A : culture japonaise</td><td>QCM B : anime</td></tr><tr><td>Culture (manche 2)</td><td>QCM C : manga</td><td>QA D : jeu vidéo</td></tr></tbody></table></div>
+<p>Dans l'interface actuelle, les manches portent des numéros ; les intitulés du tableau sont des exemples de progression éditoriale, pas des champs supplémentaires.</p>
+<h3 id="arcade-publication">Valider puis publier Arcade</h3>
+<ol>
+<li>Après avoir enregistré le quiz, utiliser <strong>Retour au catalogue des quiz</strong>. Sur la ligne du jeu, cliquer <strong>Valider / publier</strong>.</li>
+<li>Examiner le rapport. Si la publication est bloquée, cliquer <strong>Modifier le quiz Arcade</strong>, corriger la structure ou les références, enregistrer, puis revenir à la validation. Pour une ressource partagée défectueuse, corriger la question ou le média dans son catalogue.</li>
+<li>L'avertissement indiquant que l'arène Arcade est choisie par l'orchestrateur est attendu dans ce MVP. Ce n'est pas une erreur bloquante. Vérifier les autres avertissements.</li>
+<li>Lorsque l'état est <strong>Prêt à publier</strong>, cocher la confirmation de la prochaine version puis cliquer <strong>Publier la version officielle</strong>. Vérifier l'historique et télécharger le JSON si nécessaire.</li>
+<li>Si le jeu est déjà publié avec le même contenu, aucune version supplémentaire n'est nécessaire. Pour une modification, revenir à l'éditeur et refaire la validation.</li>
+</ol>
+<ul class="checklist"><li>Au moins une manche, chaque manche non vide.</li><li>Pas de doublon QA/QCM dans une manche, une seule référence par entrée.</li><li>Ordre des manches et questions cohérent ; médias accessibles.</li><li>Brouillon enregistré, aucune erreur bloquante, confirmation explicite.</li></ul>
+</section>
+<section id="rush" class="print-start">
+<span class="mode-label">Parcours Rush</span><h2>4. Créer Akiba Rush</h2>
+<p>Exemple de recette : « Rush Exemple — Akihabara », 2 à 4 joueurs, 20 minutes (1 200 s), tours de 60 s. Une banque de 12 sources distinctes et un plateau connecté, avec un départ et des cases normales. Les valeurs sont des propositions de test à adapter après équilibrage.</p>
+<div class="flow"><span>Réglages</span><b>→</b><span>Associer le plateau</span><b>→</b><span>Banque</span><b>→</b><span>Cases</span><b>→</b><span>Règles</span><b>→</b><span>Validation</span></div>
+<ol>
+<li>Dans Game Studio — Jeux, cliquer <strong>Créer Rush</strong>. Renseigner le nom, les joueurs, la durée de session (1 200) et la durée maximale d'un tour (60). Enregistrer les réglages. L'objectif Rush est fixe : le plus de points dans le temps imparti.</li>
+<li>Dans le studio, ouvrir <strong>Plateau de référence</strong>, choisir le plateau voulu et cliquer <strong>Ouvrir</strong>. Vérifier son nom, sa révision et les cases affichées. Enregistrer les cases pour associer le plateau au jeu.</li>
+<li>Ouvrir <strong>Banque</strong> : choisir Questions du catalogue (création rapide) ou Épreuves déjà créées. Importer plusieurs sources différentes. Enregistrer. <a href="#banque">Détails banque.</a></li>
+<li>Dans <strong>Plateau</strong>, cliquer une case normale. Constituer une séquence avec deux ou davantage de questions sources différentes (glisser les épreuves, bouton +, ou Distribution groupée). Le départ doit rester neutre. Ajouter éventuellement des bonus, malus ou événements.</li>
+<li><strong>Événements</strong> : facultatif pour une première publication. Activer les variantes compatibles hors case, configurer leur source d'épreuves et enregistrer. L'absence d'événements est un avertissement, non un blocage.</li>
+<li><strong>Règles</strong> : après sauvegarde des cases, définir le dé, les délais de lancer/embranchement/réponse/interception, sélectionner au moins un objet dans le pool, définir la difficulté de référence et la source des duels. Désactiver la finale si elle n'est pas souhaitée. Enregistrer les règles. <a href="#regles">Valeurs et contrôles.</a></li>
+<li>Ouvrir <strong>Validation et publication</strong>. Utiliser Corriger pour chaque erreur, enregistrer dans la section appropriée et relancer la validation. Une fois prêt, confirmer et publier.</li>
+</ol>
+<h3>Exemple de plateau fonctionnel</h3>
+<div class="table-wrap"><table><thead><tr><th>Case</th><th>Type</th><th>Configuration d'exemple</th></tr></thead><tbody><tr><td>Départ</td><td>Neutre, rôle Départ</td><td>Aucun effet ni épreuve.</td></tr><tr><td>Rue A</td><td>Épreuve</td><td>Sources 1 et 2, puis banque ; limite 5.</td></tr><tr><td>Rue B</td><td>Épreuve</td><td>Sources 3 et 4, puis banque ; limite 5.</td></tr><tr><td>Place C</td><td>Bonus</td><td>Gain de points 100 (facultatif).</td></tr><tr><td>Rue D</td><td>Malus</td><td>Perte de points 50 (facultatif).</td></tr><tr><td>Autres cases</td><td>Neutres, épreuves ou événements</td><td>Selon la circulation et la difficulté souhaitées.</td></tr></tbody></table></div>
+<p>Ne pas confondre deux identifiants d'épreuves et deux sources : des variantes d'une même QA/QCM comptent comme une seule source.</p>
+<ul class="checklist"><li>Une durée de session et une durée de tour définies ; au moins une case Épreuve avec deux sources distinctes.</li><li>Départ neutre, aucun objectif de collecte ou déblocage Quest.</li><li>Règles, duel, objets et barème renseignés et sauvegardés.</li><li>Finale Rush désactivée ou seuil d'avantage renseigné si activée ; sa résolution détaillée dans Ciel reste à qualifier.</li></ul>
+</section>
+<section id="quest" class="print-start">
+<span class="mode-label">Parcours Quest</span><h2>5. Créer Akiba Quest</h2>
+<p>Exemple : « Quest Exemple — La clé du café », 2 à 4 joueurs, session de 1 800 s, tour de 60 s. Le plateau doit comporter une case de départ, une arrivée et plusieurs cases normales. La collecte et le déblocage sont des objectifs du jeu, distincts des types de cases.</p>
+<div class="flow"><span>Réglages + étapes</span><b>→</b><span>Plateau</span><b>→</b><span>Banque + cases</span><b>→</b><span>Affecter les objectifs</span><b>→</b><span>Règles + rangs</span><b>→</b><span>Publier</span></div>
+<ol>
+<li>Cliquer <strong>Créer Quest</strong>. Renseigner le nom, les joueurs et les durées. Dans Objectif, cliquer <strong>+ Collecte et déblocage</strong> pour générer une paire d'étapes. Donner des libellés lisibles (ex. « Trouver la clé » et « Ouvrir la porte »). Les identifiants stables servent aux affectations ; ne pas les modifier après avoir lié les étapes, sauf changement volontaire de structure.</li>
+<li>Enregistrer les réglages. Associer le plateau de référence dans le studio : choisir celui qui comporte exactement un départ et une arrivée Quest. Enregistrer les cases.</li>
+<li>Importer la banque et préparer au moins une case Épreuve avec deux sources distinctes, comme pour Rush. Ne pas configurer le départ ou l'arrivée comme case Épreuve, bonus, malus ou événement : leurs rôles spéciaux restent neutres.</li>
+<li>Ouvrir <strong>Objectifs Quest</strong>. Les étapes créées dans Réglages apparaissent sous forme de cartes. Affecter chaque étape à une case normale et saisir le code de jeton commun. Dans notre exemple, utiliser <code>CLE_CAFE</code> sur les deux cartes. Enregistrer les cases.</li>
+<li>Ouvrir Règles. Configurer les paramètres communs, objets, difficulté et duels. Dans Conditions de victoire, renseigner <strong>tous les rangs d'arrivée</strong> jusqu'au nombre maximum de joueurs, par exemple 400, 300, 200, 100 pour quatre joueurs. Les valeurs doivent décroître (zéro autorisé en fin de liste).</li>
+<li>Enregistrer les règles, puis ouvrir Validation et publication. Corriger les erreurs et confirmer la publication lorsque le rapport le permet.</li>
+</ol>
+<h3>Exemple d'objectifs</h3>
+<div class="table-wrap"><table><thead><tr><th>Étape dans Réglages</th><th>Type</th><th>Case normale</th><th>Jeton</th></tr></thead><tbody><tr><td>Trouver la clé</td><td>Collecte</td><td>Bibliothèque</td><td><code>CLE_CAFE</code></td></tr><tr><td>Ouvrir la porte</td><td>Déblocage</td><td>Entrée du café</td><td><code>CLE_CAFE</code></td></tr></tbody></table></div>
+<div class="flow"><span>Départ (neutre)</span><b>→</b><span>Bibliothèque · collecte</span><b>→</b><span>Entrée · déblocage</span><b>→</b><span>Arrivée (neutre)</span></div>
+<div class="callout warn"><p>Ce schéma illustre un parcours souhaité, pas une contrainte de déplacement linéaire imposée par Game Studio. Vérifier les connexions et la possibilité de réaliser les objectifs avant l'arrivée. Il n'existe pas de type fonctionnel « Collecte » dans le menu Type de case : les étapes sont créées dans Réglages et liées dans Objectifs Quest.</p></div>
+<h3>Si le message « Prévoir les étapes de collecte et de déblocage Quest » apparaît</h3>
+<ol><li>Cliquer Corriger depuis Validation, ou ouvrir Réglages.</li><li>Créer au moins une étape de chaque type ; enregistrer.</li><li>Si une réassociation est demandée, vérifier le plateau, les affectations et les nouvelles étapes. Dans Objectifs Quest, lier les étapes à leurs cases et à un code commun.</li><li>Enregistrer les cases et, si nécessaire, réassocier/enregistrer les règles. Relancer la validation.</li></ol>
+<ul class="checklist"><li>Un départ et une arrivée ; rôles spéciaux neutres.</li><li>Au moins une étape Collecte et une étape Déblocage, toutes affectées à une case normale.</li><li>Chaque déblocage référence un jeton collecté ; codes non vides et valides.</li><li>Rangs d'arrivée renseignés jusqu'au maximum de joueurs.</li><li>Tous les contrôles de banque, cases, règles et ressources communs à Rush satisfaits.</li></ul>
+</section>
+<section id="reglages">
+<h2>6. Réglages du jeu — Rush / Quest</h2>
+<p>Les durées sont exprimées en <strong>secondes</strong>. Un brouillon inachevé peut être sauvegardé, mais les durées de session et de tour sont nécessaires à la publication des modes plateau.</p>
+<div class="table-wrap"><table><thead><tr><th>Champ</th><th>Effet / exemple</th></tr></thead><tbody><tr><td>Nom du jeu</td><td>Nom éditorial, 2 caractères au minimum.</td></tr><tr><td>Joueurs min/max</td><td>2–8, min ≤ max ; par exemple 2–4.</td></tr><tr><td>Durée de session</td><td>1 200 s = 20 min ; 1 800 s = 30 min.</td></tr><tr><td>Durée maximale d'un tour</td><td>60 s dans nos exemples ; les délais des actions ne doivent pas dépasser cette valeur.</td></tr><tr><td>Objectif</td><td>Rush : fixe. Quest : étapes, identifiants stables, types et libellés.</td></tr></tbody></table></div>
+<p>Enregistrer les réglages avant de quitter cet onglet. Game Studio empêche un changement de section si une saisie non enregistrée serait perdue. Recharger la section permet d'abandonner explicitement la saisie. Les changements compatibles non structurels réassocient automatiquement les brouillons déjà alignés ; la géométrie, l'ordre/type/identifiants des étapes et certaines incompatibilités de règles nécessitent une revue.</p>
+</section>
+<section id="banque">
+<h2>7. Gérer la banque du jeu</h2>
+<h3>Importer</h3>
+<ol><li>Choisir la source : QA/QCM du catalogue (création rapide) ou épreuves existantes.</li><li>Filtrer par recherche, type de question et catégorie lorsque disponibles, puis cliquer Rechercher. Choisir les résultats avec les cases à cocher ou Sélectionner la page. Cette dernière action sélectionne uniquement la page courante.</li><li>Cliquer Ajouter la sélection à la banque. Les épreuves s'affichent dans la carte de droite ; le compteur est actualisé. Répéter pour constituer la banque.</li><li>Définir la politique si aucune nouvelle épreuve n'est disponible : ne plus proposer d'épreuve, ou autoriser un nouveau cycle de la banque.</li><li>Utiliser Enregistrer les cases pour persister cette configuration commune ; la banque sera alors disponible pour les règles et la validation officielle.</li></ol>
+<h3>Réutiliser</h3>
+<p>Dans la banque, sélectionner des épreuves puis Ajouter à la case sélectionnée, ou utiliser le volet Banque du jeu dans le plateau. Retirer de la banque enlève la référence de renouvellement ; ce n'est pas une suppression de question du catalogue. Vérifier les séquences et les événements qui dépendent de la banque avant tout retrait.</p>
+<div class="callout"><p>Une banque est facultative si tout le contenu est explicitement défini et aucune mécanique ni duel ne l'utilise. Mais une banque configurée vide, un renouvellement « Bank » sans épreuves, ou des sources archivées/incompatibles peuvent bloquer. Pour une partie variée, constituer une banque plus large que les séquences initiales.</p></div>
+</section>
+<section id="plateau">
+<h2>8. Configurer le plateau et les cases</h2>
+<p>Le studio fonctionnel ne déplace pas les cases physiques. Il applique à chaque jeu des épreuves et effets à partir du plateau de référence choisi. La vue comporte le volet Banque, le plan central et l'inspecteur.</p>
+<div class="table-wrap"><table><thead><tr><th>Outil</th><th>Utilisation</th></tr></thead><tbody><tr><td>Sélection</td><td>Cliquer une case sur le plan, choisir un niveau ou rechercher par nom dans la liste sous le plan.</td></tr><tr><td>Distribution</td><td>Sélection multiple, Neutres visibles/Toutes neutres, preview avant application.</td></tr><tr><td>Déplacer / zoom</td><td>Déplacer la vue, +/−, Ajuster ou Centrer la case. Les filtres de niveau et type n'effacent pas la configuration.</td></tr><tr><td>À compléter / !</td><td>Afficher les cases avec manque local. Précédente/Suivante parcourt les cases concernées. L'inspecteur détaille le compteur ou la référence en erreur.</td></tr><tr><td>Annuler / Rétablir</td><td>Historique local des changements avant enregistrement ; pas un historique officiel des publications.</td></tr><tr><td>Copier / Coller</td><td>Réutiliser une configuration fonctionnelle sur une case admissible, sans modifier la géométrie ni copier les objectifs Quest.</td></tr></tbody></table></div>
+<h3>Configurer une épreuve</h3>
+<p>Choisir la case normale, type Épreuve, puis ajouter au moins deux questions sources distinctes. Utiliser les flèches pour ordonner la séquence. Une activation consomme une épreuve ; choisir le comportement après la dernière : devenir neutre, reprendre au début, ou piocher dans la banque. Une limite d'activations vide est illimitée ; si une limite existe, elle doit être au moins égale au nombre d'épreuves initiales.</p>
+<h3>Distribuer plusieurs cases</h3>
+<ol><li>Construire la banque (au moins autant de sources distinctes que le nombre d'épreuves demandé par case).</li><li>Outil Distribution : cliquer les cases, ou choisir Neutres visibles/Toutes neutres. Les rôles spéciaux non configurables sont exclus.</li><li>Renseigner 2–30 épreuves initiales par case (ex. 3), activations maximales (ex. 6) et politique de fin. Ne cocher Autoriser le remplacement que si l'on souhaite réellement écraser les configurations sélectionnées.</li><li>Cliquer Prévisualiser, lire le nombre de sources et le réemploi, vérifier les séquences. Appliquer la distribution, contrôler puis enregistrer.</li></ol>
+<h3>Configurer un bonus, malus ou événement</h3>
+<ul><li><strong>Bonus :</strong> gain de points, objet aléatoire ou mécanique compatible du catalogue.</li><li><strong>Malus :</strong> perte de points, difficulté imposée, déplacement forcé, catégorie imposée ou mécanique catalogue. Renseigner le paramètre demandé.</li><li><strong>Événement :</strong> choisir une variante du catalogue autorisant le déclenchement sur case. Les cartes de sélection servent à choisir une seule mécanique. Voir sa source d'épreuves dans Événements.</li><li><strong>Neutre :</strong> aucun effet ni séquence. Le départ commun (et l'arrivée Quest) restent neutres.</li></ul>
+<p>Les effets sont enregistrés avec leur référence de révision. Si une variante est mise à jour dans le catalogue partagé, sélectionner explicitement la nouvelle révision lorsque demandé.</p>
+</section>
+<section id="evenements">
+<h2>9. Activer des événements</h2>
+<p>Les événements hors case et sur case sont complémentaires. La gestion des variantes et des déclencheurs reste centralisée dans le catalogue des mécaniques, tandis que le jeu sélectionne les variantes à activer.</p>
+<ol><li>Ouvrir Événements. Rechercher une variante et cocher sa carte pour l'activer hors case. Activés uniquement permet de contrôler le périmètre choisi. Un événement uniquement sur case se configure dans Plateau.</li><li>Dans Épreuves des événements, consulter les cartes des événements utilisant une banque configurable. Vérifier leur minimum de sources distinctes et le compte de la banque.</li><li>Cocher Utiliser la banque du jeu si cette source est souhaitée ou requise. Si le nombre est insuffisant, compléter la banque. Les autres variantes gardent leur pool défini dans le catalogue.</li><li>Enregistrer les cases (les événements font partie de la configuration fonctionnelle). Les variantes ou révisions obsolètes doivent être décochées et remplacées par une variante à jour.</li></ol>
+<h3>Exemple : Grand Quiz</h3>
+<p>Choisir une variante Grand Quiz compatible avec le mode, autorisée hors case, avec trois questions demandées dans sa configuration. Si elle utilise la banque, prévoir au minimum trois sources distinctes compatibles. Ne pas confondre les cases à activer et les questions à distribuer. Pour modifier la chance, le déclenchement manuel, la portée ou les conditions, ouvrir le catalogue des mécaniques dans un nouvel onglet.</p>
+<div class="callout warn"><p>Les événements sont optionnels pour une première recette. Le guide décrit la configuration publiée ; l'exécution et le déclenchement réel des événements sont à vérifier dans Ciel.</p></div>
+</section>
+<section id="objectifs">
+<h2>10. Lier les objectifs Quest</h2>
+<p>Dans Réglages, créer la paire collecte/déblocage et enregistrer. L'onglet Objectifs Quest affiche une carte par étape. Pour chaque carte : choisir une case normale puis saisir le code de jeton. Utiliser un code en majuscules, chiffres ou underscore (ex. <code>BADGE_SATSUKI</code>). Un déblocage doit correspondre à un code collecté auparavant dans la conception du jeu. Renseigner toutes les étapes.</p>
+<p>Le rôle Arrivée provient du plateau physique, pas des étapes. Si les identifiants, le type ou l'ordre des étapes changent, contrôler et réassocier les affectations existantes. Retirer les références aux étapes disparues après vérification. Pour des objectifs multiples : créer d'autres étapes dans Réglages, nommer clairement les jetons et vérifier que chaque déblocage possède sa collecte correspondante.</p>
+</section>
+<section id="regles">
+<h2>11. Règles Rush et Quest</h2>
+<p>Enregistrer d'abord les cases et le plateau. Les réglages du studio apparaissent sous forme de cartes ; ouvrir les détails avancés uniquement si une surcharge ou la politique fixe doit être consultée.</p>
+<div class="table-wrap"><table><thead><tr><th>Carte</th><th>Paramètres à renseigner</th><th>Exemple de recette</th></tr></thead><tbody><tr><td>Déplacement et tours</td><td>Faces du dé ; délais de lancer, choix d'embranchement, réponse et interception. Les délais ne doivent pas dépasser la durée maximale du tour.</td><td>6 faces ; 8 s, 10 s, 25 s, 5 s, avec tour 60 s.</td></tr><tr><td>Inventaire</td><td>Sélectionner au moins un objet compatible et à jour. Inventaire de quatre places, un objet aléatoire au départ, pas de doublon, usage unique.</td><td>Second dé et Tour supplémentaire si disponibles.</td></tr><tr><td>Économie</td><td>Points par niveau, difficulté de référence de 1 à 10. Les barèmes individuels facultatifs peuvent surcharger le niveau, le multiplicateur et le bonus de rapidité.</td><td>100 pts / niveau ; difficulté 5 ; multiplicateur 100 %, soit 500 pts avant autres effets.</td></tr><tr><td>Duels</td><td>Source Banque du jeu valide et enregistrée ou Liste spécifique non vide. Définir pénalité des perdants et multiplicateur.</td><td>Banque ; pénalité 100, multiplicateur 100 %.</td></tr><tr><td>Victoire Rush</td><td>Score au temps imparti. Si finale activée, seuil d'avantage obligatoire.</td><td>Finale désactivée pour une première recette.</td></tr><tr><td>Victoire Quest</td><td>Récompenses d'arrivée pour chacun des rangs jusqu'au maximum de joueurs.</td><td>Pour 4 joueurs : 400, 300, 200, 100.</td></tr></tbody></table></div>
+<h3>Corriger « Choisir des épreuves compatibles pour les duels »</h3>
+<ol><li>Cliquer Corriger dans Validation : Game Studio ouvre Règles, source des épreuves de duel.</li><li>Pour utiliser la banque, choisir Banque du jeu. Si elle est absente/invalide, repasser par Banque, la compléter et l'enregistrer ; rouvrir Règles.</li><li>Sinon, choisir Liste spécifique, chercher une épreuve compatible, sélectionner le résultat et cliquer Ajouter au duel. Répéter selon le nombre souhaité. Vérifier la liste de duel.</li><li>Cliquer Enregistrer les règles ; relancer la validation.</li></ol>
+<h3>Paramétrage avancé</h3>
+<p>Dans la recherche partagée des épreuves de duel/barème, sélectionner une épreuve et cliquer Ajouter un barème. Le panneau Barèmes individuels s’ouvre. Renseigner uniquement les surcharges nécessaires : niveau 1–10, multiplicateur, bonus de rapidité et fenêtre. La fenêtre ne doit pas dépasser le temps de réponse ; bonus et fenêtre cohérents. Retirer une surcharge revient au barème commun.</p>
+<p>Les politiques non éditables (ordre des tours, déplacement, inventaire, économie, rencontres et victoire) sont documentées dans les blocs repliables. Ne pas chercher à les changer en modifiant le nombre de cases ou les identifiants. Le moteur de jeu doit être qualifié séparément.</p>
+</section>
+<section id="catalogues">
+<h2>12. Les catalogues partagés</h2>
+<p>Le catalogue des mécaniques possède un panneau de cartes filtrable par famille (Objet, Bonus, Malus, Événement) et recherche. Sélectionner une variante pour ouvrir son inspecteur. Les cartes indiquent le nom, la compatibilité Rush/Quest, l'état et la révision. Une variante prête est sélectionnable selon le mode et le contexte.</p>
+<ol><li>Pour une nouvelle variante, cliquer Nouvelle variante, choisir le type (immuable après création), code unique, nom, description, modes et paramètres.</li><li>Pour un événement, renseigner les sources de déclenchement permises, la portée, la mascotte, l'annonce, le délai de récupération, les occurrences et la chance si source aléatoire. Dans le bloc Conditions avancées, définir les critères et leur logique ET/OU si nécessaire.</li><li>Choisir les références d'épreuves et catégories nécessaires selon le type. Les liens vers les catalogues s'ouvrent dans un autre onglet. Respecter les minima/maxima affichés.</li><li>Enregistrer et vérifier les anomalies dans l'inspecteur ; Historique des révisions permet de consulter les versions de la mécanique. Revenir au jeu et recharger les données après avoir enregistré la saisie locale. Sélectionner la nouvelle variante ou révision si demandée.</li></ol>
+<div class="callout warn"><p>Une modification du catalogue est partagée avec les brouillons qui référencent la variante ; les versions officielles déjà publiées restent figées. Préférer une nouvelle variante lorsque plusieurs jeux nécessitent des comportements différents. Ne pas supprimer ni archiver une ressource en cours d'utilisation sans en contrôler les dépendances.</p></div>
+</section>
+<section id="publication" class="print-start">
+<h2>13. Validation et publication officielles</h2>
+<p>La validation serveur est l'autorité. Elle porte sur le dernier brouillon enregistré, pas sur les changements non sauvegardés. Dans Rush et Quest, elle est intégrée à Game Studio ; dans Arcade, elle s'ouvre depuis la ligne du jeu dans le catalogue.</p>
+<div class="flow"><span>Enregistré</span><b>→</b><span>Rapport</span><b>→</b><span>Corriger si nécessaire</span><b>→</b><span>Prêt à publier</span><b>→</b><span>Historique officiel</span></div>
+<div class="table-wrap"><table><thead><tr><th>État</th><th>Signification</th><th>Action</th></tr></thead><tbody><tr><td>Modifications non enregistrées</td><td>Contrôles locaux disponibles uniquement.</td><td>Enregistrer dans la section qui contient la saisie.</td></tr><tr><td>Publication bloquée</td><td>Au moins une erreur bloquante, ou instantané impossible.</td><td>Corriger, enregistrer, relancer la validation.</td></tr><tr><td>Avertissements</td><td>Anomalies ou limites non bloquantes.</td><td>Les examiner avant publication ; certains sont attendus.</td></tr><tr><td>Prêt à publier</td><td>Rapport valide et empreinte calculée.</td><td>Confirmer la prochaine version, puis publier.</td></tr><tr><td>Déjà publié</td><td>Le contenu correspond au dernier instantané officiel.</td><td>Aucune nouvelle publication nécessaire.</td></tr></tbody></table></div>
+<h3>Corriger une erreur de case</h3>
+<p>Exemple : « Case Rue centrale : 1/2 questions sources distinctes ». Cliquer Corriger : la case et son niveau sont sélectionnés, le plan est centré si disponible. Dans l'inspecteur, ajouter une question d'une autre source. Le compteur, le marqueur ! et la navigation des anomalies se mettent à jour localement ; enregistrer les cases pour valider la correction côté serveur.</p>
+<h3>Confirmer la version</h3>
+<ol><li>Vérifier le nom du jeu, le mode, le nombre de questions, d'épreuves, de cases et de ressources. Examiner avertissements et éventuels écarts avec le contenu attendu.</li><li>Cocher la confirmation de la version proposée. Cliquer Publier. Si le serveur détecte un changement d'empreinte, la publication est refusée : relancer le rapport et revoir le contenu.</li><li>Contrôler l'historique : numéro de version, révision source, date et JSON. Conserver la version choisie pour la session orchestrée dans Ciel. Ne pas utiliser un brouillon comme instantané officiel.</li></ol>
+<div class="callout"><p>Les versions sont immuables. Modifier ou archiver une question après publication ne modifie pas l'instantané historique. Un nouveau besoin éditorial implique une nouvelle version du jeu, après validation. La qualification de lecture et d'exécution par Ciel reste distincte de la publication web.</p></div>
+</section>
+<section id="depannage">
+<h2>14. Résoudre les blocages fréquents</h2>
+<div class="table-wrap"><table><thead><tr><th>Message / symptôme</th><th>Correction concrète</th></tr></thead><tbody>
+<tr><td>Durée de session ou de tour à définir</td><td>Réglages → saisir des secondes positives → Enregistrer les réglages. Vérifier les délais d'action.</td></tr>
+<tr><td>Deux questions sources distinctes</td><td>Corriger → inspecteur → ajouter une source différente, pas une deuxième variante de la même question. Enregistrer.</td></tr>
+<tr><td>Limite d'activations inférieure à la séquence</td><td>Augmenter la limite au moins à la longueur de séquence ou réduire la séquence sans descendre sous deux sources.</td></tr>
+<tr><td>Banque vide ou insuffisante</td><td>Banque → importer des sources compatibles. Vérifier le minimum de la mécanique et enregistrer. Une banque non nécessaire ne doit pas être laissée configurée vide.</td></tr>
+<tr><td>Choisir des épreuves pour les duels</td><td>Règles → source Banque valide ou liste spécifique → sélectionner et Ajouter au duel → enregistrer.</td></tr>
+<tr><td>Pool d'objets / difficulté de référence</td><td>Règles → sélectionner au moins un objet valide ; renseigner la difficulté de référence 1–10.</td></tr>
+<tr><td>Étape Quest non affectée / jeton sans collecte</td><td>Objectifs Quest → affecter la case normale et le code commun. Si étape absente : Réglages → créer la paire, enregistrer.</td></tr>
+<tr><td>Récompenses d'arrivée Quest</td><td>Règles, conditions de victoire → compléter tous les rangs jusqu'au nombre de joueurs maximum, valeurs dégressives.</td></tr>
+<tr><td>Réassociation explicite requise</td><td>Vérifier les nouvelles révisions du jeu et plateau, corriger affectations orphelines et objectifs. Cocher la confirmation et enregistrer les cases, puis les règles si nécessaire. Une ancienne révision déjà obsolète avant J2 exige ce contrôle une fois.</td></tr>
+<tr><td>Catalogue : révision modifiée / archivé / incompatible</td><td>Utiliser la variante à jour et compatible ; retirer la référence obsolète puis sélectionner à nouveau. Réenregistrer le jeu. Vérifier les conséquences sur d'autres brouillons.</td></tr>
+<tr><td>Plateau/plan indisponible</td><td>Vérifier le plateau de référence, la capture PNG et la géométrie importées ; la liste des cases reste accessible si le plan ne charge pas.</td></tr>
+<tr><td>Ressource média manquante</td><td>Ouvrir la question/épreuve concernée dans son catalogue, vérifier fichier et association, enregistrer puis relancer la validation.</td></tr>
+<tr><td>Conflit de révision</td><td>Un autre enregistrement a modifié le brouillon. Noter les changements non sauvegardés ; recharger les données à jour puis reporter la saisie. Ne pas forcer une révision obsolète.</td></tr>
+<tr><td>Un clic sur Règles ou Réglages est bloqué</td><td>Enregistrer les modifications locales ou les annuler explicitement. Les domaines révisionnés ne peuvent être changés au prix d'une perte silencieuse de saisie.</td></tr>
+<tr><td>Erreur technique / catalogue partagé</td><td>Lire le motif, corriger la ressource concernée si possible. Si une erreur de serveur persiste, conserver le nom du jeu, mode, révision et message, et transmettre le diagnostic à l'administrateur.</td></tr>
+</tbody></table></div>
+</section>
+<section id="recette">
+<h2>15. Checklist avant mise en session</h2>
+<div class="mode-grid">
+<article class="mode arcade"><h3>Arcade</h3><ul class="checklist"><li>Nom et joueurs</li><li>Manches non vides</li><li>Références QA/QCM valides et ordre vérifié</li><li>Arène choisie par l'orchestrateur</li></ul></article>
+<article class="mode"><h3>Rush</h3><ul class="checklist"><li>Durées session/tour</li><li>Départ neutre</li><li>Épreuves et banque compatibles</li><li>Règles, objets, duels</li><li>Aucun objectif Quest</li></ul></article>
+<article class="mode quest"><h3>Quest</h3><ul class="checklist"><li>Durées session/tour</li><li>Départ + arrivée neutres</li><li>Collecte / déblocage liés</li><li>Épreuves, règles et duels</li><li>Tous les rangs d'arrivée</li></ul></article>
+</div>
+<h3>Dans les trois modes</h3><ul class="checklist"><li>Les références et médias sont à jour et accessibles.</li><li>Le brouillon est enregistré ; la validation officielle n'a aucune erreur bloquante.</li><li>Les avertissements ont été revus.</li><li>La version officielle a été confirmée et apparaît dans l’historique.</li><li>Le contenu exact publié a été vérifié ; essai de session dans Ciel/Satsuki sur la version choisie.</li></ul>
+<p>Ce guide décrit les fonctions du lot MVP-J3 et propose des configurations de recette. Les exemples n'impliquent pas une qualification du moteur de jeu en production. La disponibilité des ressources dépend de votre catalogue et de vos permissions.</p>
+</section>
+</main></div>
+<footer>Akiba Quiz Show · AkibaQuizz Web · Game Studio 2.0 / MVP-J3 · Guide utilisable hors connexion et imprimable depuis le navigateur.</footer>
+</body></html>

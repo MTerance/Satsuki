@@ -93,9 +93,22 @@ function restore(state){
 const sectionTabs=["settings","map","bank","events","quest","rules","controls"];
 let activePanel=null,sectionBusy=false;
 const external=t=>t==="settings"||t==="rules";
+const sectionHelp={
+ settings:["reglages","Définir le nombre de joueurs, les durées et les étapes Quest avant de configurer le plateau."],
+ bank:["banque","Importer les questions ou les épreuves, puis enregistrer la banque avant de paramétrer les duels."],
+ map:["plateau","Sélectionner un plateau, puis affecter des épreuves, des bonus, des malus ou des événements aux cases."],
+ events:["evenements","Activer des événements hors case et vérifier leur source d’épreuves."],
+ quest:["objectifs","Associer les étapes à des cases normales et utiliser un même jeton pour collecte et déblocage."],
+ rules:["regles","Compléter les durées, objets, difficulté et source de duel. Les options avancées restent facultatives."],
+ controls:["publication","Enregistrer les modifications, corriger les blocages et confirmer seulement ensuite la version officielle."]
+};
 function showTab(next){
  if(next==="quest"&&editor?.game.modeTag!=="AKIBA_QUEST")next="map";
  tab=next;
+ const [anchor,advice]=sectionHelp[next];
+ $("section-advice").textContent=advice;
+ if(root.dataset.guide)$("section-guide").href=root.dataset.guide+"#"+anchor;
+ if(next==="events"&&editor){renderGlobal();renderEventSources();}
  for(const t of sectionTabs){
   $("panel-"+t).hidden=t!==next;$("tab-"+t).setAttribute("aria-pressed",String(t===next));
  }
@@ -156,7 +169,7 @@ async function navigate(next,focusId=null,cellId=null){
   if(p){chooseCell(p,false);locate();}
   else status("Cette case n’existe plus sur le plateau. Vérifiez les affectations orphelines.",true);
  }
- if(focusId){if(focusId==="bg-orphans")$("local-controls").open=true;const target=document.getElementById(focusId);if(target){target.scrollIntoView?.({block:"center"});target.focus?.();}}
+ if(focusId){if(focusId==="bg-orphans")$("local-controls").open=true;const target=document.getElementById(focusId);if(target){let details=target.closest?.("details");while(details){details.open=true;details=details.parentElement?.closest?.("details");}target.scrollIntoView?.({block:"center"});target.focus?.();}}
 }
 
 function setTool(t){
@@ -216,6 +229,12 @@ function goToWarning(direction){
 function refreshVisual(){
  if(!editor)return;
  const issues=localWarnings(),warning=new Set(issues.keys());
+ $("overview-board").textContent=editor.board?.name??"À sélectionner";
+ $("overview-challenges").textContent=String([...cells.values()].filter(c=>c.kind==="Challenge").length);
+ $("overview-bank").textContent=String(bank.size);
+ $("overview-events").textContent=String(enabledEvents.length);
+ $("overview-errors").textContent=String(warning.size);
+ $("event-count").textContent=enabledEvents.length+" activé(s)";
  studio.setVisual({mode:editor.game.modeTag,config:cells,selected:inspectorMode==="single"?selected:null,multi,preview:new Set(preview?.rows.map(r=>r.cellId)??[]),warning});
  $("multi-count").textContent=multi.size+" case(s) sélectionnée(s) — les filtres conservent la sélection";
  $("bank-badge").textContent=bank.size?"("+bank.size+")":"";
@@ -269,17 +288,25 @@ async function loadPlan(d){
 }
 function renderChecks(id,notify=null){
  const select=$(id),host=$(id+"-cards");host.replaceChildren();
+ let visible=0;
  for(const o of select.options){
+  if(id==="global-events"){
+   const filter=$("event-filter").value.trim().toLowerCase();
+   if(filter&&!o.textContent.toLowerCase().includes(filter)||$("event-active").checked&&!o.selected)continue;
+  }
+  visible++;
   const row=el("label");row.className=id==="global-events"?"gs-event-card":"gs-choice";
   const cb=el("input");cb.type="checkbox";cb.checked=o.selected;cb.disabled=select.disabled||!editable();
   cb.onchange=()=>{o.selected=cb.checked;if(notify)notify();};
   if(id==="global-events"){
    const item=(editor.mechanics??[]).find(x=>refValue(x)===o.value);
    const desc=el("span");desc.append(el("strong",item?.name??o.textContent),el("small",item?(item.cellAllowed?"Hors case et sur case":"Hors case")+" · r"+item.revision:"Révision à revoir"));
+   const note=el("small",item?.acceptsBank?(item.requiresBank?"Banque requise":"Banque utilisable") +" · minimum "+item.minimumBankSize:"Configuration du catalogue");
+   note.className="gs-event-meta";desc.append(note);
    row.append(cb,desc);
   }else row.append(cb,el("span",o.textContent));host.append(row);
  }
- if(!select.options.length)host.append(el("p","Aucun résultat."));
+ if(!visible)host.append(el("p","Aucun résultat."));
 }
 function renderQuickBank(){
  const q=$("quick-bank-filter").value.trim().toLowerCase(),a=[...bank].filter(n=>labelFor(n).toLowerCase().includes(q)).sort((x,y)=>labelFor(x).localeCompare(labelFor(y),"fr"));
@@ -336,17 +363,22 @@ function usedEvents(){
 }
 function renderEventSources(){
  const refs=usedEvents(),host=$("event-sources");host.replaceChildren();
+ const distinct=new Set([...bank].filter(id=>entries.has(id)).map(id=>bankIdentity(entries.get(id),id))).size;
+ $("event-bank-summary").textContent=bank.size+" épreuve(s) · "+distinct+" source(s) distincte(s) dans la banque locale.";
  for(const key of eventBankRefs.keys())if(!refs.has(key))eventBankRefs.delete(key);
  for(const [key,r] of refs){
   const item=(editor.mechanics??[]).find(x=>refValue(x)===key);
   if(!item?.acceptsBank)continue;
-  const row=el("div");row.className="form-check mb-2";
+  const row=el("div");row.className="gs-source-card";
   const cb=el("input");cb.type="checkbox";cb.className="form-check-input";cb.checked=eventBankRefs.has(key);
   cb.disabled=!editable();cb.setAttribute("aria-label","Utiliser la banque pour "+item.name);
-  const label=el("span",item.name+" : utiliser la banque du jeu (minimum "+item.minimumBankSize+")"+(item.requiresBank?" — requis pour cette configuration":""));
+  const label=el("label");label.append(el("strong",item.name),el("small","Utiliser la banque du jeu · minimum "+item.minimumBankSize+" source(s)"));
+  const note=el("small",distinct<item.minimumBankSize?"Banque à compléter ("+distinct+"/"+item.minimumBankSize+")":item.requiresBank?"Source banque requise":"Banque disponible");note.className=distinct<item.minimumBankSize?"gs-source-warning":"gs-muted";
   cb.onchange=()=>{if(cb.checked)eventBankRefs.set(key,r);else eventBankRefs.delete(key);mark();};
-  row.append(cb,label);host.append(row);
+  cb.id="bg-event-source-"+r.code+"-"+r.revision;label.htmlFor=cb.id;
+  row.append(cb,label,note);host.append(row);
  }
+ if(!host.children.length)host.append(el("p","Aucun événement sélectionné n’utilise une source de banque configurable."));
 }
 async function searchBank(page){
  const ticket=++bankTicket,source=$("bank-source").value||"questions",search=$("bank-search").value.trim();
@@ -430,6 +462,17 @@ function fillEffects(c){
  if(ref&&!available.some(x=>refValue(x)===refValue(ref)))choices.push(opt(refValue(ref),"À revoir : "+ref.code+" (r"+ref.revision+")"));
  $("catalog").replaceChildren(opt("","Choisir une mécanique"),...choices);
  $("catalog").value=ref?refValue(ref):"";
+ renderMechanicChoices();
+}
+function renderMechanicChoices(){
+ const host=$("mechanic-cards"),select=$("catalog");host.replaceChildren();
+ for(const option of select.options){
+  const b=el("button",option.textContent);b.type="button";b.className="gs-mechanic-choice";
+  b.setAttribute("aria-pressed",String(option.value===select.value));
+  b.disabled=!editable()||!canConfigure(editor.cells.find(p=>p.cellId===selected));
+  b.onclick=()=>{select.value=option.value;storeFields(false);renderMechanicChoices();};
+  host.append(b);
+ }
 }
 function refValue(ref){return ref.code+"@"+ref.revision;}
 function parseRef(value){if(!value)return null;const [code,r]=value.split("@");return {code,revision:Number(r)};}
@@ -503,14 +546,14 @@ function stageRows(){
  $("quest").hidden=editor.game.modeTag!=="AKIBA_QUEST";const host=$("stages");host.replaceChildren();
  const valid=new Set(editor.questStages.map(s=>s.id));
  for(const s of editor.questStages){
-  const b=bindings.get(s.id), row=el("div");row.className="row g-2 align-items-center mb-3";
-  const label=el("div",(s.kind==="collect"?"Collecte : ":"Déblocage : ")+(s.label||s.id));label.className="col-md-4";
-  const col1=el("div");col1.className="col-md-4";const sel=el("select");sel.className="form-select";sel.setAttribute("aria-label","Case de "+(s.label||s.id));
+  const b=bindings.get(s.id), row=el("article");row.className="gs-stage-card";
+  const label=el("h3",(s.kind==="collect"?"Collecte : ":"Déblocage : ")+(s.label||s.id));label.className=s.kind==="collect"?"gs-stage-collect":"gs-stage-unlock";
+  const col1=el("div");col1.className="gs-stage-field";const sel=el("select");sel.className="form-select";sel.setAttribute("aria-label","Case de "+(s.label||s.id));
   const options=editor.cells.filter(p=>p.role==="Normal");
   sel.append(opt("","Non affectée"),...options.map(p=>opt(p.cellId,cellName(p))));
   if(b&&!options.some(p=>p.cellId===b.cellId))sel.append(opt(b.cellId,"Case absente ou spéciale : "+b.cellId));
   sel.value=b?.cellId??"";col1.append(sel);
-  const col2=el("div");col2.className="col-md-4";const token=el("input");token.className="form-control";token.maxLength=64;
+  const col2=el("div");col2.className="gs-stage-field";const token=el("input");token.className="form-control";token.maxLength=64;
   token.placeholder="Code du jeton";token.setAttribute("aria-label","Jeton de "+(s.label||s.id));token.value=b?.tokenCode??"";col2.append(token);
   const update=()=>{if(!sel.value)bindings.delete(s.id);else bindings.set(s.id,{stageId:s.id,cellId:sel.value,tokenCode:token.value.trim().toUpperCase()});mark();};
   sel.disabled=token.disabled=!editable();sel.onchange=update;token.oninput=update;row.append(label,col1,col2);host.append(row);
@@ -581,7 +624,9 @@ for(const key of ["exhaustion","limit","amount","category","event","catalog"])$(
 $("global-events").onchange=()=>{
  if(!editable())return;
  enabledEvents=Array.from($("global-events").selectedOptions).map(o=>parseRef(o.value));mark();renderEventSources();
+ if($("event-active").checked)renderGlobal();
 };
+$("event-filter").oninput=$("event-active").onchange=()=>renderGlobal();
 $("search-button").onclick=run(()=>challenges(1));
 $("search").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();$("search-button").click();}};
 $("prev-challenge").onclick=run(()=>challenges(challengePage-1));$("next-challenge").onclick=run(()=>challenges(challengePage+1));

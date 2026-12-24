@@ -8,6 +8,8 @@
 @await Html.PartialAsync("../Shared/AkibaAdmin/_AdminResources.cshtml", new AdminResourcesVm { LoadJavaScript = false })
 <div class="akiba-admin gs-studio" id="board-gameplay"
      data-id="@Model.Game.Id"
+     data-mode="@Model.Game.ModeTag"
+     data-guide="@Url.Content("~/AkibaQuiz.Api/help/game-studio.html")"
      data-settings="@Url.Action("Edit","BoardDraft",new{area,id=Model.Game.Id,panel=true})"
      data-rules="@Url.Action("Edit","BoardRuleCatalog",new{area,id=Model.Game.Id,panel=true})"
      data-publication="@Url.Action("Data","GamePublicationCatalog",new{area,id=Model.Game.Id})"
@@ -28,6 +30,7 @@
         <div><a href="@Url.Action("Index","GameCatalog",new{area})" class="gs-back">← Mes jeux</a>
         <h1 id="bg-game-name">@Model.Game.Name</h1><p>@(Model.Game.ModeTag=="AKIBA_QUEST"?"Akiba Quest":"Akiba Rush") · Game Studio</p></div>
         <div class="gs-actions">
+            <a class="btn btn-outline-secondary gs-help-link" href="@Url.Content(Model.Game.ModeTag=="AKIBA_QUEST"?"~/AkibaQuiz.Api/help/game-studio.html#quest":"~/AkibaQuiz.Api/help/game-studio.html#rush")" target="_blank" rel="noopener">Mode d’emploi ↗</a>
             <button type="button" class="btn btn-outline-secondary" id="bg-undo" disabled>↶ Annuler</button>
             <button type="button" class="btn btn-outline-secondary" id="bg-redo" disabled>↷ Rétablir</button>
             <button type="button" class="btn btn-primary" id="bg-submit" disabled>Enregistrer les cases</button>
@@ -36,6 +39,13 @@
         </div>
     </header>
     <div class="gs-statusbar"><span id="bg-status" role="status" aria-live="polite">Chargement…</span><strong id="bg-dirty"></strong></div>
+    <div id="bg-overview" class="gs-overview" aria-label="Composition du brouillon">
+        <div><small>Plateau</small><strong id="bg-overview-board">—</strong></div>
+        <div><small>Cases Épreuve</small><strong id="bg-overview-challenges">—</strong></div>
+        <div><small>Banque</small><strong id="bg-overview-bank">—</strong></div>
+        <div><small>Événements hors case</small><strong id="bg-overview-events">—</strong></div>
+        <div><small>Cases à compléter</small><strong id="bg-overview-errors">—</strong></div>
+    </div>
     <details class="gs-board" id="bg-board-details">
         <summary><strong>Plateau de référence</strong> <span id="bg-current"></span></summary>
         <div class="gs-actions"><select aria-label="Plateau de référence" id="bg-boards" class="form-select"></select>
@@ -48,13 +58,14 @@
     <div id="bg-editor" hidden>
         <nav class="gs-tabs" aria-label="Configuration du jeu">
             <button type="button" id="bg-tab-settings" aria-pressed="false">Réglages</button>
-            <button type="button" id="bg-tab-map" aria-pressed="true">Plateau</button>
             <button type="button" id="bg-tab-bank" aria-pressed="false">Banque <span id="bg-bank-badge"></span></button>
+            <button type="button" id="bg-tab-map" aria-pressed="true">Plateau</button>
             <button type="button" id="bg-tab-events" aria-pressed="false">Événements</button>
             <button type="button" id="bg-tab-quest" aria-pressed="false">Objectifs Quest</button>
             <button type="button" id="bg-tab-rules" aria-pressed="false">Règles</button>
             <button type="button" id="bg-tab-controls" aria-pressed="false">Validation et publication <span id="bg-issue-count"></span></button>
         </nav>
+        <div class="gs-section-hint" id="bg-section-hint"><span id="bg-section-advice"></span><a id="bg-section-guide" href="@Url.Content("~/AkibaQuiz.Api/help/game-studio.html#plateau")" target="_blank" rel="noopener">Guide de cette étape ↗</a></div>
         <section id="bg-panel-settings" class="gs-content" hidden></section>
         <section id="bg-panel-rules" class="gs-content" hidden></section>
         <section id="bg-panel-map">
@@ -135,7 +146,7 @@
                         <div id="bg-amount-field" hidden><label for="bg-amount" id="bg-amount-label">Valeur</label><input id="bg-amount" type="number" class="form-control mb-2" min="1"></div>
                         <div id="bg-category-field" hidden><label for="bg-category">Catégorie</label><select id="bg-category" class="form-select mb-2"></select></div>
                         <div id="bg-event-field" hidden><label for="bg-event">Ancienne référence F6</label><input id="bg-event" class="form-control mb-2" maxlength="64" readonly></div>
-                        <div id="bg-catalog-field" hidden><label for="bg-catalog">Mécanique du catalogue</label><select id="bg-catalog" class="form-select mb-2"></select><a href="@Url.Action("Index","BoardMechanicCatalog",new{area})" target="_blank" rel="noopener">Ouvrir le catalogue</a></div>
+                        <div id="bg-catalog-field" hidden><label for="bg-catalog">Mécanique du catalogue</label><select id="bg-catalog" hidden aria-hidden="true" tabindex="-1" class="form-select mb-2"></select><div id="bg-mechanic-cards" class="gs-mechanic-choices" aria-label="Mécaniques compatibles"></div><a href="@Url.Action("Index","BoardMechanicCatalog",new{area})" target="_blank" rel="noopener">Ouvrir le catalogue</a></div>
                     </div>
                     <div id="bg-limit-field" hidden>
                         <label for="bg-limit">Nombre maximal d'activations (vide = sans limite)</label>
@@ -167,8 +178,9 @@
         </section>
         <section id="bg-panel-bank" class="gs-content" hidden>
                 <h2 class="akiba-section-title">Banque du jeu <span id="bg-bank-count"></span></h2>
-                <div class="row g-3">
-                    <div class="col-lg-6">
+                <div class="gs-bank-grid">
+                    <section class="gs-form-card">
+                        <h3>Importer des épreuves</h3>
                         <label for="bg-bank-source">Ajouter depuis</label>
                         <select id="bg-bank-source" class="form-select mb-2">
                             <option value="questions">Questions du catalogue (création rapide)</option>
@@ -189,8 +201,9 @@
                         <select hidden aria-hidden="true" tabindex="-1" id="bg-bank-results" class="form-select mb-2" multiple size="8" aria-label="Questions ou épreuves à ajouter"></select><div class="gs-checklist" id="bg-bank-results-cards"></div>
                         <button id="bg-bank-add" type="button" class="btn btn-primary">Ajouter la sélection à la banque</button>
                         <p class="small mt-2">Les QA/QCM sélectionnés deviennent des épreuves compatibles avec le mode du jeu. Les épreuves existantes sont réutilisées si possible.</p>
-                    </div>
-                    <div class="col-lg-6">
+                    </section>
+                    <section class="gs-form-card">
+                        <h3>Épreuves de la banque</h3>
                         <label for="bg-bank-filter">Filtrer les épreuves de la banque</label>
                         <input id="bg-bank-filter" class="form-control mb-2">
                         <div class="d-flex flex-wrap gap-2 mb-2">
@@ -205,24 +218,35 @@
                         </div>
                         <label class="mt-3" for="bg-bank-exhausted">Si aucune nouvelle épreuve n'est disponible</label>
                         <select id="bg-bank-exhausted" class="form-select"><option value="Neutral">Ne plus proposer d'épreuve</option><option value="Repeat">Autoriser un nouveau cycle de la banque</option></select>
-                    </div>
+                    </section>
                 </div>
 
         </section>
         <section id="bg-panel-events" class="gs-content" hidden>
                 <h2 class="akiba-section-title">Événements dynamiques du jeu</h2>
-                <label for="bg-global-events">Activer les configurations hors case (sélection multiple)</label>
-                <select hidden aria-hidden="true" tabindex="-1" id="bg-global-events" class="form-select" multiple size="7"></select><div class="gs-event-grid" id="bg-global-events-cards"></div>
-                <p class="small">Les événements sur case sont associés séparément aux cases. Les révisions obsolètes doivent être décochées et remplacées.</p>
-                <h3 class="h6">Source des épreuves des événements sélectionnés</h3>
-                <div id="bg-event-sources"></div>
+                <div class="gs-event-workspace">
+                    <section class="gs-form-card">
+                        <div class="gs-panel-head"><h3>Événements hors case</h3><span id="bg-event-count" class="gs-muted"></span></div>
+                        <label for="bg-event-filter">Rechercher un événement</label><input id="bg-event-filter" class="form-control" placeholder="Nom de l’événement">
+                        <label class="gs-check mt-2"><input type="checkbox" id="bg-event-active"> Activés uniquement</label>
+                        <select hidden aria-hidden="true" tabindex="-1" id="bg-global-events" class="form-select" multiple size="7"></select>
+                        <div class="gs-event-grid" id="bg-global-events-cards"></div>
+                        <p class="gs-muted">Pour un déclenchement sur case, sélectionner la case et son événement dans Plateau.</p>
+                    </section>
+                    <aside class="gs-form-card gs-event-inspector">
+                        <h3>Épreuves des événements</h3>
+                        <p id="bg-event-bank-summary" class="gs-muted"></p>
+                        <div id="bg-event-sources"></div>
+                        <details class="gs-advanced"><summary>Configurations du catalogue</summary><p>Les déclencheurs, portées, conditions et variantes sont gérés dans le catalogue partagé. Une révision obsolète doit être remplacée puis enregistrée dans le jeu.</p><a href="@Url.Action("Index","BoardMechanicCatalog",new{area})" target="_blank" rel="noopener">Ouvrir les mécaniques ↗</a></details>
+                    </aside>
+                </div>
 
         </section>
         <section id="bg-panel-quest" class="gs-content" hidden><div id="bg-quest">
                 <h2 class="akiba-section-title">Objectifs Quest</h2>
                 <p>Associez les étapes à une case normale et utilisez le même code de jeton pour la collecte et le déblocage.</p>
                 <button type="button" id="bg-configure-steps" class="btn btn-outline-secondary mb-3">Définir les étapes Quest</button>
-                <div id="bg-stages"></div>
+                <div id="bg-stages" class="gs-stage-grid"></div>
 
         </div></section>
         <section id="bg-panel-controls" class="gs-content" hidden>

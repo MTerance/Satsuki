@@ -9,7 +9,7 @@
 @await Html.PartialAsync("../Shared/AkibaAdmin/_AdminResources.cshtml",new AdminResourcesVm{LoadJavaScript=false})
 <div class="akiba-admin gs-studio" id="gs-create">
     <a class="gs-back" href="@Url.Action("Index","GameCatalog",new{area})">← Mes jeux</a>
-    <h1>@ViewData["Title"]</h1>
+    <div class="gs-panel-head"><h1>@ViewData["Title"]</h1><a class="btn btn-outline-secondary" href="@Url.Content(Model.ModeTag=="AKIBA_QUEST"?"~/AkibaQuiz.Api/help/game-studio.html#quest":"~/AkibaQuiz.Api/help/game-studio.html#rush")" target="_blank" rel="noopener">Mode d’emploi ↗</a></div>
     @await Html.PartialAsync("_SettingsForm",Model)
 </div>
 <style asp-src="~/AkibaQuiz.Api/css/akiba-game-studio.css" asp-append-version="true" at="Head"></style>

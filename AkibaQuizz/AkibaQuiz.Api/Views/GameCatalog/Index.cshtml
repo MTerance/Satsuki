@@ -13,7 +13,7 @@
 @await Html.PartialAsync("../Shared/AkibaAdmin/_AdminResources.cshtml",
     new AdminResourcesVm { LoadJavaScript = false })
 
-<div class="akiba-admin" id="akiba-game-catalog">
+<div class="akiba-admin gs-studio gs-catalog" id="akiba-game-catalog">
     @await Html.PartialAsync("../Shared/AkibaAdmin/_PageHeader.cshtml",
         new PageHeaderVm { Title = "Game Studio — Jeux", Subtitle = "Créer, modifier et publier des jeux Arcade, Rush et Quest" })
 
@@ -26,18 +26,16 @@
     {
         <section class="akiba-section akiba-card" aria-label="Créer un jeu">
             <h2 class="akiba-section-title">Nouveau jeu</h2>
-            <div class="d-flex flex-wrap gap-2">
-                <a class="akiba-btn akiba-btn-primary"
-                   href="@Url.Action("GameEditor", "QuizStudio", new { area })">+ Arcade</a>
-                <a class="akiba-btn akiba-btn-primary"
-                   href="@Url.Action("Edit", "BoardDraft", new { area, modeTag = GameModeTags.Rush })">+ Akiba Rush</a>
-                <a class="akiba-btn akiba-btn-primary"
-                   href="@Url.Action("Edit", "BoardDraft", new { area, modeTag = GameModeTags.Quest })">+ Akiba Quest</a>
+            <div class="gs-mode-grid">
+                <article class="gs-mode-card gs-mode-arcade"><span class="gs-mode-symbol" aria-hidden="true">▤</span><h3>Arcade</h3><p>Composer des manches ordonnées de QA et QCM.</p><div class="gs-actions"><a class="btn btn-primary" href="@Url.Action("GameEditor","QuizStudio",new{area})">Créer Arcade</a><a href="@Url.Content("~/AkibaQuiz.Api/help/game-studio.html#arcade")" target="_blank" rel="noopener">Guide ↗</a></div></article>
+                <article class="gs-mode-card gs-mode-rush"><span class="gs-mode-symbol" aria-hidden="true">↯</span><h3>Akiba Rush</h3><p>Accumuler des points sur un plateau, dans un temps imparti.</p><div class="gs-actions"><a class="btn btn-primary" href="@Url.Action("Edit","BoardDraft",new{area,modeTag=GameModeTags.Rush})">Créer Rush</a><a href="@Url.Content("~/AkibaQuiz.Api/help/game-studio.html#rush")" target="_blank" rel="noopener">Guide ↗</a></div></article>
+                <article class="gs-mode-card gs-mode-quest"><span class="gs-mode-symbol" aria-hidden="true">◇</span><h3>Akiba Quest</h3><p>Collecter des jetons, débloquer les étapes et atteindre l'arrivée.</p><div class="gs-actions"><a class="btn btn-primary" href="@Url.Action("Edit","BoardDraft",new{area,modeTag=GameModeTags.Quest})">Créer Quest</a><a href="@Url.Content("~/AkibaQuiz.Api/help/game-studio.html#quest")" target="_blank" rel="noopener">Guide ↗</a></div></article>
             </div>
         </section>
     }
 
-    <nav class="akiba-section d-flex flex-wrap gap-2" aria-label="Navigation">
+    <nav class="akiba-section d-flex flex-wrap gap-2" aria-label="Navigation"> 
+        <a class="akiba-btn akiba-btn-secondary" href="@Url.Content("~/AkibaQuiz.Api/help/game-studio.html")" target="_blank" rel="noopener">Mode d’emploi complet ↗</a>
         <a class="akiba-btn akiba-btn-secondary" href="@Url.Action("Index", "QuestionBank", new { area })">Banque de questions</a>
         <a class="akiba-btn akiba-btn-secondary" href="@Url.Action("Index", "QuizDashboard", new { area })">Dashboard</a>
     </nav>
@@ -131,3 +129,5 @@
         }
     </section>
 </div>
+
+<style asp-src="~/AkibaQuiz.Api/css/akiba-game-studio.css" asp-append-version="true" at="Head"></style>

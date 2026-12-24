@@ -13,10 +13,10 @@
     <h2>Règles du jeu</h2>
     <p id="br-status" role="status" aria-live="polite">Chargement…</p><p id="br-dirty" class="gs-muted"></p>
     <section class="gs-form-card gs-rule-context">
-        <div id="br-context"></div>
-        <ul id="br-issues" class="mb-0"></ul>
+        <div id="br-context" class="gs-rule-summary"></div>
+        <details class="gs-advanced" id="br-diagnostics"><summary>Contrôles des règles enregistrées <span id="br-issue-total"></span></summary><ul id="br-issues" class="mb-0"></ul></details>
     </section>
-    <form id="br-form">
+    <form id="br-form" novalidate>
         @Html.AntiForgeryToken()
         <fieldset id="br-editable" class="gs-rules-grid" disabled>
             <section class="gs-form-card">
@@ -28,40 +28,41 @@
                     <div class="col-md-4"><label for="br-response">Temps de réponse (s)</label><input id="br-response" type="number" min="1" max="3600" step="1" class="form-control"></div>
                     <div class="col-md-4"><label for="br-interception">Temps d'interception (s)</label><input id="br-interception" type="number" min="1" max="3600" step="1" class="form-control"></div>
                 </div>
-                <p class="small mt-3 mb-0">Ordre aléatoire initial puis fixe. Dé manuel puis automatique. Pas de demi-tour ni d'arrêt anticipé ; embranchement aléatoire si le délai expire. Un déplacement supplémentaire et un objet maximum par tour ; tour supplémentaire immédiat sans réinitialiser les droits.</p>
+                <details class="gs-advanced"><summary>Politique de déplacement et de tour</summary><p class="small mt-3 mb-0">Ordre aléatoire initial puis fixe. Dé manuel puis automatique. Pas de demi-tour ni d'arrêt anticipé ; embranchement aléatoire si le délai expire. Un déplacement supplémentaire et un objet maximum par tour ; tour supplémentaire immédiat sans réinitialiser les droits.</p></details>
             </section>
             <section class="gs-form-card">
                 <h2 class="h5">Inventaire</h2>
                 <p class="small">Quatre emplacements, un objet aléatoire au départ, pas de doublon et usage unique. Choisir les variantes autorisées par ce jeu.</p>
-                <div id="br-objects" class="row g-2"></div>
+                <div id="br-objects" class="gs-object-grid"></div>
+                <a href="@Url.Action("Index","BoardMechanicCatalog",new{area})" target="_blank" rel="noopener">Catalogue des objets ↗</a>
                 <div id="br-stale-objects"></div>
             </section>
-            <section class="gs-form-card gs-wide">
+            <section class="gs-form-card">
                 <h2 class="h5">Économie</h2>
                 <div class="row g-3">
                     <div class="col-md-6"><label for="br-points">Points par niveau de difficulté</label><input id="br-points" type="number" min="1" max="100000" required class="form-control"></div>
                     <div class="col-md-6"><label for="br-difficulty">Difficulté de référence (1–10)</label><input id="br-difficulty" type="number" min="1" max="10" class="form-control"></div>
                 </div>
-                <p class="small mt-2">Score initial 0, plancher 0. Barème linéaire : unité × difficulté × multiplicateur de l'épreuve. Arrondi final supérieur ; aucune pénalité pour une erreur standard.</p>
-                <h3 class="h6">Barèmes individuels (surcharges facultatives)</h3>
+                <details class="gs-advanced"><summary>Calcul des points</summary><p class="small mt-2">Score initial 0, plancher 0. Barème linéaire : unité × difficulté × multiplicateur de l'épreuve. Arrondi final supérieur ; aucune pénalité pour une erreur standard.</p></details>
+                <details class="gs-advanced" id="br-advanced-rewards"><summary>Barèmes individuels (facultatifs)</summary>
                 <div class="table-responsive"><table class="table align-middle">
                     <thead><tr><th>Épreuve</th><th>Niveau</th><th>Multiplicateur (%)</th><th>Bonus rapidité (pts)</th><th>Fenêtre (s)</th><th>Action</th></tr></thead>
                     <tbody id="br-rewards"></tbody>
-                </table></div>
+                </table></div></details>
             </section>
-            <section class="gs-form-card gs-wide">
+            <section class="gs-form-card">
                 <h2 class="h5">Duels et interceptions</h2>
                 <div class="row g-3">
                     <div class="col-md-6"><label for="br-duel-penalty">Pénalité des perdants (points)</label><input id="br-duel-penalty" type="number" min="0" max="100000" required class="form-control"></div>
                     <div class="col-md-6"><label for="br-duel-multiplier">Multiplicateur de duel (%)</label><input id="br-duel-multiplier" type="number" min="1" max="1000" required class="form-control"></div>
                 </div>
-                <p class="small mt-2">Arrivée sur une case occupée : duel réunissant les occupants. Difficulté maximale des participants ; gain partagé à égalité, arrondi inférieur. Interception : une tentative après l'échec du joueur actif, 50 % de récompense ou de pénalité ; absence après buzz pénalisée.</p>
+                <details class="gs-advanced"><summary>Politique de duel et d’interception</summary><p class="small mt-2">Arrivée sur une case occupée : duel réunissant les occupants. Difficulté maximale des participants ; gain partagé à égalité, arrondi inférieur. Interception : une tentative après l'échec du joueur actif, 50 % de récompense ou de pénalité ; absence après buzz pénalisée.</p></details>
                 <h3 class="h6">Source des épreuves de duel</h3>
                 <label for="br-duel-source">Piocher dans</label>
                 <select id="br-duel-source" class="form-select mb-2"><option value="Specific">Liste spécifique</option><option value="Bank">Banque du jeu</option></select>
                 <p id="br-duel-source-info" class="small"></p>
                 <ul id="br-duel-pool" class="list-unstyled"></ul>
-                <h3 class="h6">Chercher une épreuve compatible</h3>
+                <h3 class="h6">Rechercher des épreuves de duel ou de barème</h3>
                 <div class="d-flex flex-wrap gap-2">
                     <input id="br-search" class="form-control" aria-label="Recherche d'épreuve" placeholder="Nom ou identifiant">
                     <button id="br-find" type="button" class="btn btn-outline-secondary">Rechercher</button>
@@ -90,7 +91,7 @@
                 </div>
                 <p id="br-ranking" class="small mt-2 mb-0"></p>
             </section>
-            <section class="gs-form-card gs-wide">
+            <section class="gs-form-card gs-wide gs-rule-save">
                 <div id="br-rebase-row" hidden>
                     <label class="form-check mb-3"><input id="br-rebase" type="checkbox" class="form-check-input"> J'ai revérifié les règles et confirme la réassociation aux nouvelles révisions.</label>
                 </div>
