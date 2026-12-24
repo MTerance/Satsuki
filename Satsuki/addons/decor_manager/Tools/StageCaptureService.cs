@@ -1,5 +1,7 @@
 using Godot;
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Environment = Godot.Environment;
 
@@ -16,8 +18,11 @@ namespace Satsuki.addons.decor_manager.Tools
         void ConfigureCamera(Camera3D camera);
     }
 
-    internal sealed record StageCaptureResult<TView>(TView View, StageCaptureBounds Bounds, byte[] Png)
+    internal sealed record StageCaptureResult<TView>(TView View, StageCaptureBounds Bounds, StageCaptureBounds RenderedBounds, byte[] Png)
         where TView : class, IStageCaptureView;
+
+    internal sealed record StageCaptureMeshInfo(string Path, StageCaptureBounds Bounds);
+    internal sealed record StageCaptureInspection(StageCaptureBounds Bounds, IReadOnlyList<StageCaptureMeshInfo> Meshes);
 
     /// <summary>
     /// Common offline rendering pipeline for saved stage assets.
@@ -32,18 +37,16 @@ namespace Satsuki.addons.decor_manager.Tools
         private const int MaxImageSide = 4096;
 
         public static async Task<StageCaptureResult<TView>> CaptureAsync<TView>(
-            Node host, string scenePath, Func<StageCaptureBounds, TView> createView)
+            Node host, string scenePath, Func<StageCaptureBounds, TView> createView,
+            IReadOnlyCollection<string> excludedMeshPaths = null)
             where TView : class, IStageCaptureView
         {
             ValidateHost(host);
-            if (string.IsNullOrWhiteSpace(scenePath) || !scenePath.StartsWith("res://", StringComparison.Ordinal)
-                || scenePath == SceneManager.WorkspaceScenePath)
-                throw new ArgumentException("Select a saved Godot stage scene, not the Decor Manager workspace.", nameof(scenePath));
             if (createView == null)
                 throw new ArgumentNullException(nameof(createView));
-
-            var packed = ResourceLoader.Load<PackedScene>(scenePath, "", ResourceLoader.CacheMode.IgnoreDeep)
-                ?? throw new InvalidOperationException($"Unable to load {scenePath}.");
+            var excluded = new HashSet<string>(excludedMeshPaths ?? Array.Empty<string>(), StringComparer.Ordinal);
+            var missing = new HashSet<string>(excluded, StringComparer.Ordinal);
+            var packed = LoadSource(scenePath);
             var viewport = new SubViewport
             {
                 Name = "StageCapture",
@@ -63,10 +66,25 @@ namespace Satsuki.addons.decor_manager.Tools
                 var geometry = new Node3D { Name = "StaticGeometry" };
                 viewport.AddChild(geometry);
                 var geometryBounds = new GeometryBounds();
-                CopyStaticGeometry(source, geometry, Transform3D.Identity, true, geometryBounds);
-                if (!geometryBounds.HasGeometry)
-                    throw new InvalidOperationException("No visible static MeshInstance3D or MultiMeshInstance3D found.");
-                var bounds = new StageCaptureBounds(geometryBounds.Min, geometryBounds.Max);
+                var renderedBounds = new GeometryBounds();
+                VisitStaticGeometry(source, Transform3D.Identity, true, ".", (mesh, transform, aabb, path) =>
+                {
+                    // Frame the complete source, even if a roof is excluded. Thus the
+                    // same X/Z pixel-to-world mapping is preserved across captures.
+                    geometryBounds.Include(aabb, transform);
+                    if (excluded.Contains(path))
+                    {
+                        missing.Remove(path);
+                        return;
+                    }
+                    CopyMesh(mesh, geometry, transform);
+                    renderedBounds.Include(aabb, transform);
+                });
+                if (missing.Count > 0)
+                    throw new InvalidOperationException("Selected mesh paths no longer exist or are not visible: " +
+                        string.Join(", ", missing.OrderBy(x => x, StringComparer.Ordinal)));
+                var bounds = geometryBounds.Snapshot();
+                var visibleBounds = renderedBounds.Snapshot();
 
                 source.Free();
                 source = null;
@@ -99,7 +117,7 @@ namespace Satsuki.addons.decor_manager.Tools
                 if (png.Length == 0)
                     throw new InvalidOperationException("PNG encoding failed.");
 
-                return new StageCaptureResult<TView>(view, bounds, png);
+                return new StageCaptureResult<TView>(view, bounds, visibleBounds, png);
             }
             finally
             {
@@ -146,10 +164,47 @@ namespace Satsuki.addons.decor_manager.Tools
             });
         }
 
-        private static void CopyStaticGeometry(Node source, Node3D target, Transform3D parentTransform,
-            bool parentVisible, GeometryBounds bounds)
+        private static PackedScene LoadSource(string scenePath)
         {
-            // Do not traverse viewports: they are different rendering worlds (e.g. display screens).
+            if (string.IsNullOrWhiteSpace(scenePath) || !scenePath.StartsWith("res://", StringComparison.Ordinal)
+                || scenePath == SceneManager.WorkspaceScenePath)
+                throw new ArgumentException("Select a saved Godot stage scene, not the Decor Manager workspace.", nameof(scenePath));
+            return ResourceLoader.Load<PackedScene>(scenePath, "", ResourceLoader.CacheMode.IgnoreDeep)
+                ?? throw new InvalidOperationException($"Unable to load {scenePath}.");
+        }
+
+        // Source inspection uses the same visibility, transform and whitelist rules as the renderer.
+        // Paths are relative to the saved stage root, not to the temporary editor workspace.
+        public static StageCaptureInspection Inspect(string scenePath)
+        {
+            Node source = null;
+            try
+            {
+                source = LoadSource(scenePath).Instantiate();
+                if (source is not Node3D)
+                    throw new InvalidOperationException("A stage must have a Node3D root.");
+                var total = new GeometryBounds();
+                var meshes = new List<StageCaptureMeshInfo>();
+                VisitStaticGeometry(source, Transform3D.Identity, true, ".", (mesh, transform, aabb, path) =>
+                {
+                    total.Include(aabb, transform);
+                    var individual = new GeometryBounds();
+                    individual.Include(aabb, transform);
+                    meshes.Add(new StageCaptureMeshInfo(path, individual.Snapshot()));
+                });
+                return new StageCaptureInspection(total.Snapshot(),
+                    meshes.OrderBy(x => x.Path, StringComparer.Ordinal).ToArray());
+            }
+            finally
+            {
+                if (GodotObject.IsInstanceValid(source)) source.Free();
+            }
+        }
+
+        private static void VisitStaticGeometry(Node source, Transform3D parentTransform,
+            bool parentVisible, string path, Action<Node3D, Transform3D, Aabb, string> visit)
+        {
+            // Different worlds and SSS preview subtrees are never part of a stage capture.
             if (source is Viewport || source is CanvasLayer || source is Control ||
                 source.HasMeta(SceneManager.PreviewMeta)) return;
 
@@ -163,6 +218,20 @@ namespace Satsuki.addons.decor_manager.Tools
             if (!visible) return;
 
             if (source is MeshInstance3D mesh && mesh.Mesh != null)
+                visit(mesh, transform, mesh.Mesh.GetAabb(), path);
+            else if (source is MultiMeshInstance3D multi && multi.Multimesh != null && multi.Multimesh.Mesh != null)
+                visit(multi, transform, multi.Multimesh.GetAabb(), path);
+
+            foreach (Node child in source.GetChildren())
+            {
+                string childPath = path == "." ? child.Name.ToString() : $"{path}/{child.Name}";
+                VisitStaticGeometry(child, transform, visible, childPath, visit);
+            }
+        }
+
+        private static void CopyMesh(Node3D source, Node3D target, Transform3D transform)
+        {
+            if (source is MeshInstance3D mesh)
             {
                 var copy = new MeshInstance3D
                 {
@@ -177,9 +246,8 @@ namespace Satsuki.addons.decor_manager.Tools
                     if (material != null) copy.SetSurfaceOverrideMaterial(i, material);
                 }
                 target.AddChild(copy);
-                bounds.Include(mesh.Mesh.GetAabb(), transform);
             }
-            else if (source is MultiMeshInstance3D multi && multi.Multimesh != null && multi.Multimesh.Mesh != null)
+            else if (source is MultiMeshInstance3D multi)
             {
                 target.AddChild(new MultiMeshInstance3D
                 {
@@ -188,10 +256,7 @@ namespace Satsuki.addons.decor_manager.Tools
                     MaterialOverride = multi.MaterialOverride,
                     MaterialOverlay = multi.MaterialOverlay
                 });
-                bounds.Include(multi.Multimesh.GetAabb(), transform);
             }
-            foreach (Node child in source.GetChildren())
-                CopyStaticGeometry(child, target, transform, visible, bounds);
         }
 
         private sealed class GeometryBounds
@@ -199,6 +264,13 @@ namespace Satsuki.addons.decor_manager.Tools
             public bool HasGeometry { get; private set; }
             public Vector3 Min { get; private set; }
             public Vector3 Max { get; private set; }
+
+            public StageCaptureBounds Snapshot()
+            {
+                if (!HasGeometry)
+                    throw new InvalidOperationException("No visible static geometry remains in the stage capture.");
+                return new StageCaptureBounds(Min, Max);
+            }
 
             public void Include(Aabb localBounds, Transform3D transform)
             {

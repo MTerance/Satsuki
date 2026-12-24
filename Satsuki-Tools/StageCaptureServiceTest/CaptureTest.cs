@@ -2,6 +2,7 @@ using Godot;
 using Satsuki.addons.decor_manager.Tools;
 using System;
 using System.IO;
+using System.Linq;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Threading.Tasks;
@@ -72,6 +73,7 @@ public partial class CaptureTest : Node
             await AssertNoCaptureViewport();
             GD.Print("PASS: invalid workspace/dimensions, camera failure, and temporary viewport cleanup");
 
+            await TestConfiguredMap(destination);
             exitCode = 0;
         }
         catch (Exception ex)
@@ -91,6 +93,67 @@ public partial class CaptureTest : Node
             }
             GetTree().Quit(exitCode);
         }
+    }
+
+    private async Task TestConfiguredMap(string destination)
+    {
+        const string roofFixture = "res://RoofFixture.tscn";
+        var inspection = StageCaptureService.Inspect(roofFixture);
+        Require(inspection.Meshes.Select(m => m.Path).SequenceEqual(new[] { "Floor", "Structure/Roof" }),
+            "The mesh selector must expose exact source paths.");
+        Require(Near(inspection.Bounds.Min.Y, -3) && Near(inspection.Bounds.Max.Y, 3.5),
+            "Full-stage vertical range must contain the roof and the floor.");
+        float y = StageMapSettings.ParseReferenceY("-2,0");
+        var settings = StageMapSettings.Create(y, new[] { "Structure/Roof", "Structure/Roof" }).ValidateFor(inspection);
+        Require(settings.ExcludedMeshPaths.Length == 1, "Duplicate exclusions must be normalized.");
+        string settingsDir = Path.Combine(destination, "test-settings");
+        StageMapSettingsStore.Save(roofFixture, settings, settingsDir);
+        var reloaded = StageMapSettingsStore.Load(roofFixture, settingsDir);
+        Require(Near(reloaded.ReferenceY, -2) && reloaded.ExcludedMeshPaths.SequenceEqual(settings.ExcludedMeshPaths),
+            "Stored per-stage settings did not round-trip.");
+        Require(StageMapSettingsStore.Load(Fixture, settingsDir) == null, "Another stage must not inherit the roof selection.");
+
+        // Before: roof obscures the floor. After: the red floor remains visible.
+        string full = await StageMapExporter.ExportAsync(this, roofFixture, destination);
+        byte[] fullPng = File.ReadAllBytes(Path.Combine(full, "stage.png"));
+        using (var before = new Image())
+        {
+            Require(before.LoadPngFromBuffer(fullPng) == Error.Ok, "Cannot decode original roof capture.");
+            var center = before.GetPixel(before.GetWidth() / 2, before.GetHeight() / 2);
+            Require(center.B > 0.6f && center.B > center.R + 0.4f, "Original roof must cover the floor.");
+        }
+
+        string filtered = await StageMapExporter.ExportConfiguredAsync(this, roofFixture, destination, settings);
+        byte[] filteredPng = File.ReadAllBytes(Path.Combine(filtered, "stage.png"));
+        AssertRedCenter(filteredPng, 2048, 2048);
+        using var v1 = JsonDocument.Parse(File.ReadAllText(Path.Combine(full, "stage.json")));
+        using var v2 = JsonDocument.Parse(File.ReadAllText(Path.Combine(filtered, "stage.json")));
+        var originalMap = v1.RootElement.GetProperty("map");
+        var map = v2.RootElement.GetProperty("map");
+        Require(v2.RootElement.GetProperty("schemaVersion").GetInt32() == 2, "Configured export must use the draft v2 schema.");
+        Require(map.GetProperty("bounds").GetRawText() == originalMap.GetProperty("bounds").GetRawText() &&
+            map.GetProperty("widthPx").GetInt32() == originalMap.GetProperty("widthPx").GetInt32() &&
+            map.GetProperty("heightPx").GetInt32() == originalMap.GetProperty("heightPx").GetInt32(),
+            "Masking a larger roof must NOT change the pixel-to-world mapping.");
+        Require(Near(map.GetProperty("floor").GetProperty("referenceY").GetDouble(), -2),
+            "Explicit reference Y must be exported, not the minimum geometry Y.");
+        var capture = map.GetProperty("capture");
+        Require(capture.GetProperty("mode").GetString() == "selectiveExclusion" &&
+            capture.GetProperty("excludedMeshPaths")[0].GetString() == "Structure/Roof", "Exclusion metadata missing.");
+        Require(Near(capture.GetProperty("renderedGeometryHeightRange").GetProperty("maxY").GetDouble(), -2),
+            "The roof must be absent from rendered bounds.");
+        Require(map.GetProperty("imageSha256").GetString() == Convert.ToHexString(SHA256.HashData(filteredPng)).ToLowerInvariant(),
+            "Filtered PNG hash mismatch.");
+
+        await ExpectFailure<InvalidOperationException>(() => StageMapExporter.PreviewAsync(this, roofFixture,
+            StageMapSettings.Create(-2, new[] { "Old/Roof" })));
+        await ExpectFailure<InvalidOperationException>(() => StageMapExporter.PreviewAsync(this, roofFixture,
+            StageMapSettings.Create(-2, new[] { "Floor", "Structure/Roof" })));
+        // A subsequent unfiltered render still sees the roof; the source was never modified.
+        var restored = StageCaptureService.Inspect(roofFixture);
+        Require(Near(restored.Bounds.Max.Y, 3.5) && restored.Meshes.Count == 2, "Source geometry was altered.");
+        await AssertNoCaptureViewport();
+        GD.Print("PASS: configured floor reference, roof exclusion, fixed X/Z framing, v2 hash and invalid selection rejection");
     }
 
     private sealed record PerspectiveView(Vector3 Center, Vector2I Size) : IStageCaptureView

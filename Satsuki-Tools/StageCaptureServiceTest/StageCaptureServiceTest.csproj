@@ -7,6 +7,7 @@
   <ItemGroup>
     <Compile Include="../../Satsuki/addons/decor_manager/Tools/StageCaptureService.cs" Link="StageCaptureService.cs" />
     <Compile Include="../../Satsuki/addons/decor_manager/Tools/StageMapExporter.cs" Link="StageMapExporter.cs" />
+    <Compile Include="../../Satsuki/addons/decor_manager/Tools/StageMapSettings.cs" Link="StageMapSettings.cs" />
     <Compile Include="../../Satsuki/addons/decor_manager/SceneManager.cs" Link="SceneManager.cs" />
   </ItemGroup>
 </Project>

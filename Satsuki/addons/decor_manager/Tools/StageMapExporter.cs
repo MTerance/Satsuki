@@ -19,7 +19,21 @@ namespace Satsuki.addons.decor_manager.Tools
         private const int MinimumImageSide = 64;
         private const float PaddingFactor = 1.10f;
 
-        public static async Task<string> ExportAsync(Node host, string scenePath, string destination)
+        public static Task<string> ExportAsync(Node host, string scenePath, string destination) =>
+            ExportCoreAsync(host, scenePath, destination, null);
+
+        internal static Task<string> ExportConfiguredAsync(Node host, string scenePath, string destination, StageMapSettings settings) =>
+            ExportCoreAsync(host, scenePath, destination, settings ?? throw new ArgumentNullException(nameof(settings)));
+
+        internal static async Task<byte[]> PreviewAsync(Node host, string scenePath, StageMapSettings settings)
+        {
+            var normalized = StageMapSettings.Create(settings.ReferenceY, settings.ExcludedMeshPaths);
+            var capture = await StageCaptureService.CaptureAsync<MapCaptureView>(host, scenePath,
+                MapCaptureView.Create, normalized.ExcludedMeshPaths);
+            return capture.Png;
+        }
+
+        private static async Task<string> ExportCoreAsync(Node host, string scenePath, string destination, StageMapSettings settings)
         {
             if (!GodotObject.IsInstanceValid(host) || !host.IsInsideTree())
                 throw new InvalidOperationException("The export host is no longer available.");
@@ -32,7 +46,9 @@ namespace Satsuki.addons.decor_manager.Tools
             if (uid < 0)
                 throw new InvalidOperationException("The stage has no Godot resource UID. Save the scene in Godot first.");
             string stageId = ResourceUid.IdToText(uid);
-            var capture = await StageCaptureService.CaptureAsync<MapCaptureView>(host, scenePath, MapCaptureView.Create);
+            var normalized = settings == null ? null : StageMapSettings.Create(settings.ReferenceY, settings.ExcludedMeshPaths);
+            var capture = await StageCaptureService.CaptureAsync<MapCaptureView>(host, scenePath, MapCaptureView.Create,
+                normalized?.ExcludedMeshPaths);
             var view = capture.View;
             var bounds = capture.Bounds;
             var center = view.Center;
@@ -61,13 +77,41 @@ namespace Satsuki.addons.decor_manager.Tools
                 imageXAxis = "+X",
                 imageYAxis = "+Z"
             };
-            var payload = new { schemaVersion = 1, stageId, name = sceneName, scenePath, map };
-            string captureRevision = Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(payload))).ToLowerInvariant();
-            string json = JsonSerializer.Serialize(new
+            string json;
+            if (normalized == null)
             {
-                payload.schemaVersion, payload.stageId, payload.name, payload.scenePath,
-                captureRevision, exportedAtUtc = DateTime.UtcNow.ToString("O"), payload.map
-            }, new JsonSerializerOptions { WriteIndented = true });
+                var payload = new { schemaVersion = 1, stageId, name = sceneName, scenePath, map };
+                string captureRevision = Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(payload))).ToLowerInvariant();
+                json = JsonSerializer.Serialize(new
+                {
+                    payload.schemaVersion, payload.stageId, payload.name, payload.scenePath,
+                    captureRevision, exportedAtUtc = DateTime.UtcNow.ToString("O"), payload.map
+                }, new JsonSerializerOptions { WriteIndented = true });
+            }
+            else
+            {
+                // A separate draft stage-map contract, not the existing stage-surfaces v2 DTO.
+                // Legacy v1 consumers still receive exactly the previous schema.
+                var advancedMap = new
+                {
+                    map.imageFile, map.widthPx, map.heightPx, map.imageSha256, map.bounds,
+                    map.geometryHeightRange, map.projection, map.imageXAxis, map.imageYAxis,
+                    floor = new { mode = "uniform", referenceY = normalized.ReferenceY },
+                    capture = new
+                    {
+                        mode = normalized.ExcludedMeshPaths.Length == 0 ? "standard" : "selectiveExclusion",
+                        excludedMeshPaths = normalized.ExcludedMeshPaths,
+                        renderedGeometryHeightRange = new { minY = capture.RenderedBounds.Min.Y, maxY = capture.RenderedBounds.Max.Y }
+                    }
+                };
+                var payload = new { schemaVersion = 2, stageId, name = sceneName, scenePath, map = advancedMap };
+                string captureRevision = Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(payload))).ToLowerInvariant();
+                json = JsonSerializer.Serialize(new
+                {
+                    payload.schemaVersion, payload.stageId, payload.name, payload.scenePath,
+                    captureRevision, exportedAtUtc = DateTime.UtcNow.ToString("O"), payload.map
+                }, new JsonSerializerOptions { WriteIndented = true });
+            }
 
             // New folder on every export: old JSON/PNG pairs remain intact.
             string folder = Path.Combine(destination, $"{sceneName}-{DateTime.UtcNow:yyyyMMdd-HHmmss}-{Guid.NewGuid():N}");

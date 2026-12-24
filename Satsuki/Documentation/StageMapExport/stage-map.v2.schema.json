@@ -1,0 +1,211 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Stage cartographic export SS-MVP-F.2.2 (draft v2; AQW integration pending)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "stageId",
+    "name",
+    "scenePath",
+    "captureRevision",
+    "exportedAtUtc",
+    "map"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 2
+    },
+    "stageId": {
+      "type": "string",
+      "pattern": "^uid://[a-z0-9]+$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "scenePath": {
+      "type": "string",
+      "pattern": "^res://.+"
+    },
+    "captureRevision": {
+      "$ref": "#/$defs/sha256"
+    },
+    "exportedAtUtc": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "map": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "imageFile",
+        "widthPx",
+        "heightPx",
+        "imageSha256",
+        "bounds",
+        "geometryHeightRange",
+        "projection",
+        "imageXAxis",
+        "imageYAxis",
+        "floor",
+        "capture"
+      ],
+      "properties": {
+        "imageFile": {
+          "const": "stage.png"
+        },
+        "widthPx": {
+          "type": "integer",
+          "minimum": 64,
+          "maximum": 2048
+        },
+        "heightPx": {
+          "type": "integer",
+          "minimum": 64,
+          "maximum": 2048
+        },
+        "imageSha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "bounds": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "minX",
+            "maxX",
+            "minZ",
+            "maxZ"
+          ],
+          "properties": {
+            "minX": {
+              "type": "number"
+            },
+            "maxX": {
+              "type": "number"
+            },
+            "minZ": {
+              "type": "number"
+            },
+            "maxZ": {
+              "type": "number"
+            }
+          }
+        },
+        "geometryHeightRange": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "minY",
+            "maxY"
+          ],
+          "properties": {
+            "minY": {
+              "type": "number"
+            },
+            "maxY": {
+              "type": "number"
+            }
+          }
+        },
+        "projection": {
+          "const": "orthographic"
+        },
+        "imageXAxis": {
+          "const": "+X"
+        },
+        "imageYAxis": {
+          "const": "+Z"
+        },
+        "floor": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "mode",
+            "referenceY"
+          ],
+          "properties": {
+            "mode": {
+              "const": "uniform"
+            },
+            "referenceY": {
+              "type": "number"
+            }
+          }
+        },
+        "capture": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "mode",
+            "excludedMeshPaths",
+            "renderedGeometryHeightRange"
+          ],
+          "properties": {
+            "mode": {
+              "enum": [
+                "standard",
+                "selectiveExclusion"
+              ]
+            },
+            "excludedMeshPaths": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "renderedGeometryHeightRange": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "minY",
+                "maxY"
+              ],
+              "properties": {
+                "minY": {
+                  "type": "number"
+                },
+                "maxY": {
+                  "type": "number"
+                }
+              }
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "mode": {
+                    "const": "standard"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "excludedMeshPaths": {
+                    "maxItems": 0
+                  }
+                }
+              },
+              "else": {
+                "properties": {
+                  "excludedMeshPaths": {
+                    "minItems": 1
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  }
+}

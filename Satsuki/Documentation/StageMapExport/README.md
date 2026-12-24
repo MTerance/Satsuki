@@ -76,3 +76,11 @@ godot --headless --path Satsuki-Tools/StageMapGeometryTest --script test.gd
 ## Socle commun de rendu — TP SS-MVP-F.2.1
 
 La capture isolée est désormais déléguée à `StageCaptureService`. Le contrat cartographique v1 reste inchangé pour AQW et le Board Designer. Voir [StageCaptureService.md](StageCaptureService.md) pour l'audit, les limites et la nouvelle recette d'intégration .NET.
+
+## Stage Map Generator — TP SS-MVP-F.2.2
+
+Le bouton distinct **Stage Map Generator (floor / roof)** configure une référence Y
+et l'exclusion sélective de meshes de toiture, avec aperçu et export cartographique
+v2 provisoire. L'ancien bouton et le ZIP Board Designer restent au contrat v1.
+Consulter [StageMapConfiguration.md](StageMapConfiguration.md) pour l'utilisation,
+le contrat proposé, les limites et la recette de validation.

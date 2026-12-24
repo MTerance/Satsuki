@@ -11,6 +11,8 @@ public partial class StageInfoContainer : Control
 {
 	private Button _loadStageAssetButton;
 	private Button _exportStageMapButton;
+	private Button _mapSettingsButton;
+	private StageMapSettingsDialog _mapSettingsDialog;
 	private bool _mapExportPending;
 	private EditorFileDialog _stageDialog;
 	private EditorFileDialog _exportDialog;
@@ -47,13 +49,26 @@ public partial class StageInfoContainer : Control
 		_exportStageMapButton.Pressed += OpenStageMapExportDialog;
 		AddChild(_exportStageMapButton);
 		_exportStageMapButton.Disabled = !CanExportStageMap();
+		_mapSettingsButton = new Button
+		{
+			Name = "StageMapSettingsButton",
+			Text = "Stage Map Generator (floor / roof)",
+			TooltipText = "Configure reference Y, exclude roof meshes, preview and export a draft v2 map. Legacy export remains available."
+		};
+		_mapSettingsButton.Pressed += OpenMapSettings;
+		AddChild(_mapSettingsButton);
+		_mapSettingsButton.Disabled = !CanExportStageMap();
 	}
 
 	// Called every frame. 'delta' is the elapsed time since the previous frame.
 	public override void _Process(double delta)
 	{
+		bool advancedOpen = GodotObject.IsInstanceValid(_mapSettingsDialog);
 		if (GodotObject.IsInstanceValid(_exportStageMapButton))
-			_exportStageMapButton.Disabled = _mapExportPending || !CanExportStageMap();
+			_exportStageMapButton.Disabled = _mapExportPending || advancedOpen || !CanExportStageMap();
+		if (GodotObject.IsInstanceValid(_mapSettingsButton))
+			_mapSettingsButton.Disabled = _mapExportPending || advancedOpen || !CanExportStageMap();
+		if (advancedOpen && !CanExportStageMap()) _mapSettingsDialog.RequestClose();
 	}
 
 	private bool CanExportStageMap()
@@ -63,9 +78,39 @@ public partial class StageInfoContainer : Control
 			&& !string.IsNullOrWhiteSpace(_pathStageAssetLineEdit.Text);
 	}
 
+	private void OpenMapSettings()
+	{
+		if (_mapExportPending || !CanExportStageMap() || GodotObject.IsInstanceValid(_mapSettingsDialog)
+			|| GodotObject.IsInstanceValid(_stageDialog)) return;
+		string path = _pathStageAssetLineEdit.Text;
+		StageMapSettingsDialog dialog = null;
+		try
+		{
+			dialog = new StageMapSettingsDialog();
+			dialog.Initialize(path, () => CanExportStageMap() && _pathStageAssetLineEdit.Text == path);
+			_mapSettingsDialog = dialog;
+			AddChild(dialog);
+			dialog.PopupCentered(new Vector2I(1040, 680));
+		}
+		catch (Exception ex)
+		{
+			if (GodotObject.IsInstanceValid(dialog))
+			{
+				if (dialog.IsInsideTree()) dialog.QueueFree(); else dialog.Free();
+			}
+			_mapSettingsDialog = null;
+			GD.PushError($"Stage Map Generator: {ex.Message}");
+			var error = new AcceptDialog { Title = "Stage Map Generator", DialogText = ex.Message };
+			error.Confirmed += () => error.QueueFree();
+			error.Canceled += () => error.QueueFree();
+			AddChild(error);
+			error.PopupCentered();
+		}
+	}
+
 	private void OpenStageMapExportDialog()
 	{
-		if (_mapExportPending || !CanExportStageMap())
+		if (_mapExportPending || GodotObject.IsInstanceValid(_mapSettingsDialog) || !CanExportStageMap())
 			return;
 
 		string scenePath = _pathStageAssetLineEdit.Text;
@@ -143,6 +188,7 @@ public partial class StageInfoContainer : Control
 	public void ClearStageInfo()
 	{
 		if (!SceneManager.Instance.ClearLoadedScene()) return;
+		if (GodotObject.IsInstanceValid(_mapSettingsDialog)) _mapSettingsDialog.RequestClose();
 		_stageNameLineEdit.Text = string.Empty;
 		_pathStageAssetLineEdit.Text = string.Empty;
 		StageAssetChanged?.Invoke(string.Empty);
@@ -157,7 +203,8 @@ public partial class StageInfoContainer : Control
 
 	private void OpenFileLoadStageScene()
 	{
-		if (!SceneManager.Instance.IsWorkspaceActive() || GodotObject.IsInstanceValid(_stageDialog)) return;
+		if (!SceneManager.Instance.IsWorkspaceActive() || GodotObject.IsInstanceValid(_stageDialog) ||
+			GodotObject.IsInstanceValid(_mapSettingsDialog)) return;
 		var fileDialog = _stageDialog = new EditorFileDialog();
 		fileDialog.FileMode = EditorFileDialog.FileModeEnum.OpenFile;
 		fileDialog.Filters = new string[] { "*.tscn" };
@@ -210,6 +257,7 @@ public partial class StageInfoContainer : Control
 		if (!replacingProfile && CanChangeStageAsset != null && !CanChangeStageAsset(path)) return false;
 		var scene = LoadStageScene(path);
 		if (scene == null || !SceneManager.Instance.LoadMainStage(scene)) return false;
+		if (GodotObject.IsInstanceValid(_mapSettingsDialog)) _mapSettingsDialog.RequestClose();
 		_stageNameLineEdit.Text = GetStageNameFromPath(path);
 		_pathStageAssetLineEdit.Text = path;
 		if (!replacingProfile) StageAssetChanged?.Invoke(path);
@@ -218,6 +266,7 @@ public partial class StageInfoContainer : Control
 
 	public void CancelPendingDialogs()
 	{
+		if (GodotObject.IsInstanceValid(_mapSettingsDialog)) _mapSettingsDialog.RequestClose();
 		if (GodotObject.IsInstanceValid(_stageDialog))
 		{
 			var dialog = _stageDialog;
