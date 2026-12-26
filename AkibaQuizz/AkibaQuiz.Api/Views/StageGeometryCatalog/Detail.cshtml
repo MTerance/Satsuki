@@ -1,0 +1,95 @@
+@using System.Globalization
+@using AkibaQuiz.Api.Admin.Shared
+@using AkibaQuiz.Contracts.Models.Stages
+@model StageGeometryDetail
+@{
+    const string area="AkibaQuiz.Api";
+    var g=Model.Geometry;
+    var m=Model.Manifest;
+    var byId=m.Surfaces.ToDictionary(s=>s.Id,StringComparer.OrdinalIgnoreCase);
+    string Num(double x)=>x.ToString("0.##",CultureInfo.GetCultureInfo("fr-FR"));
+    string Vector(StageVector p)=>$"({Num(p.X)} ; {Num(p.Y)} ; {Num(p.Z)})";
+    string Function(StageSurface s)=>s.PlacementAllowed?(s.TraversalAllowed?"Jeu + déplacement":"Cases uniquement"):(s.TraversalAllowed?"Transit":"Non jouable");
+    string Color(StageSurface s)=>s.PlacementAllowed?(s.TraversalAllowed?"#249f91":"#d39c35"):(s.TraversalAllowed?"#477ed5":"#8c929a");
+    double Distance(StageAnchor a,StageAnchor b)=>Math.Sqrt(Math.Pow(a.Position.X-b.Position.X,2)+Math.Pow(a.Position.Y-b.Position.Y,2)+Math.Pow(a.Position.Z-b.Position.Z,2));
+    ViewData["Title"]="Géométrie de plateau";
+}
+@await Html.PartialAsync("../Shared/AkibaAdmin/_AdminResources.cshtml",new AdminResourcesVm { LoadJavaScript=false })
+<div class="akiba-admin">
+    @await Html.PartialAsync("../Shared/AkibaAdmin/_PageHeader.cshtml",new PageHeaderVm { Title="Géométrie de plateau", Subtitle=$"Révision v{g.VersionNumber} — #{g.Id}" })
+    <nav class="akiba-section d-flex flex-wrap gap-2">
+        <a class="akiba-btn akiba-btn-secondary" href="@Url.Action("History","StageGeometryCatalog",new {area,id=g.IdCapture})">Révisions de la capture</a>
+        <a class="akiba-btn akiba-btn-secondary" href="@Url.Action("Detail","StageCatalog",new {area,id=g.IdCapture})">Capture #@g.IdCapture</a>
+        <a class="akiba-btn akiba-btn-primary" href="@Url.Action("Create","BoardLayoutCatalog",new {area,id=g.Id})">Créer un plateau</a>
+        <a class="akiba-btn akiba-btn-secondary" href="@Url.Action("Package","StageGeometryCatalog",new {area,id=g.Id})">Exporter ZIP SSS</a>
+    </nav>
+    <div class="row g-3">
+        <section class="col-lg-5">
+            <div class="akiba-section akiba-card">
+                <h2 class="akiba-section-title">Plan orthographique de référence</h2>
+                <img style="max-width:100%;max-height:65vh;display:block;margin:auto;object-fit:contain"
+                    src="@Url.Action("Map","StageCatalog",new {area,id=g.IdCapture})" alt="Capture de référence du décor" />
+            </div>
+        </section>
+        <section class="col-lg-7">
+            <div class="akiba-section akiba-card">
+                <h2 class="akiba-section-title">Révision importée</h2>
+                <dl>
+                    <dt>UID du décor</dt><dd><code>@m.StageId</code></dd>
+                    <dt>Profil SSS</dt><dd><code>@g.ProfileId</code></dd>
+                    <dt>Surfaces de jeu + déplacement</dt><dd>@(m.Surfaces.Count(s=>s.PlacementAllowed&&s.TraversalAllowed))</dd>
+                    <dt>Transit</dt><dd>@(m.Surfaces.Count(s=>!s.PlacementAllowed&&s.TraversalAllowed))</dd>
+                    <dt>Cases uniquement</dt><dd>@(m.Surfaces.Count(s=>s.PlacementAllowed&&!s.TraversalAllowed))</dd>
+                    <dt>Non jouables</dt><dd>@(m.Surfaces.Count(s=>!s.PlacementAllowed&&!s.TraversalAllowed))</dd>
+                    <dt>Liaisons</dt><dd>@g.ConnectionCount</dd>
+                    <dt>Import UTC</dt><dd>@g.ImportedAtUtc</dd>
+                    <dt>Empreinte géométrique</dt><dd style="overflow-wrap:anywhere"><code>@g.SurfaceRevision</code></dd>
+                </dl>
+                <p class="akiba-muted">Plans et liaisons définis par l’auteur. La compatibilité avec les collisions du décor, les déplacements et les règles de plateau reste à vérifier.</p>
+            </div>
+        </section>
+    </div>
+    <section class="akiba-section akiba-card">
+        <h2 class="akiba-section-title">Surfaces (@g.SurfaceCount)</h2>
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead><tr><th>Nom / identifiant</th><th>Niveau</th><th>Fonction</th><th>Centre XYZ</th><th>Rotation XYZ (°)</th><th>Largeur × profondeur</th><th>Intervalle Y</th></tr></thead>
+                <tbody>
+                @foreach(var s in m.Surfaces.OrderBy(x=>x.Level).ThenBy(x=>x.Name))
+                {
+                    <tr>
+                        <td>@s.Name <small class="d-block text-muted"><code>@s.Id</code></small></td>
+                        <td>@s.Level</td>
+                        <td><span style="display:inline-block;width:.8rem;height:.8rem;border-radius:.2rem;background-color:@Color(s)"></span> @Function(s)</td>
+                        <td>@Vector(s.Center)</td><td>@Vector(s.RotationDegrees)</td>
+                        <td>@Num(s.Width) × @Num(s.Depth)</td><td>@Num(s.Vertices.Min(p=>p.Y)) → @Num(s.Vertices.Max(p=>p.Y))</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </section>
+    <section class="akiba-section akiba-card">
+        <h2 class="akiba-section-title">Liaisons (@g.ConnectionCount)</h2>
+        @if(m.Connections.Count==0){<p>Aucune liaison définie.</p>}
+        else
+        {
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead><tr><th>Nom</th><th>Type</th><th>Origine / XYZ</th><th>Sens</th><th>Destination / XYZ</th><th>Distance directe</th></tr></thead>
+                    <tbody>
+                    @foreach(var c in m.Connections.OrderBy(x=>x.Name))
+                    {
+                        <tr><td>@c.Name</td><td>@c.Kind</td>
+                            <td>@(byId[c.From.SurfaceId].Name) <small class="d-block">@Vector(c.From.Position)</small></td>
+                            <td>@(c.Bidirectional?"↔":"→")</td>
+                            <td>@(byId[c.To.SurfaceId].Name) <small class="d-block">@Vector(c.To.Position)</small></td>
+                            <td>@Num(Distance(c.From,c.To))</td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+        <p class="akiba-muted">Les distances sont mesurées entre ancrages, en unités Godot. Elles ne constituent pas une preuve de praticabilité.</p>
+    </section>
+</div>

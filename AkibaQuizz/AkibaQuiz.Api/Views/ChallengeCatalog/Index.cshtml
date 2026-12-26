@@ -1,0 +1,140 @@
+@using AkibaQuiz.Api.Admin.Challenges
+@using AkibaQuiz.Api.Admin.Shared
+@using AkibaQuiz.Contracts.Models
+@model ChallengeCatalogVm
+@{
+    const string area = "AkibaQuiz.Api";
+    ViewData["Title"] = "Catalogue des épreuves";
+    var modeTags = new[] { GameModeTags.Arcade, GameModeTags.Rush, GameModeTags.Quest };
+    var catalogUrl = Url.Action("Index", "ChallengeCatalog", new { area });
+    string TypeName(string code) => Model.Types.FirstOrDefault(t => t.Code == code)?.Name ?? code;
+    string? PageUrl(int page) => Url.Action("Index", "ChallengeCatalog", new
+    {
+        area, text = Model.Filters.Text, typeCode = Model.Filters.TypeCode,
+        modeTag = Model.Filters.ModeTag, status = Model.Filters.Status,
+        page, pageSize = Model.Filters.PageSize
+    });
+}
+
+@await Html.PartialAsync("../Shared/AkibaAdmin/_AdminResources.cshtml",
+    new AdminResourcesVm { LoadJavaScript = false })
+
+<div class="akiba-admin">
+    @await Html.PartialAsync("../Shared/AkibaAdmin/_PageHeader.cshtml",
+        new PageHeaderVm { Title = "Catalogue des épreuves", Subtitle = "Références réutilisables dans Arcade, Akiba Rush et Akiba Quest" })
+
+    <nav class="akiba-section d-flex flex-wrap gap-2">
+        @if (Model.CanManage)
+        {
+            <a class="akiba-btn akiba-btn-primary" href="@Url.Action("Edit", "ChallengeCatalog", new { area })">+ Nouvelle épreuve</a>
+        }
+        <a class="akiba-btn akiba-btn-secondary" href="@Url.Action("Index", "QuestionBank", new { area })">Banque de questions</a>
+        <a class="akiba-btn akiba-btn-secondary" href="@Url.Action("Index", "GameCatalog", new { area })">Catalogue des quiz</a>
+        @if (Model.CanViewAudit)
+        {
+            <a class="akiba-btn akiba-btn-secondary" href="@Url.Action("Index", "QuizAudit", new { area, entityType = "Challenge" })">Journal des épreuves</a>
+        }
+    </nav>
+
+    <section class="akiba-section akiba-card">
+        <form class="row g-3 align-items-end mb-4" method="get" action="@catalogUrl">
+            <div class="col-lg-3">
+                <label class="form-label" for="challengeText">Nom</label>
+                <input class="form-control" id="challengeText" name="text" value="@Model.Filters.Text" maxlength="160" />
+            </div>
+            <div class="col-lg-3">
+                <label class="form-label" for="challengeType">Type</label>
+                <select class="form-select" id="challengeType" name="typeCode">
+                    <option value="" selected="@(string.IsNullOrEmpty(Model.Filters.TypeCode))">Tous</option>
+                    @foreach (var type in Model.Types)
+                    {
+                        <option value="@type.Code" selected="@(Model.Filters.TypeCode == type.Code)">@type.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="col-lg-3">
+                <label class="form-label" for="challengeMode">Mode</label>
+                <select class="form-select" id="challengeMode" name="modeTag">
+                    <option value="" selected="@(string.IsNullOrEmpty(Model.Filters.ModeTag))">Tous</option>
+                    @foreach (var tag in modeTags)
+                    {
+                        <option value="@tag" selected="@(Model.Filters.ModeTag == tag)">@ChallengeCatalogVm.ModeName(tag)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-lg-3">
+                <label class="form-label" for="challengeStatus">Statut</label>
+                <select class="form-select" id="challengeStatus" name="status">
+                    <option value="active" selected="@(Model.Filters.Status == "active")">Actives</option>
+                    <option value="archived" selected="@(Model.Filters.Status == "archived")">Archivées</option>
+                    <option value="all" selected="@(Model.Filters.Status == "all")">Toutes</option>
+                </select>
+            </div>
+            <div class="col-12 d-flex gap-2">
+                <button class="akiba-btn akiba-btn-primary" type="submit">Rechercher</button>
+                <a class="akiba-btn akiba-btn-secondary" href="@catalogUrl">Réinitialiser</a>
+            </div>
+        </form>
+
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="akiba-section-title mb-0">Épreuves</h2>
+            <span class="akiba-muted">@Model.Results.TotalCount résultat(s)</span>
+        </div>
+
+        @if (Model.Results.Items.Count == 0)
+        {
+            <p class="akiba-muted mb-0">Aucune épreuve ne correspond aux filtres.</p>
+        }
+        else
+        {
+            <div class="akiba-table-wrapper">
+                <table class="akiba-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">ID</th>
+                            <th scope="col">Nom</th>
+                            <th scope="col">Type</th>
+                            <th scope="col">Modes</th>
+                            <th scope="col">Statut</th>
+                            <th scope="col">Révision</th>
+                            @if (Model.CanManage) { <th scope="col">Action</th> }
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.Results.Items)
+                        {
+                            <tr>
+                                <td>@item.Id</td>
+                                <td><strong>@item.Name</strong></td>
+                                <td>@TypeName(item.TypeCode)</td>
+                                <td>@string.Join(", ", item.ModeTags.Select(ChallengeCatalogVm.ModeName))</td>
+                                <td>@(item.IsArchived ? "Archivée" : "Active")</td>
+                                <td>@item.Revision</td>
+                                @if (Model.CanManage)
+                                {
+                                    <td><a class="akiba-btn akiba-btn-secondary"
+                                           href="@Url.Action("Edit", "ChallengeCatalog", new { area, id = item.Id })">Modifier</a></td>
+                                }
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+
+        @if (Model.Results.TotalPages > 1)
+        {
+            <nav class="d-flex flex-wrap align-items-center gap-2 mt-3" aria-label="Pagination">
+                @if (Model.Results.Page > 1)
+                {
+                    <a class="akiba-btn akiba-btn-secondary" href="@PageUrl(Model.Results.Page - 1)">Précédent</a>
+                }
+                <span>Page @Model.Results.Page / @Model.Results.TotalPages</span>
+                @if (Model.Results.Page < Model.Results.TotalPages && Model.Results.Page < int.MaxValue)
+                {
+                    <a class="akiba-btn akiba-btn-secondary" href="@PageUrl(Model.Results.Page + 1)">Suivant</a>
+                }
+            </nav>
+        }
+    </section>
+</div>
