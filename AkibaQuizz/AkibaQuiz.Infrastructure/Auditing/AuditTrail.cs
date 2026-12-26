@@ -229,6 +229,10 @@ namespace AkibaQuiz.Infrastructure.Auditing
                 detailsJson);
         }
 
+        internal Task RecordBoardAssociationAsync(SqliteConnection db, IDbTransaction tx, long id,
+            string detailsJson, CancellationToken ct)
+            => AuditSqlWriter.WriteAsync(db, tx, actorProvider.GetCurrent(), "Game", id, "Update", ct, detailsJson);
+
         public async Task RecordChangeAsync(SqliteConnection db, IDbTransaction tx,
             AuditEntityType entity, long id, AuditOperation operation,
             AuditSnapshot? before, CancellationToken ct)

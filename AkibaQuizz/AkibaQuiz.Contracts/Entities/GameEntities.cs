@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Text;
 
@@ -10,6 +10,9 @@ namespace AkibaQuiz.Contracts.Entities
         public string Name { get; set; } = "";
         public string Author { get; set; } = "";
         public string? CreationDate { get; set; }
+        public long IdGameMode { get; set; }
+        public long DraftRevision { get; set; } = 1;
+        public bool IsArchived { get; set; }
     }
 
     public sealed class GameRoundEntity

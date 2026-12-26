@@ -1,6 +1,7 @@
 using AkibaQuiz.Contracts;
 using AkibaQuiz.Contracts.Models;
 using AkibaQuiz.Contracts.Requests;
+using AkibaQuiz.Infrastructure.Repositories;
 using Dapper;
 using Microsoft.Data.Sqlite;
 using System.Data;
@@ -55,6 +56,8 @@ internal static class SqlHelpers
             await db.ExecuteAsync(new CommandDefinition(
                 $"INSERT INTO MediaQuizz(IdMedia,{mediaField},TypeDisplay) VALUES(@IdMedia,@id,@TypeDisplay)",
                 new { media.IdMedia, id, media.TypeDisplay }, tx, cancellationToken: ct));
+
+        await ChallengeReferenceGuard.ValidateQuestionDependentsAsync(db, tx, id, qcm, ct);
     }
 
     public static async Task<List<TagModel>> Tags(SqliteConnection db, long id, bool qcm, CancellationToken ct)
@@ -82,5 +85,6 @@ internal static class SqlHelpers
         var n = await db.ExecuteScalarAsync<long>(new CommandDefinition(
             $"SELECT COUNT(*) FROM RoundQuestions WHERE {field}=@id", new { id }, tx, cancellationToken: ct));
         if (n > 0) throw new ApiConflictException("Cette question est utilisée dans une manche.");
+        await ChallengeReferenceGuard.EnsureUnusedAsync(db, tx, id, qcm, ct);
     }
 }

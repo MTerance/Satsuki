@@ -1,0 +1,125 @@
+@using AkibaQuiz.Api.Admin
+@using AkibaQuiz.Contracts.Models
+@model BoardDraftVm
+@{
+    const string area = "AkibaQuiz.Api";
+    var isQuest = Model.ModeTag == GameModeTags.Quest;
+}
+    <form method="post" id="boardDraftForm"
+          data-studio-settings="true"
+          action="@Url.Action("Save", "BoardDraft", new { area })">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="Id" />
+        <input type="hidden" asp-for="ExpectedDraftRevision" />
+        <input type="hidden" asp-for="ModeTag" />
+        <div asp-validation-summary="All" class="text-danger" role="alert"></div>
+        <p id="gs-settings-dirty" class="gs-muted" role="status"></p>
+
+        <div class="gs-settings-grid">
+        <section class="gs-form-card">
+            <h2 class="akiba-section-title">Informations générales</h2>
+            <div class="row g-3">
+                <div class="col-12">
+                    <label asp-for="Name" class="form-label">Nom du jeu</label>
+                    <input asp-for="Name" class="form-control" required minlength="2" />
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="MinimumPlayers" class="form-label">Joueurs minimum</label>
+                    <input asp-for="MinimumPlayers" class="form-control" type="number" min="2" max="8" required />
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="MaximumPlayers" class="form-label">Joueurs maximum</label>
+                    <input asp-for="MaximumPlayers" class="form-control" type="number" min="2" max="8" required />
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="SessionTimeLimitSeconds" class="form-label">Durée de session (secondes)</label>
+                    <input asp-for="SessionTimeLimitSeconds" class="form-control" type="number" min="1"
+                           placeholder="À préciser" />
+                </div>
+            </div>
+        </section>
+
+        <section class="gs-form-card">
+            <h2 class="akiba-section-title">Plateau</h2>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label asp-for="TurnTimeLimitSeconds" class="form-label">Durée maximale d'un tour (secondes)</label>
+                    <input asp-for="TurnTimeLimitSeconds" type="number" min="1" class="form-control" placeholder="À préciser" />
+                </div>
+                
+            </div>
+            <p class="akiba-muted mt-2 mb-0">Le plateau physique est sélectionné dans l’onglet Plateau.</p>
+        </section>
+
+        <section class="gs-form-card">
+            <h2 class="akiba-section-title">Objectif</h2>
+            @if (!isQuest)
+            {
+                <p class="mb-0">Obtenir le maximum de points avant la fin du temps imparti.</p>
+            }
+            else
+            {
+                <p>Définissez au moins une étape de collecte et une de déblocage, puis affectez-les aux cases dans Objectifs Quest.</p>
+                <p>Case d'arrivée : <strong>rôle Arrivée du plateau sélectionné dans la configuration des cases.</strong></p>
+                <div id="questStages">
+                    @for (int i = 0; i < Model.Stages.Count; i++)
+                    {
+                        <div class="row g-2 align-items-end mb-3" data-stage>
+                            <div class="col-md-3">
+                                <label class="form-label" asp-for="Stages[i].Id" data-label="Id">Identifiant stable</label>
+                                <input class="form-control" asp-for="Stages[i].Id" data-field="Id" required />
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label" asp-for="Stages[i].Kind" data-label="Kind">Type</label>
+                                <select class="form-select" asp-for="Stages[i].Kind" data-field="Kind" required>
+                                    <option value="collect">Collecte</option>
+                                    <option value="unlock">Déblocage</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label" asp-for="Stages[i].Label" data-label="Label">Libellé</label>
+                                <input class="form-control" asp-for="Stages[i].Label" data-field="Label" />
+                            </div>
+                            <div class="col-md-2 d-flex gap-1">
+                                <button type="button" class="btn btn-outline-secondary" data-up aria-label="Monter l'étape">↑</button>
+                                <button type="button" class="btn btn-outline-secondary" data-down aria-label="Descendre l'étape">↓</button>
+                                <button type="button" class="btn btn-outline-danger" data-remove aria-label="Supprimer l'étape">×</button>
+                            </div>
+                        </div>
+                    }
+                </div>
+                <div class="gs-actions"><button type="button" id="addQuestStage" class="btn btn-outline-secondary">+ Ajouter une étape</button><button type="button" id="addQuestPair" class="btn btn-outline-secondary">+ Collecte et déblocage</button></div>
+                <template id="questStageTemplate">
+                    <div class="row g-2 align-items-end mb-3" data-stage>
+                        <div class="col-md-3">
+                            <label class="form-label" data-label="Id">Identifiant stable</label>
+                            <input class="form-control" data-field="Id" required />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label" data-label="Kind">Type</label>
+                            <select class="form-select" data-field="Kind" required>
+                                <option value="collect">Collecte</option>
+                                <option value="unlock">Déblocage</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label" data-label="Label">Libellé</label>
+                            <input class="form-control" data-field="Label" />
+                        </div>
+                        <div class="col-md-2 d-flex gap-1">
+                            <button type="button" class="btn btn-outline-secondary" data-up aria-label="Monter l'étape">↑</button>
+                            <button type="button" class="btn btn-outline-secondary" data-down aria-label="Descendre l'étape">↓</button>
+                            <button type="button" class="btn btn-outline-danger" data-remove aria-label="Supprimer l'étape">×</button>
+                        </div>
+                    </div>
+                </template>
+            }
+        </section>
+
+        </div>
+        <p class="akiba-muted">Ce brouillon n'est pas publié. Un plateau valide sera nécessaire avant de jouer.</p>
+        <div class="d-flex flex-wrap gap-2">
+            
+            <button type="submit" class="akiba-btn akiba-btn-primary">Enregistrer les réglages</button>
+        </div>
+    </form>

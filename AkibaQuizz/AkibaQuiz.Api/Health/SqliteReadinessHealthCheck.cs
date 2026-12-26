@@ -1,4 +1,4 @@
-﻿
+
 using AkibaQuiz.Infrastructure.Database;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
@@ -15,6 +15,33 @@ public sealed class SqliteReadinessHealthCheck(
         RequiredSchema = new(
             StringComparer.OrdinalIgnoreCase)
         {
+            ["PublishedGameVersions"] = ["GameId","Version","Name","ModeTag","GameRevision","SchemaVersion","SnapshotJson","SnapshotSha256","PublishedAtUtc","AssetCount","AssetBytes"],
+            ["PublishedGameAssets"] = ["GameId","Version","AssetKey","Sha256"],
+            ["PublishedAssetBlobs"] = ["Sha256","SizeBytes","Bytes"],
+            ["BoardRuleDrafts"] = ["IdGame","GameRevision","IdBoard","BoardRevision","GameplayRevision","Revision","SchemaVersion","ConfigurationJson","UpdatedAtUtc"],
+            ["BoardMechanics"] = ["Code","Kind","Type","Name","Description","Revision","IsArchived","SchemaVersion","ConfigurationJson","UpdatedAtUtc"],
+            ["BoardMechanicRevisions"] = ["Code","Revision","AtUtc","ActorType","ActorId","SnapshotJson"],
+            ["BoardGameplayDrafts"] = ["IdGame","IdBoard","BoardRevision","GameRevision","Revision","SchemaVersion","ConfigurationJson","UpdatedAtUtc"],
+            ["BoardLayouts"] = ["Id","IdGeometry","Name","Revision","CreatedAtUtc","UpdatedAtUtc","DefaultDiameter","MinimumSpacing"],
+            ["BoardLayoutCells"] = ["IdBoard","IdGeometry","CellId","SurfaceId","U","V","RotationDegrees","Label","Diameter","Role"],
+            ["BoardLayoutLinks"] = ["IdBoard","IdGeometry","LinkId","FromCellId","ToCellId","Bidirectional"],
+            ["BoardLayoutLinkSteps"] = ["IdBoard","IdGeometry","LinkId","Position","ConnectionId","Reverse"],
+            ["BoardLayoutGrids"] = ["IdBoard","IdGeometry","SurfaceId","Snap","Step"],
+            ["StageGeometryRevisions"] = ["Id","IdStage","IdCapture","ProfileId","VersionNumber","SurfaceRevision",
+                "ExportedAtUtc","ImportedAtUtc","ManifestJson","SurfaceCount","ConnectionCount"],
+            ["StageGeometrySurfaces"] = ["IdGeometry","SurfaceId","Name","Level","PlacementAllowed","TraversalAllowed"],
+            ["StageGeometryConnections"] = ["IdGeometry","ConnectionId","Name","Kind","Bidirectional","FromSurfaceId","ToSurfaceId","FromU","FromV","ToU","ToV"],
+            ["StageDecorations"] = ["Id", "StageId", "CreatedAtUtc"],
+            ["StageMapImages"] = ["Sha256", "WidthPx", "HeightPx", "Png"],
+            ["StageCaptures"] = ["Id", "IdStage", "VersionNumber", "CaptureRevision", "Name", "ScenePath",
+                "ExportedAtUtc", "ImportedAtUtc", "ImageSha256", "SemanticSha256", "ManifestJson"],
+            ["ChallengeTypes"] = ["Code", "Name", "Family"],
+            ["ChallengeTypeModes"] = ["TypeCode", "IdGameMode"],
+            ["Challenges"] = ["Id", "TypeCode", "Name", "Revision", "IsArchived",
+                "IdQuestionAnswer", "IdQCMQuestion", "IdMedia", "BaseChallengeId",
+                "SchemaVersion", "ConfigurationJson", "Author", "CreatedAtUtc", "UpdatedAtUtc"],
+            ["ChallengeModes"] = ["IdChallenge", "TypeCode", "IdGameMode"],
+
             ["AuditEvents"] =
         [
             "Id",
@@ -289,3 +316,5 @@ public sealed class SqliteReadinessHealthCheck(
         return anomalies;
     }
 }
+
+
