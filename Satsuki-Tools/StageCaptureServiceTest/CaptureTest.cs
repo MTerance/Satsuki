@@ -149,6 +149,38 @@ public partial class CaptureTest : Node
             StageMapSettings.Create(-2, new[] { "Old/Roof" })));
         await ExpectFailure<InvalidOperationException>(() => StageMapExporter.PreviewAsync(this, roofFixture,
             StageMapSettings.Create(-2, new[] { "Floor", "Structure/Roof" })));
+        // Height clipping requires no selection, preserves the exact map framing and
+        // must reveal the same red floor that manual exclusion revealed.
+        var clippedSettings = StageMapSettings.Create(-2, Array.Empty<string>(), 1f).ValidateFor(inspection);
+        StageMapSettingsStore.Save(roofFixture, clippedSettings, settingsDir);
+        Require(StageMapSettingsStore.Load(roofFixture, settingsDir).MaxVisibleY == 1f, "Clipping settings did not round-trip.");
+        string clipped = await StageMapExporter.ExportConfiguredAsync(this, roofFixture, destination, clippedSettings);
+        AssertRedCenter(File.ReadAllBytes(Path.Combine(clipped, "stage.png")), 2048, 2048);
+        using var clippedDoc = JsonDocument.Parse(File.ReadAllText(Path.Combine(clipped, "stage.json")));
+        var clippedMap = clippedDoc.RootElement.GetProperty("map");
+        var clipMeta = clippedMap.GetProperty("capture");
+        Require(clipMeta.GetProperty("mode").GetString() == "horizontalSection" && Near(clipMeta.GetProperty("maxVisibleY").GetDouble(), 1), "Clipping metadata missing.");
+        Require(clippedMap.GetProperty("bounds").GetRawText() == originalMap.GetProperty("bounds").GetRawText(), "Height clipping changed X/Z framing.");
+        Require(Near(clipMeta.GetProperty("renderedGeometryHeightRange").GetProperty("maxY").GetDouble(), 3.5), "Retained mesh bounds must not be confused with raster clipping.");
+        var negativeCut = StageMapSettings.Create(-2, Array.Empty<string>(), -1.5f);
+        AssertRedCenter(await StageMapExporter.PreviewAsync(this, roofFixture, negativeCut), 2048, 2048);
+        // Turning the cut off keeps the same original roof (no persistent geometry changes).
+        using (var restoredImage = new Image())
+        {
+            Require(restoredImage.LoadPngFromBuffer(await StageMapExporter.PreviewAsync(this, roofFixture,
+                StageMapSettings.Create(-2, Array.Empty<string>()))) == Error.Ok, "Cannot decode restored preview.");
+            var pixel = restoredImage.GetPixel(restoredImage.GetWidth() / 2, restoredImage.GetHeight() / 2);
+            Require(pixel.B > 0.6f && pixel.B > pixel.R + 0.4f, "Roof did not return after disabling clipping.");
+        }
+        var combined = StageMapSettings.Create(-2, new[] { "Structure/Roof" }, 1f);
+        string combinedFolder = await StageMapExporter.ExportConfiguredAsync(this, roofFixture, destination, combined);
+        AssertRedCenter(File.ReadAllBytes(Path.Combine(combinedFolder, "stage.png")), 2048, 2048);
+        using var combinedDoc = JsonDocument.Parse(File.ReadAllText(Path.Combine(combinedFolder, "stage.json")));
+        Require(combinedDoc.RootElement.GetProperty("map").GetProperty("capture").GetProperty("mode").GetString() == "horizontalSectionWithExclusions", "Combined mode missing.");
+        await ExpectFailure<ArgumentException>(() => StageMapExporter.PreviewAsync(this, roofFixture, new StageMapSettings(-2, Array.Empty<string>(), -2)));
+        await ExpectFailure<ArgumentException>(() => StageMapExporter.PreviewAsync(this, roofFixture, new StageMapSettings(-2, Array.Empty<string>(), float.NaN)));
+        await ExpectFailure<InvalidOperationException>(() => StageMapExporter.PreviewAsync(this, roofFixture, StageMapSettings.Create(-5, Array.Empty<string>(), -4)));
+        GD.Print("PASS: horizontal clipping, fixed framing, combined mode, persistence and invalid heights");
         // A subsequent unfiltered render still sees the roof; the source was never modified.
         var restored = StageCaptureService.Inspect(roofFixture);
         Require(Near(restored.Bounds.Max.Y, 3.5) && restored.Meshes.Count == 2, "Source geometry was altered.");

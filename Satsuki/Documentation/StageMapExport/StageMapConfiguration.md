@@ -75,9 +75,9 @@ source avant filtrage ; `map.capture.renderedGeometryHeightRange` donne l'interv
 filtrage. La révision SHA-256 inclut les nouveaux réglages et le hash du PNG.
 Le schéma complet est `stage-map.v2.schema.json`.
 
-Aucune coupe horizontale, mosaïque ni séparation automatique d'un mesh fusionné n'est
-implémentée : si le toit partage une géométrie unique avec les murs ou le sol, il faut
-séparer cette géométrie dans l'asset 3D ou définir ultérieurement un autre mécanisme.
+La coupe horizontale est désormais disponible (F.2.2c). Cocher **Height clipping (hide above Y)**, saisir une altitude absolue Y strictement supérieure au sol et au minimum de la géométrie, puis cliquer **Preview map**. Le plan proche de la caméra orthographique devient `max(0.05, cameraY - maxVisibleY)`. La taille et les coordonnées X/Z ne changent pas. Les exclusions manuelles restent facultatives et combinables. La coupe n'est appliquée qu'au rendu, ne modifie aucun mesh et ne crée pas de faces de coupe. Les éléments hauts utiles peuvent aussi être coupés. La mosaïque reste hors périmètre.
+
+Le manifeste v2 ajoute `map.capture.maxVisibleY` seulement en mode `horizontalSection` ou `horizontalSectionWithExclusions`. `renderedGeometryHeightRange` reste l'intervalle des AABB des meshes retenus avant clipping, pas une mesure des pixels visibles. Les modes historiques et l'export v1 restent inchangés. Les anciens réglages sans champ de coupe restent lisibles. Vérifier la compatibilité des nouveaux modes avec AQW avant import.
 L'éclairage neutre du moteur F.2.1 reste inchangé. L'altitude est une donnée cartographique,
 elle n'ajoute pas encore un plane ou un indicateur dans la scène d'édition.
 
@@ -128,3 +128,12 @@ Pour un export configuré :
 - La compilation du nouveau code, le rendu C# réel et la recette de l'interface restent à
   exécuter dans Godot .NET ; le SDK .NET n'est pas disponible dans l'environnement de travail.
   La recette F.2.1 n'est pas réputée entièrement passée du seul fait du démarrage de F.2.2.
+
+## Recette complémentaire F.2.2c
+
+- Charger TestIceScream, saisir le Y réel du sol, activer la coupe sans sélectionner de mesh. Tester plusieurs altitudes au-dessus du sol et prévisualiser.
+- Désactiver la coupe : vérifier le retour du toit. Activer de nouveau avec exclusions manuelles : vérifier leur cumul.
+- Comparer les dimensions et bornes X/Z des exports avant et après coupe ; contrôler `maxVisibleY` et SHA-256 via le script v2.
+- Sauvegarder puis rouvrir ; vérifier la conservation du réglage. Tester altitude égale ou inférieure au sol, NaN, texte vide, altitude négative valide.
+- Vérifier le décor source, les autres onglets, l'ancien export v1 et le ZIP Board Designer.
+- Lancer le test graphique `StageCaptureServiceTest` sous Godot .NET (pas headless).

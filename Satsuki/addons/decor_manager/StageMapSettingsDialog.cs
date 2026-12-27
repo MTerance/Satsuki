@@ -14,7 +14,8 @@ public partial class StageMapSettingsDialog : Window
     private Func<bool> _contextActive;
     private StageCaptureInspection _inspection;
     private readonly HashSet<string> _excluded = new(StringComparer.Ordinal);
-    private LineEdit _groundY, _search;
+    private LineEdit _groundY, _search, _cutY;
+    private CheckBox _heightClipping;
     private Tree _meshTree;
     private TextureRect _preview;
     private Label _status, _selectionInfo;
@@ -63,6 +64,21 @@ public partial class StageMapSettingsDialog : Window
         };
         groundRow.AddChild(_groundY);
         _groundY.TextChanged += _ => InvalidatePreview();
+        var clipRow = new HBoxContainer();
+        root.AddChild(clipRow);
+        _heightClipping = new CheckBox { Text = "Height clipping (hide above Y)", ButtonPressed = stored?.MaxVisibleY.HasValue == true };
+        clipRow.AddChild(_heightClipping);
+        _cutY = new LineEdit
+        {
+            PlaceholderText = "Absolute world Y, e.g. 3.2",
+            Text = stored?.MaxVisibleY?.ToString("R", CultureInfo.InvariantCulture) ?? "",
+            Editable = _heightClipping.ButtonPressed,
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill
+        };
+        clipRow.AddChild(_cutY);
+        _heightClipping.Toggled += enabled => { _cutY.Editable = enabled && !_busy; InvalidatePreview(); };
+        _cutY.TextChanged += _ => InvalidatePreview();
+        root.AddChild(new Label { Text = "Cut Y is an absolute altitude above the floor. Mesh exclusions are optional.", AutowrapMode = TextServer.AutowrapMode.WordSmart });
         _selectionInfo = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
         root.AddChild(_selectionInfo);
 
@@ -189,7 +205,15 @@ public partial class StageMapSettingsDialog : Window
     private StageMapSettings ReadSettings()
     {
         if (!Active()) throw new InvalidOperationException("Return to the dedicated Decor Manager workspace.");
-        return StageMapSettings.Create(StageMapSettings.ParseReferenceY(_groundY.Text), _excluded)
+        float? cut = null;
+        if (_heightClipping.ButtonPressed)
+        {
+            if (!float.TryParse(_cutY.Text.Trim().Replace(',', '.'), NumberStyles.Float,
+                    CultureInfo.InvariantCulture, out float value) || !float.IsFinite(value))
+                throw new ArgumentException("Enter a finite clipping Y, e.g. 3.2 or -1,5.");
+            cut = value;
+        }
+        return StageMapSettings.Create(StageMapSettings.ParseReferenceY(_groundY.Text), _excluded, cut)
             .ValidateFor(_inspection);
     }
 
@@ -288,6 +312,8 @@ public partial class StageMapSettingsDialog : Window
     {
         _busy = busy;
         _groundY.Editable = _search.Editable = !busy;
+        _heightClipping.Disabled = busy;
+        _cutY.Editable = !busy && _heightClipping.ButtonPressed;
         _save.Disabled = _render.Disabled = _export.Disabled = _clear.Disabled = _refresh.Disabled = busy;
         RebuildMeshTree();
     }

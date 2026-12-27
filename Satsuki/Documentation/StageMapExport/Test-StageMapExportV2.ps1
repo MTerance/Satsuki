@@ -37,7 +37,14 @@ Assert-True (-not ([double]::IsNaN($y) -or [double]::IsInfinity($y))) 'Reference
 $capture = $manifest.map.capture
 Assert-True ($null -ne $capture.excludedMeshPaths) 'Liste des exclusions presente'
 $paths = @($capture.excludedMeshPaths)
-Assert-True (($capture.mode -ceq 'standard' -and $paths.Count -eq 0) -or ($capture.mode -ceq 'selectiveExclusion' -and $paths.Count -gt 0)) 'Mode de capture coherent'
+Assert-True ((($capture.mode -cin @('standard','horizontalSection')) -and $paths.Count -eq 0) -or (($capture.mode -cin @('selectiveExclusion','horizontalSectionWithExclusions')) -and $paths.Count -gt 0)) 'Mode de capture coherent'
+if ($capture.mode -cin @('horizontalSection','horizontalSectionWithExclusions')) {
+    Assert-True ($null -ne $capture.maxVisibleY) 'Altitude de coupe presente'
+    $cut = [double]$capture.maxVisibleY
+    Assert-True ((-not ([double]::IsNaN($cut) -or [double]::IsInfinity($cut))) -and ($cut -gt $y) -and ($cut -gt [double]$manifest.map.geometryHeightRange.minY)) 'Altitude de coupe valide'
+} else {
+    Assert-True ($null -eq $capture.PSObject.Properties['maxVisibleY']) 'Pas de coupe dans les modes historiques'
+}
 $r = $capture.renderedGeometryHeightRange
 $g = $manifest.map.geometryHeightRange
 Assert-True (($r.minY -le $r.maxY) -and ($r.minY -ge ([double]$g.minY - 0.001)) -and ($r.maxY -le ([double]$g.maxY + 0.001))) 'Bornes rendues incluses dans les bornes source'

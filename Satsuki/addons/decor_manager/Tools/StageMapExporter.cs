@@ -1,6 +1,7 @@
 using Godot;
 using System;
 using System.IO;
+using System.Collections.Generic;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Threading.Tasks;
@@ -27,9 +28,9 @@ namespace Satsuki.addons.decor_manager.Tools
 
         internal static async Task<byte[]> PreviewAsync(Node host, string scenePath, StageMapSettings settings)
         {
-            var normalized = StageMapSettings.Create(settings.ReferenceY, settings.ExcludedMeshPaths);
+            var normalized = StageMapSettings.Create(settings.ReferenceY, settings.ExcludedMeshPaths, settings.MaxVisibleY);
             var capture = await StageCaptureService.CaptureAsync<MapCaptureView>(host, scenePath,
-                MapCaptureView.Create, normalized.ExcludedMeshPaths);
+                bounds => MapCaptureView.Create(bounds, normalized.MaxVisibleY), normalized.ExcludedMeshPaths);
             return capture.Png;
         }
 
@@ -46,8 +47,8 @@ namespace Satsuki.addons.decor_manager.Tools
             if (uid < 0)
                 throw new InvalidOperationException("The stage has no Godot resource UID. Save the scene in Godot first.");
             string stageId = ResourceUid.IdToText(uid);
-            var normalized = settings == null ? null : StageMapSettings.Create(settings.ReferenceY, settings.ExcludedMeshPaths);
-            var capture = await StageCaptureService.CaptureAsync<MapCaptureView>(host, scenePath, MapCaptureView.Create,
+            var normalized = settings == null ? null : StageMapSettings.Create(settings.ReferenceY, settings.ExcludedMeshPaths, settings.MaxVisibleY);
+            var capture = await StageCaptureService.CaptureAsync<MapCaptureView>(host, scenePath, bounds => MapCaptureView.Create(bounds, normalized?.MaxVisibleY),
                 normalized?.ExcludedMeshPaths);
             var view = capture.View;
             var bounds = capture.Bounds;
@@ -92,17 +93,23 @@ namespace Satsuki.addons.decor_manager.Tools
             {
                 // A separate draft stage-map contract, not the existing stage-surfaces v2 DTO.
                 // Legacy v1 consumers still receive exactly the previous schema.
+                // The height range describes retained mesh AABBs BEFORE camera clipping.
+                // Do not claim that it measures the visible fragments of clipped triangles.
+                var captureMetadata = new Dictionary<string, object>
+                {
+                    ["mode"] = normalized.MaxVisibleY.HasValue
+                        ? (normalized.ExcludedMeshPaths.Length == 0 ? "horizontalSection" : "horizontalSectionWithExclusions")
+                        : (normalized.ExcludedMeshPaths.Length == 0 ? "standard" : "selectiveExclusion"),
+                    ["excludedMeshPaths"] = normalized.ExcludedMeshPaths,
+                    ["renderedGeometryHeightRange"] = new { minY = capture.RenderedBounds.Min.Y, maxY = capture.RenderedBounds.Max.Y }
+                };
+                if (normalized.MaxVisibleY.HasValue) captureMetadata["maxVisibleY"] = normalized.MaxVisibleY.Value;
                 var advancedMap = new
                 {
                     map.imageFile, map.widthPx, map.heightPx, map.imageSha256, map.bounds,
                     map.geometryHeightRange, map.projection, map.imageXAxis, map.imageYAxis,
                     floor = new { mode = "uniform", referenceY = normalized.ReferenceY },
-                    capture = new
-                    {
-                        mode = normalized.ExcludedMeshPaths.Length == 0 ? "standard" : "selectiveExclusion",
-                        excludedMeshPaths = normalized.ExcludedMeshPaths,
-                        renderedGeometryHeightRange = new { minY = capture.RenderedBounds.Min.Y, maxY = capture.RenderedBounds.Max.Y }
-                    }
+                    capture = captureMetadata
                 };
                 var payload = new { schemaVersion = 2, stageId, name = sceneName, scenePath, map = advancedMap };
                 string captureRevision = Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(payload))).ToLowerInvariant();
@@ -132,9 +139,9 @@ namespace Satsuki.addons.decor_manager.Tools
 
         /// <summary>The original map framing and pixel-to-world convention.</summary>
         private sealed record MapCaptureView(Vector2I Size, Vector3 Center, float WorldWidth,
-            float WorldDepth, float CameraY, float Far) : IStageCaptureView
+            float WorldDepth, float CameraY, float Near, float Far) : IStageCaptureView
         {
-            public static MapCaptureView Create(StageCaptureBounds bounds)
+            public static MapCaptureView Create(StageCaptureBounds bounds, float? maxVisibleY)
             {
                 float requestedWidth = Mathf.Max(1f, (bounds.Max.X - bounds.Min.X) * PaddingFactor);
                 float requestedDepth = Mathf.Max(1f, (bounds.Max.Z - bounds.Min.Z) * PaddingFactor);
@@ -150,7 +157,18 @@ namespace Satsuki.addons.decor_manager.Tools
                 if (!float.IsFinite(worldWidth) || !float.IsFinite(worldDepth) || !float.IsFinite(far))
                     throw new InvalidOperationException("The stage has invalid spatial bounds.");
 
-                return new MapCaptureView(new Vector2I(width, height), center, worldWidth, worldDepth, cameraY, far);
+                float near = 0.05f;
+                if (maxVisibleY is float cut)
+                {
+                    if (!float.IsFinite(cut) || cut <= bounds.Min.Y)
+                        throw new InvalidOperationException("Clipping Y must be above the minimum source geometry Y.");
+                    // The camera looks straight down -Y. Orthographic size is independent of near.
+                    // A cutoff above all geometry is a no-op; avoid a negative near distance.
+                    near = Mathf.Max(near, cameraY - cut);
+                    if (!float.IsFinite(near) || near >= far)
+                        throw new InvalidOperationException("Invalid clipping plane for this stage.");
+                }
+                return new MapCaptureView(new Vector2I(width, height), center, worldWidth, worldDepth, cameraY, near, far);
             }
 
             public void ConfigureCamera(Camera3D camera)
@@ -159,7 +177,7 @@ namespace Satsuki.addons.decor_manager.Tools
                 camera.Position = new Vector3(Center.X, CameraY, Center.Z);
                 // The top edge is -Z; right is +X; the image's down direction is +Z.
                 camera.LookAt(Center, Vector3.Forward);
-                camera.SetOrthogonal(WorldDepth, 0.05f, Far);
+                camera.SetOrthogonal(WorldDepth, Near, Far);
             }
         }
     }
