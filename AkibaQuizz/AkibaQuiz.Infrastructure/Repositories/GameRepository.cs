@@ -1,4 +1,5 @@
 using AkibaQuiz.Application.Interfaces;
+using AkibaQuiz.Contracts;
 using AkibaQuiz.Contracts.Models;
 using AkibaQuiz.Contracts.Requests;
 using AkibaQuiz.Infrastructure;
@@ -17,6 +18,10 @@ public sealed class GameRepository(SqliteConnectionFactory factory, AuditTrail a
         public string Name { get; set; } = "";
         public string Author { get; set; } = "";
         public string? CreationDate { get; set; }
+        public long IdGameMode { get; set; }
+        public string ModeTag { get; set; } = string.Empty;
+        public long DraftRevision { get; set; }
+        public bool IsArchived { get; set; }
     }
 
     private sealed class RoundRow
@@ -36,14 +41,35 @@ public sealed class GameRepository(SqliteConnectionFactory factory, AuditTrail a
         public long? IdListQuestionsAnswers { get; set; }
     }
 
+    public async Task<IReadOnlyList<GameModeModel>> GetModesAsync(CancellationToken ct)
+    {
+        const string sql = """
+            SELECT Id, Name, Tag FROM GameModes ORDER BY Id;
+            """;
+        await using var db = await factory.OpenReadOnlyAsync(ct);
+        return (await db.QueryAsync<GameModeModel>(new CommandDefinition(
+            sql, cancellationToken: ct))).ToList();
+    }
+
     public async Task<IReadOnlyList<GameModel>> GetAllAsync(CancellationToken ct)
     {
         await using var db = await factory.OpenAsync(ct);
         var ids = await db.QueryAsync<long>(new CommandDefinition(
-            "SELECT Id FROM Games ORDER BY Id", cancellationToken: ct));
+            """
+            SELECT g.Id FROM Games g
+            JOIN GameModes gm ON gm.Id = g.IdGameMode
+            JOIN GameDraftConfigurations d ON d.IdGame=g.Id AND d.LegacyCompatible=1 AND d.SchemaVersion=1
+            WHERE gm.Tag = @arcade AND g.IsArchived = 0
+            ORDER BY g.Id;
+            """,
+            new { arcade = GameModeTags.Arcade }, cancellationToken: ct));
         var list = new List<GameModel>();
         foreach (var id in ids)
-            list.Add((await Load(db, id, ct))!);
+        {
+            var game = await Load(db, id, ct);
+            if (game is not null)
+                list.Add(game);
+        }
         return list;
     }
 
@@ -56,16 +82,20 @@ public sealed class GameRepository(SqliteConnectionFactory factory, AuditTrail a
     public async Task<IReadOnlyList<GameSummaryModel>> GetSummariesAsync(CancellationToken ct)
     {
         const string sql = """
-            SELECT g.Id, g.Name,
+            SELECT g.Id, g.Name, g.IdGameMode, gm.Tag AS ModeTag, g.DraftRevision,
               (SELECT COUNT(*) FROM GameRounds gr WHERE gr.IdGame=g.Id) AS RoundCount,
               (SELECT COUNT(*) FROM RoundQuestions rq
                  JOIN GameRounds gr ON gr.Id=rq.IdGameRound
                 WHERE gr.IdGame=g.Id) AS QuestionCount
-            FROM Games g ORDER BY g.Name COLLATE NOCASE, g.Id;
+            FROM Games g
+            JOIN GameModes gm ON gm.Id = g.IdGameMode
+            JOIN GameDraftConfigurations d ON d.IdGame=g.Id AND d.LegacyCompatible=1 AND d.SchemaVersion=1
+            WHERE gm.Tag = @arcade AND g.IsArchived = 0
+            ORDER BY g.Name COLLATE NOCASE, g.Id;
             """;
         await using var db = await factory.OpenAsync(ct);
         return (await db.QueryAsync<GameSummaryModel>(new CommandDefinition(
-            sql, cancellationToken: ct))).ToList();
+            sql, new { arcade = GameModeTags.Arcade }, cancellationToken: ct))).ToList();
     }
     private static async Task<GameModel?> Load(
     SqliteConnection db,
@@ -79,11 +109,14 @@ public sealed class GameRepository(SqliteConnectionFactory factory, AuditTrail a
         var game = await db.QuerySingleOrDefaultAsync<GameRow>(
             new CommandDefinition(
                 """
-            SELECT Id, Name, Author, CreationDate
-            FROM Games
-            WHERE Id = @id;
+            SELECT g.Id, g.Name, g.Author, g.CreationDate,
+                   g.IdGameMode, gm.Tag AS ModeTag, g.DraftRevision, g.IsArchived
+            FROM Games g
+            JOIN GameModes gm ON gm.Id = g.IdGameMode
+            JOIN GameDraftConfigurations d ON d.IdGame=g.Id AND d.LegacyCompatible=1 AND d.SchemaVersion=1
+            WHERE g.Id = @id AND gm.Tag = @arcade AND g.IsArchived = 0;
             """,
-                new { id },
+                new { id, arcade = GameModeTags.Arcade },
                 cancellationToken: ct));
 
         if (game is null)
@@ -177,21 +210,12 @@ public sealed class GameRepository(SqliteConnectionFactory factory, AuditTrail a
             Name = game.Name,
             Author = game.Author,
             CreationDate = game.CreationDate,
+            IdGameMode = game.IdGameMode,
+            ModeTag = game.ModeTag,
+            DraftRevision = game.DraftRevision,
+            IsArchived = game.IsArchived,
             Rounds = gameRounds
         };
-    }
-
-    private static async Task ValidateQuestions(SqliteConnection db, System.Data.IDbTransaction tx,
-        SaveGameRequest value, CancellationToken ct)
-    {
-        foreach (var round in value.Rounds)
-            foreach (var q in round.Questions)
-            {
-                if (q.IdQuestionAnswer is long qa)
-                    await SqlHelpers.Require(db, tx, "QuestionsAnswers", qa, ct);
-                if (q.IdQCMQuestion is long qcm)
-                    await SqlHelpers.Require(db, tx, "QCMQuestion", qcm, ct);
-            }
     }
 
     public async Task<long> SaveAsync(long? id, SaveGameRequest value, string author, CancellationToken ct)
@@ -203,39 +227,37 @@ public sealed class GameRepository(SqliteConnectionFactory factory, AuditTrail a
 
         if (id.HasValue && before is null)
             throw new KeyNotFoundException("Game introuvable.");
+        if (id.HasValue && !await IsLegacyArcadeAsync(db, tx, id.Value, ct))
+            throw new ApiConflictException("Ce jeu ne peut pas être modifié via le contrat Arcade historique.");
 
-
-        await ValidateQuestions(db, tx, value, ct);
+        await ArcadeDraftPersistence.ValidateQuestions(db, tx, value, ct);
         long key;
         if (id.HasValue)
         {
             key = id.Value;
             var n = await db.ExecuteAsync(new CommandDefinition(
-                "UPDATE Games SET Name=@name WHERE Id=@key",
-                new { name = value.Name.Trim(), key }, tx, cancellationToken: ct));
+                """
+                UPDATE Games SET Name=@name, DraftRevision=DraftRevision+1
+                WHERE Id=@key AND IsArchived=0
+                  AND IdGameMode=(SELECT Id FROM GameModes WHERE Tag=@arcade)
+                  AND EXISTS (SELECT 1 FROM GameDraftConfigurations d WHERE d.IdGame=Games.Id AND d.LegacyCompatible=1 AND d.SchemaVersion=1);
+                """,
+                new { name = value.Name.Trim(), key, arcade = GameModeTags.Arcade },
+                tx, cancellationToken: ct));
             if (n == 0) throw new KeyNotFoundException("Game introuvable");
-            await db.ExecuteAsync(new CommandDefinition(
-                "DELETE FROM RoundQuestions WHERE IdGameRound IN(SELECT Id FROM GameRounds WHERE IdGame=@key); " +
-                "DELETE FROM GameRounds WHERE IdGame=@key", new { key }, tx, cancellationToken: ct));
         }
         else
         {
             key = await db.ExecuteScalarAsync<long>(new CommandDefinition(
-                "INSERT INTO Games(Name,Author,CreationDate) VALUES(@name,@author,@now) RETURNING Id",
-                new { name = value.Name.Trim(), author, now = SqlHelpers.Now() }, tx, cancellationToken: ct));
+                """
+                INSERT INTO Games(Name,Author,CreationDate,IdGameMode)
+                VALUES(@name,@author,@now,(SELECT Id FROM GameModes WHERE Tag=@arcade))
+                RETURNING Id;
+                """,
+                new { name = value.Name.Trim(), author, now = SqlHelpers.Now(),
+                      arcade = GameModeTags.Arcade }, tx, cancellationToken: ct));
         }
-        foreach (var round in value.Rounds.OrderBy(r => r.Position))
-        {
-            var roundId = await db.ExecuteScalarAsync<long>(new CommandDefinition(
-                "INSERT INTO GameRounds(Position,IdGame) VALUES(@position,@key) RETURNING Id",
-                new { position = round.Position, key }, tx, cancellationToken: ct));
-            foreach (var q in round.Questions.OrderBy(q => q.Position))
-                await db.ExecuteAsync(new CommandDefinition(
-                    "INSERT INTO RoundQuestions(Position,IdGameRound,IdQuestionAnswer,IdQCMQuestion,IdListQuestionsAnswers) " +
-                    "VALUES(@position,@roundId,@qa,@qcm,NULL)",
-                    new { position = q.Position, roundId, qa = q.IdQuestionAnswer, qcm = q.IdQCMQuestion },
-                    tx, cancellationToken: ct));
-        }
+        await ArcadeDraftPersistence.ReplaceRoundsAsync(db, tx, key, value, ct);
         var after = await auditTrail.CaptureAsync(db, tx, AuditEntityType.Game, key, ct);
 
         await auditTrail.RecordAsync(db, tx, AuditEntityType.Game, key, id.HasValue
@@ -244,6 +266,20 @@ public sealed class GameRepository(SqliteConnectionFactory factory, AuditTrail a
             before, after, ct);
         await tx.CommitAsync(ct);
         return key;
+    }
+
+    private static async Task<bool> IsLegacyArcadeAsync(
+        SqliteConnection db, System.Data.IDbTransaction tx, long id, CancellationToken ct)
+    {
+        var count = await db.ExecuteScalarAsync<long>(new CommandDefinition(
+            """
+            SELECT COUNT(*) FROM Games g
+            JOIN GameModes gm ON gm.Id = g.IdGameMode
+            JOIN GameDraftConfigurations d ON d.IdGame=g.Id AND d.LegacyCompatible=1 AND d.SchemaVersion=1
+            WHERE g.Id=@id AND gm.Tag=@arcade AND g.IsArchived=0;
+            """,
+            new { id, arcade = GameModeTags.Arcade }, tx, cancellationToken: ct));
+        return count == 1;
     }
 
     public async Task<bool> DeleteAsync(long id, CancellationToken ct)
@@ -257,7 +293,7 @@ public sealed class GameRepository(SqliteConnectionFactory factory, AuditTrail a
             id,
             ct);
 
-        if (before is null)
+        if (before is null || !await IsLegacyArcadeAsync(db, tx, id, ct))
             return false;
         await db.ExecuteAsync(new CommandDefinition(
             "DELETE FROM RoundQuestions WHERE IdGameRound IN(SELECT Id FROM GameRounds WHERE IdGame=@id); " +

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Threading.Tasks;
 using AkibaQuiz.Api.Security;
 using Microsoft.Extensions.Localization;
@@ -76,7 +76,7 @@ namespace AkibaQuiz.Api.Navigation
                     // ==================================
 
                     menu.Add(
-                        _localizer["Catalogue des quiz"],
+                        _localizer["Game Studio — Jeux"],
                         "3",
                         item => item
                             .Action(
@@ -89,7 +89,35 @@ namespace AkibaQuiz.Api.Navigation
                             .Permission(
                                 QuizPermissions.ViewQuizCatalog));
 
+                    menu.Add(
+                        _localizer["Catalogue des épreuves"],
+                        "3.5",
+                        item => item
+                            .Action("Index", "ChallengeCatalog", new { area = "AkibaQuiz.Api" })
+                            .Permission(QuizPermissions.ViewQuizCatalog));
+
+                    menu.Add(
+                        _localizer["Catalogue des décors"],
+                        "3.6",
+                        item => item
+                            .Action("Index", "StageCatalog", new { area = "AkibaQuiz.Api" })
+                            .Permission(QuizPermissions.ViewQuizCatalog));
+
                     // ==================================
+                    menu.Add(
+                        _localizer["Plateaux"],
+                        "3.7",
+                        item => item
+                            .Action("Index", "BoardLayoutCatalog", new { area = "AkibaQuiz.Api" })
+                            .Permission(QuizPermissions.ViewQuizCatalog));
+
+                    menu.Add(
+                        _localizer["Mécaniques de plateau"],
+                        "3.9",
+                        item => item
+                            .Action("Index", "BoardMechanicCatalog", new { area = "AkibaQuiz.Api" })
+                            .Permission(QuizPermissions.ManageQuizGames));
+
                     // 4. CATEGORIES ET TAGS
                     // ==================================
 
@@ -130,3 +158,4 @@ namespace AkibaQuiz.Api.Navigation
         }
     }
 }
+

@@ -15,6 +15,17 @@ var fakeQuestions = new QuestionSvc();
 var fakeQcms = new QcmSvc();
 var service = new GameService(fakeGames, fakeQuestions, fakeQcms);
 
+var modes = await service.GetModesAsync(CancellationToken.None);
+
+Check(modes.Count == 3, "Catalogue des trois modes");
+
+Check(
+    modes.Any(m => m.Tag == GameModeTags.Arcade) &&
+    modes.Any(m => m.Tag == GameModeTags.Rush) &&
+    modes.Any(m => m.Tag == GameModeTags.Quest),
+    "Modes Arcade, Rush et Quest"
+);
+
 var summary = await service.GetSummariesAsync(CancellationToken.None);
 Check(summary.Count == 1 && summary[0].RoundCount == 2, "Catalogue leger");
 
@@ -73,6 +84,29 @@ sealed class GameRepo : IGameRepository
 {
     public bool BadReference { get; set; }
     public bool DuplicateInRound { get; set; }
+
+    public Task<IReadOnlyList<GameModeModel>> GetModesAsync(
+        CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<GameModeModel>>([
+            new()
+            {
+                Id = 1,
+                Name = "Arcade",
+                Tag = GameModeTags.Arcade
+            },
+            new()
+            {
+                Id = 2,
+                Name = "Akiba Rush",
+                Tag = GameModeTags.Rush
+            },
+            new()
+            {
+                Id = 3,
+                Name = "Akiba Quest",
+                Tag = GameModeTags.Quest
+            }
+        ]);
 
     public Task<IReadOnlyList<GameSummaryModel>> GetSummariesAsync(CancellationToken ct)
         => Task.FromResult<IReadOnlyList<GameSummaryModel>>([
