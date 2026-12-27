@@ -1,0 +1,8 @@
+MEDIA-SEC.2b RC4 — contrôles du correctif
+PASS : analyse du JSON et du log Restore RC3 utilisateur ; provenance et restauration confirmées, 18 diagnostics regroupés en trois avis, deux packages, six projets.
+PASS : versions correctives publiées vérifiées dans les avis GHSA et fiches NuGet ; compatibilité déclarée net10.0.
+PASS : deux entrées PackageVersion ajoutées au groupe de pinning transitif existant ; XML valide ; les autres versions restent inchangées.
+PASS : 24 entrées de provenance de base inchangées ; 16 empreintes overlay recalculées et vérifiées.
+PASS : moteur, middleware, cache et tests inchangés (version du rapport uniquement).
+PASS : contrôles statiques du maintien de l'audit, des graphes corrigés et du clone local déjà qualifié par le rapport RC3.
+ATTENTION : aucune exécution PowerShell ou compilation .NET dans notre environnement ; restauration effective, audit et 23 essais à qualifier sur Windows.

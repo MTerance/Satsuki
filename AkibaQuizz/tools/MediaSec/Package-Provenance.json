@@ -1,0 +1,230 @@
+{
+  "lot": "MEDIA-SEC.3a",
+  "qualificationVersion": "1.0.0-rc3",
+  "qualificationReportSHA256": "69EAAD67759434A85D029D24154DF5F5375AEE7B4F945803060B6468122A4DD1",
+  "upstreamCommit": "b9c4b2f23e56ef11fbdbd28603c871d1b0fc9deb",
+  "packageId": "OrchardCore.Media",
+  "packageVersion": "3.0.1.4",
+  "packageFilename": "OrchardCore.Media.3.0.1.4.nupkg",
+  "packageSHA256": "8CAED2FC6283DCA33B92B31945978A0CA07B8E22F00889A4999F65D1244B2C11",
+  "assemblySHA256": "FAB0B0739EF461783EB72BC8FE241E34D4F8AD792185F92FDDA5CA364EDB6B28",
+  "sourceFiles": 2939,
+  "qualifiedSourceHashes": {
+    ".dockerignore": "9F1C64CFF801771C69D4714CF6235EF36EAC9A8B275D928D769A03A812B70167",
+    ".gitignore": "427925364797F31585DEBDA2190411B72B0E34200B2511156F5E86261C4F5EDD",
+    "AkibaQuiz.Api/AkibaQuiz.Api.csproj": "DD7237AF29BFE6AF5CF235F7E0F7DDBF628D427D58C1C56747CE44F7884BFF0A",
+    "AkibaQuiz.slnx": "55D78A47020A4F78CE6AEEEBD3D247B39F4E6992C0B05A5F8BAD6B13B5067D42",
+    "AkibaQuiz.Web/AkibaQuiz.Web.csproj": "4B1D37F530D911863863E335522803691FBED8177C271C0C8ECE15D52A607425"
+  },
+  "qualifiedTests": {
+    "media": 23,
+    "infrastructure": 83,
+    "web": 138,
+    "smoke": 14
+  },
+  "packageDependencies": [
+    {
+      "Id": "OrchardCore.Abstractions",
+      "Version": "3.0.1"
+    },
+    {
+      "Id": "OrchardCore.Admin.Abstractions",
+      "Version": "3.0.1"
+    },
+    {
+      "Id": "OrchardCore.Apis.GraphQL.Abstractions",
+      "Version": "3.0.1"
+    },
+    {
+      "Id": "OrchardCore.ContentFields.Core",
+      "Version": "3.0.1"
+    },
+    {
+      "Id": "OrchardCore.ContentManagement.Abstractions",
+      "Version": "3.0.1"
+    },
+    {
+      "Id": "OrchardCore.ContentManagement.Display",
+      "Version": "3.0.1"
+    },
+    {
+      "Id": "OrchardCore.ContentManagement.GraphQL",
+      "Version": "3.0.1"
+    },
+    {
+      "Id": "OrchardCore.ContentPreview.Abstractions",
+      "Version": "3.0.1"
+    },
+    {
+      "Id": "OrchardCore.ContentTypes.Abstractions",
+      "Version": "3.0.1"
+    },
+    {
+      "Id": "OrchardCore.Data.Abstractions",
+      "Version": "3.0.1"
+    },
+    {
+      "Id": "OrchardCore.Deployment.Abstractions",
+      "Version": "3.0.1"
+    },
+    {
+      "Id": "OrchardCore.DisplayManagement.Liquid",
+      "Version": "3.0.1"
+    },
+    {
+      "Id": "OrchardCore.FileStorage.FileSystem",
+      "Version": "3.0.1"
+    },
+    {
+      "Id": "OrchardCore.Indexing.Abstractions",
+      "Version": "3.0.1"
+    },
+    {
+      "Id": "OrchardCore.Liquid.Abstractions",
+      "Version": "3.0.1"
+    },
+    {
+      "Id": "OrchardCore.Media.Core",
+      "Version": "3.0.1"
+    },
+    {
+      "Id": "OrchardCore.MetaWeblog.Abstractions",
+      "Version": "3.0.1"
+    },
+    {
+      "Id": "OrchardCore.Module.Targets",
+      "Version": "3.0.1"
+    },
+    {
+      "Id": "OrchardCore.Navigation.Core",
+      "Version": "3.0.1"
+    },
+    {
+      "Id": "OrchardCore.Recipes.Abstractions",
+      "Version": "3.0.1"
+    },
+    {
+      "Id": "OrchardCore.ResourceManagement",
+      "Version": "3.0.1"
+    },
+    {
+      "Id": "OrchardCore.Shortcodes.Abstractions",
+      "Version": "3.0.1"
+    },
+    {
+      "Id": "OrchardCore.XmlRpc.Abstractions",
+      "Version": "3.0.1"
+    },
+    {
+      "Id": "NetVips",
+      "Version": "[3.2.0]"
+    },
+    {
+      "Id": "NetVips.Native",
+      "Version": "[8.18.8]"
+    },
+    {
+      "Id": "Shortcodes",
+      "Version": "1.3.6"
+    },
+    {
+      "Id": "AnyAscii",
+      "Version": "0.3.3"
+    },
+    {
+      "Id": "Azure.Identity",
+      "Version": "1.21.0"
+    },
+    {
+      "Id": "Castle.Core",
+      "Version": "5.2.1"
+    },
+    {
+      "Id": "Fluid.Core",
+      "Version": "2.31.0"
+    },
+    {
+      "Id": "GraphQL",
+      "Version": "8.8.4"
+    },
+    {
+      "Id": "GraphQL.DataLoader",
+      "Version": "8.8.4"
+    },
+    {
+      "Id": "JsonPath.Net",
+      "Version": "2.2.0"
+    },
+    {
+      "Id": "Microsoft.AspNetCore.Mvc.Razor.RuntimeCompilation",
+      "Version": "10.0.8"
+    },
+    {
+      "Id": "Microsoft.CodeAnalysis.Analyzers",
+      "Version": "5.3.0"
+    },
+    {
+      "Id": "Microsoft.CodeAnalysis.CSharp",
+      "Version": "5.3.0"
+    },
+    {
+      "Id": "Microsoft.Data.Sqlite",
+      "Version": "10.0.8"
+    },
+    {
+      "Id": "Microsoft.IO.RecyclableMemoryStream",
+      "Version": "3.0.1"
+    },
+    {
+      "Id": "Microsoft.IdentityModel.Protocols.OpenIdConnect",
+      "Version": "8.18.0"
+    },
+    {
+      "Id": "MySqlConnector",
+      "Version": "2.6.1"
+    },
+    {
+      "Id": "Parlot",
+      "Version": "1.5.7"
+    },
+    {
+      "Id": "SQLitePCLRaw.lib.e_sqlite3",
+      "Version": "3.50.3"
+    },
+    {
+      "Id": "System.IO.Hashing",
+      "Version": "10.0.11"
+    },
+    {
+      "Id": "System.Security.Cryptography.Pkcs",
+      "Version": "10.0.13"
+    },
+    {
+      "Id": "YesSql",
+      "Version": "5.4.7"
+    },
+    {
+      "Id": "YesSql.Abstractions",
+      "Version": "5.4.7"
+    },
+    {
+      "Id": "YesSql.Core",
+      "Version": "5.4.7"
+    },
+    {
+      "Id": "YesSql.Filters.Abstractions",
+      "Version": "5.4.7"
+    },
+    {
+      "Id": "YesSql.Filters.Query",
+      "Version": "5.4.7"
+    },
+    {
+      "Id": "ZString",
+      "Version": "2.6.0"
+    }
+  ],
+  "license": "BSD-3-Clause",
+  "sourceOverlay": "OrchardCore-3.0.1-RC4",
+  "scope": "Windows x64 isolated qualification; no real tenant or Docker deployment."
+}

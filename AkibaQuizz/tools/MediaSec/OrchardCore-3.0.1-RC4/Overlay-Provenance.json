@@ -1,0 +1,86 @@
+{
+  "lot": "MEDIA-SEC.2b",
+  "version": "1.0.0-rc4",
+  "files": [
+    {
+      "path": "Directory.Packages.props",
+      "action": "replace",
+      "sha256": "d3c4284c8487e19b0d2b950de2adc71f43aa429822da86d21e38e3a7361585fd"
+    },
+    {
+      "path": "src/OrchardCore.Modules/OrchardCore.Media/LocalResize/BoundedImageProcessingEngine.cs",
+      "action": "add",
+      "sha256": "a804ddbeed476be4d4681e22f3567c127ba39a3368c47aaf5a7d903143c1c2dc"
+    },
+    {
+      "path": "src/OrchardCore.Modules/OrchardCore.Media/LocalResize/IImageProcessingEngine.cs",
+      "action": "add",
+      "sha256": "7ff2ed575a157971b4b35130b168d8d17ffb98cc62d1b36ad7feeebf65bdb6e7"
+    },
+    {
+      "path": "src/OrchardCore.Modules/OrchardCore.Media/LocalResize/ImageProcessingCommands.cs",
+      "action": "add",
+      "sha256": "d89d39f932caf1907f56374a5ab3d831561755e3e5b574f8a74f3829b615b689"
+    },
+    {
+      "path": "src/OrchardCore.Modules/OrchardCore.Media/LocalResize/ImageProcessingResult.cs",
+      "action": "add",
+      "sha256": "82da4e5e01b0a405f314921764b1545d98c5ecffefab01d636867aba484fd13d"
+    },
+    {
+      "path": "src/OrchardCore.Modules/OrchardCore.Media/LocalResize/LocalMediaCommandParser.cs",
+      "action": "add",
+      "sha256": "0ac20d9ca5344bd6fd1f960ac40e2a33eba8ee67029ec7335de8aa8a33e2bb05"
+    },
+    {
+      "path": "src/OrchardCore.Modules/OrchardCore.Media/LocalResize/LocalMediaResizeMiddleware.cs",
+      "action": "add",
+      "sha256": "339369f8422c56e7c97fd9cfd39c19ff4a3060d5cc48eaca7172b8a47924d95d"
+    },
+    {
+      "path": "src/OrchardCore.Modules/OrchardCore.Media/LocalResize/MediaResizingConstants.cs",
+      "action": "add",
+      "sha256": "be107115555b9678468d2fd40ab04a11b5bd8713d63e1dd6253dfd08e8194f1b"
+    },
+    {
+      "path": "src/OrchardCore.Modules/OrchardCore.Media/LocalResize/PrivateResizeCache.cs",
+      "action": "add",
+      "sha256": "d4483e2e756b66a379381d3db72995e5288835dc9189416f1ddc5daec47efea0"
+    },
+    {
+      "path": "src/OrchardCore.Modules/OrchardCore.Media/LocalResize/VipsImageProcessingEngine.cs",
+      "action": "add",
+      "sha256": "6650c81d23242aa4b9a4973512eb8d245902e604993e0872e13cb4d2d2b8da7f"
+    },
+    {
+      "path": "src/OrchardCore.Modules/OrchardCore.Media/OrchardCore.Media.csproj",
+      "action": "replace",
+      "sha256": "38a19f04558e442e7f4119f377ed0246c30e7c828d1fd77eb1c18786a112bf7e"
+    },
+    {
+      "path": "src/OrchardCore.Modules/OrchardCore.Media/Processing/MediaTokenService.cs",
+      "action": "replace",
+      "sha256": "c7439af013ec68dc8b86f5c0816069d28930ba3d79c6feaf7eeb7fc331a54347"
+    },
+    {
+      "path": "src/OrchardCore.Modules/OrchardCore.Media/Services/ResizedMediaCacheBackgroundTask.cs",
+      "action": "replace",
+      "sha256": "b5ce30b7b004bfa9ca6ba1f8c414bc6629dfdc264fe4ea36edfff8fe2f77c74b"
+    },
+    {
+      "path": "src/OrchardCore.Modules/OrchardCore.Media/Startup.cs",
+      "action": "replace",
+      "sha256": "590323faf6dbd55f405f1be2109c5cb673a4db930d9cc16f3d08d0ab0110aff8"
+    },
+    {
+      "path": "test/AkibaQuiz.MediaSec2b.Qualification/AkibaQuiz.MediaSec2b.Qualification.csproj",
+      "action": "add",
+      "sha256": "9d6c53f85d061261188dcf7eb6580c565b95ae5c5af3f414b153c3dbef57353c"
+    },
+    {
+      "path": "test/AkibaQuiz.MediaSec2b.Qualification/Program.cs",
+      "action": "add",
+      "sha256": "9737455ec8d3d7d0cb5d4b41ba0bc2b859b0453635216c3b5399f3b9e373f371"
+    }
+  ]
+}

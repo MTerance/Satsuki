@@ -1,0 +1,61 @@
+{
+  "repository": "https://github.com/OrchardCMS/OrchardCore",
+  "files": [
+    {
+      "ref": "main",
+      "path": "src/OrchardCore.Modules/OrchardCore.Media.NetVips/Services/VipsImageProcessingEngine.cs",
+      "dest": "Prototype/Upstream/VipsImageProcessingEngine.cs",
+      "sha": "791c53b7010e184c6317917448817057d6960ed3",
+      "sha256": "6650c81d23242aa4b9a4973512eb8d245902e604993e0872e13cb4d2d2b8da7f"
+    },
+    {
+      "ref": "main",
+      "path": "src/OrchardCore/OrchardCore.Media.Abstractions/Processing/IImageProcessingEngine.cs",
+      "dest": "Prototype/Upstream/IImageProcessingEngine.cs",
+      "sha": "4db4cea4d1acd7da13f22efe5d48f8ee4ad6cd5c",
+      "sha256": "7ff2ed575a157971b4b35130b168d8d17ffb98cc62d1b36ad7feeebf65bdb6e7"
+    },
+    {
+      "ref": "main",
+      "path": "src/OrchardCore/OrchardCore.Media.Abstractions/Processing/ImageProcessingCommands.cs",
+      "dest": "Prototype/Upstream/ImageProcessingCommands.cs",
+      "sha": "624a87b714b2bb690af5659c62c82c5bebd5bb7f",
+      "sha256": "d89d39f932caf1907f56374a5ab3d831561755e3e5b574f8a74f3829b615b689"
+    },
+    {
+      "ref": "main",
+      "path": "src/OrchardCore/OrchardCore.Media.Abstractions/Processing/ImageProcessingResult.cs",
+      "dest": "Prototype/Upstream/ImageProcessingResult.cs",
+      "sha": "f11f9a8786024b7afc9a0b6027e8e3f25cf7d184",
+      "sha256": "82da4e5e01b0a405f314921764b1545d98c5ecffefab01d636867aba484fd13d"
+    },
+    {
+      "ref": "main",
+      "path": "src/OrchardCore/OrchardCore.Media.Abstractions/Processing/MediaResizingConstants.cs",
+      "dest": "Prototype/Upstream/MediaResizingConstants.cs",
+      "sha": "1f43523fb28e19830c1145dae3fff9376dda94a5",
+      "sha256": "be107115555b9678468d2fd40ab04a11b5bd8713d63e1dd6253dfd08e8194f1b"
+    },
+    {
+      "ref": "v3.0.1",
+      "path": "src/OrchardCore/OrchardCore.Media.Core/Processing/Format.cs",
+      "dest": "Prototype/Upstream/Format.cs",
+      "sha": "33f91270d4c14ce88657a10a49c51c639e9947ae",
+      "sha256": "c4ef147e32d69c3a31829adf0754d3b4c4493a09462eb25af91827f46e7cb27d"
+    },
+    {
+      "ref": "v3.0.1",
+      "path": "src/OrchardCore/OrchardCore.Media.Core/Processing/ResizeMode.cs",
+      "dest": "Prototype/Upstream/ResizeMode.cs",
+      "sha": "38a0e0a260d6b5bbaee7627bba318ac138a3d6b7",
+      "sha256": "1153b6c8fcb93832b911dd3c019de9995650e8291aa62a64dcc7115424673732"
+    },
+    {
+      "ref": "v3.0.1",
+      "path": "LICENSE",
+      "dest": "LICENSE-OrchardCore.txt",
+      "sha": "183936c000fa2cc5969ba724afc1bdc5bfae5080",
+      "sha256": "b2f723d71235a17397c49e4ac31468eafbc460ba423fc1e76d70207f255e878e"
+    }
+  ]
+}

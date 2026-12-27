@@ -31,3 +31,8 @@ logs/
 **/*.db-journal
 **/DataProtection-Keys/
 **/AspNet-DataProtection-Keys/
+
+# MEDIA-SEC.3b: cache NuGet local; feed prive versionne
+.media-sec3-packages/
+!.media-sec3-feed/
+!.media-sec3-feed/OrchardCore.Media.3.0.1.4.nupkg

@@ -1,0 +1,279 @@
+{
+  "upstream": "OrchardCMS/OrchardCore",
+  "privateMediaVersion": "3.0.1.4",
+  "retainedModules": [
+    "OrchardCore.Admin",
+    "OrchardCore.AdminDashboard",
+    "OrchardCore.AdminMenu",
+    "OrchardCore.Alias",
+    "OrchardCore.Apis.GraphQL",
+    "OrchardCore.Application.Targets",
+    "OrchardCore.ArchiveLater",
+    "OrchardCore.AuditTrail",
+    "OrchardCore.Autoroute",
+    "OrchardCore.AutoSetup",
+    "OrchardCore.AzureAI",
+    "OrchardCore.BackgroundTasks",
+    "OrchardCore.ContentFields",
+    "OrchardCore.ContentLocalization",
+    "OrchardCore.ContentPreview",
+    "OrchardCore.Contents",
+    "OrchardCore.ContentTypes",
+    "OrchardCore.Cors",
+    "OrchardCore.CustomSettings",
+    "OrchardCore.DataLocalization",
+    "OrchardCore.Deployment",
+    "OrchardCore.Deployment.Remote",
+    "OrchardCore.Diagnostics",
+    "OrchardCore.DynamicCache",
+    "OrchardCore.Elasticsearch",
+    "OrchardCore.Email",
+    "OrchardCore.Email.Azure",
+    "OrchardCore.Email.Smtp",
+    "OrchardCore.Facebook",
+    "OrchardCore.Features",
+    "OrchardCore.Feeds",
+    "OrchardCore.Flows",
+    "OrchardCore.Forms",
+    "OrchardCore.GitHub",
+    "OrchardCore.Google",
+    "OrchardCore.HealthChecks",
+    "OrchardCore.HomeRoute",
+    "OrchardCore.Html",
+    "OrchardCore.Https",
+    "OrchardCore.Indexing",
+    "OrchardCore.Infrastructure",
+    "OrchardCore.Layers",
+    "OrchardCore.Liquid",
+    "OrchardCore.Lists",
+    "OrchardCore.Localization",
+    "OrchardCore.Lucene",
+    "OrchardCore.Markdown",
+    "OrchardCore.Media.Indexing.OpenXML",
+    "OrchardCore.Media.Indexing.Pdf",
+    "OrchardCore.Menu",
+    "OrchardCore.Microsoft.Authentication",
+    "OrchardCore.MiniProfiler",
+    "OrchardCore.Navigation",
+    "OrchardCore.Notifications",
+    "OrchardCore.OpenId",
+    "OrchardCore.Placements",
+    "OrchardCore.PublishLater",
+    "OrchardCore.Queries",
+    "OrchardCore.ReCaptcha",
+    "OrchardCore.Recipes",
+    "OrchardCore.Redis",
+    "OrchardCore.Resources",
+    "OrchardCore.ResponseCompression",
+    "OrchardCore.ReverseProxy",
+    "OrchardCore.Roles",
+    "OrchardCore.Rules",
+    "OrchardCore.Scripting",
+    "OrchardCore.Search",
+    "OrchardCore.Security",
+    "OrchardCore.Seo",
+    "OrchardCore.Settings",
+    "OrchardCore.Setup",
+    "OrchardCore.Shortcodes",
+    "OrchardCore.Sitemaps",
+    "OrchardCore.Sms",
+    "OrchardCore.Sms.Azure",
+    "OrchardCore.Spatial",
+    "OrchardCore.Taxonomies",
+    "OrchardCore.Templates",
+    "OrchardCore.Tenants",
+    "OrchardCore.Themes",
+    "OrchardCore.Title",
+    "OrchardCore.Twitter",
+    "OrchardCore.UrlRewriting",
+    "OrchardCore.Users",
+    "OrchardCore.Widgets",
+    "OrchardCore.Workflows",
+    "OrchardCore.XmlRpc",
+    "SafeMode",
+    "TheAdmin",
+    "TheAgencyTheme",
+    "TheBlogTheme",
+    "TheComingSoonTheme",
+    "TheTheme"
+  ],
+  "removedCloudModules": [
+    "OrchardCore.DataProtection.Azure",
+    "OrchardCore.Media.AmazonS3",
+    "OrchardCore.Media.Azure"
+  ],
+  "aggregateBundlesRemoved": [
+    "OrchardCore.Application.Cms.Targets",
+    "OrchardCore.Application.Cms.Core.Targets"
+  ],
+  "upstreamFiles": [
+    {
+      "path": "src/OrchardCore/OrchardCore.Application.Cms.Core.Targets/OrchardCore.Application.Cms.Core.Targets.csproj",
+      "blob": "4b7a20af08a39105ef3bc0d7353e3f3c188f7185",
+      "sha256": "18cb17622baade4619d45c68a3f9d5dd34ecfe191e7133ee676e57617d1ed6ce"
+    },
+    {
+      "path": "src/OrchardCore/OrchardCore.Application.Cms.Targets/OrchardCore.Application.Cms.Targets.csproj",
+      "blob": "4ba92ef5b21b98a88450cce09d22ead5c9ac5adc",
+      "sha256": "1e22009776dd75eb0299ade3383722a089202dfe98218b4cef90712fcce9e911"
+    },
+    {
+      "path": "src/OrchardCore/OrchardCore.Application.Cms.Core.Targets/OrchardCore.Application.Cms.Core.Targets.props",
+      "blob": "15dc80e4ec9d1e7dc62416ec65ef61c4679ff575",
+      "sha256": "002ad1595c51bb21d30b2a7ed36185890869802d3d0242339dcf3a4660208bdc"
+    },
+    {
+      "path": "src/OrchardCore/OrchardCore.Application.Cms.Core.Targets/OrchardCore.Application.Cms.Core.Targets.targets",
+      "blob": "7b639fc71907056d27e0984fa552c8f9a9465d26",
+      "sha256": "ae6439845c5e0fef53ac82d25d415ddf2ee61185359178a0363d0268752822c5"
+    },
+    {
+      "path": "src/OrchardCore/OrchardCore.Application.Cms.Core.Targets/ServiceExtensions.cs",
+      "blob": "f5d1c92d6fff66b22aff4bbb728b9d8d681b6f24",
+      "sha256": "a8df9bee8c66440ad0144214e7a235d34cacb978ae05c3c35f4c219cbb96dfb2"
+    }
+  ],
+  "payloadFiles": [
+    {
+      "path": "QUALIFICATION-LOCALE.txt",
+      "sha256": "631982cf66c4fad4c242fb150d2cbcc61bccc4df3ab5df3aac8388de09ca445e"
+    },
+    {
+      "path": "README.md",
+      "sha256": "46d3cf787a979b166f5144ca47e565770d9fe487220e9322fb03a542be2e5b96"
+    },
+    {
+      "path": "Test-MediaSec3a.ps1",
+      "sha256": "db2592e36fe2e2f4cce6eddcddbca1ca21b7b0df4dc2bd288b833bbf6b522a2f"
+    },
+    {
+      "path": "payload/CmsLocal/CmsCore.props",
+      "sha256": "002ad1595c51bb21d30b2a7ed36185890869802d3d0242339dcf3a4660208bdc"
+    },
+    {
+      "path": "payload/CmsLocal/CmsCore.targets",
+      "sha256": "ae6439845c5e0fef53ac82d25d415ddf2ee61185359178a0363d0268752822c5"
+    },
+    {
+      "path": "payload/CmsLocal/LICENSE-OrchardCore.txt",
+      "sha256": "b2f723d71235a17397c49e4ac31468eafbc460ba423fc1e76d70207f255e878e"
+    },
+    {
+      "path": "payload/CmsLocal/Modules.props",
+      "sha256": "3c6977c1a7e1eb02efa2c4f9b9a20544fc1a385f2d56229e324ca5a36dffd972"
+    },
+    {
+      "path": "payload/CmsLocal/ServiceExtensions.cs",
+      "sha256": "a8df9bee8c66440ad0144214e7a235d34cacb978ae05c3c35f4c219cbb96dfb2"
+    },
+    {
+      "path": "payload/Dockerfile.MediaSec3",
+      "sha256": "dbbd9c918ce375a8841f5ae0f23970684e18200d30a767a4795b24a772d88567"
+    },
+    {
+      "path": "payload/NuGet.Config",
+      "sha256": "67dc1050bd1320908a5c0208b260aa8009ba8a36c63998cb78dfba6e672d7109"
+    },
+    {
+      "path": "reference/MediaSec2b-RC4/Base-Provenance.json",
+      "sha256": "35015fca209a0ed265a96a9ade06edfaddd76c54efd59780464a3fbb8590921a"
+    },
+    {
+      "path": "reference/MediaSec2b-RC4/Engine-Upstream-Provenance.json",
+      "sha256": "6ca56fc3cd217871a156a368fef3ce2c59816ce636629aedc6f87267805ca8d9"
+    },
+    {
+      "path": "reference/MediaSec2b-RC4/LICENSE-OrchardCore.txt",
+      "sha256": "b2f723d71235a17397c49e4ac31468eafbc460ba423fc1e76d70207f255e878e"
+    },
+    {
+      "path": "reference/MediaSec2b-RC4/Overlay-Provenance.json",
+      "sha256": "b6adac1509e4563dd5859477d4a17efc7eca0202fa14e57848b8f2e0771c12cf"
+    },
+    {
+      "path": "reference/MediaSec2b-RC4/QUALIFICATION-LOCALE.txt",
+      "sha256": "bce8a2f6dc24d03935cd650c74b8d3b6917fbc361bb5fe5b11385936c774f07c"
+    },
+    {
+      "path": "reference/MediaSec2b-RC4/README.md",
+      "sha256": "f67c0c2b54c32569e865c51d365d940b9b02b94cea96f0fa18734d9031278307"
+    },
+    {
+      "path": "reference/MediaSec2b-RC4/Test-MediaSec2b.ps1",
+      "sha256": "d747e9245523bda0a16367a561bfebb5c7580af44dd86e147115810f9fb17b1d"
+    },
+    {
+      "path": "reference/MediaSec2b-RC4/overlay/Directory.Packages.props",
+      "sha256": "d3c4284c8487e19b0d2b950de2adc71f43aa429822da86d21e38e3a7361585fd"
+    },
+    {
+      "path": "reference/MediaSec2b-RC4/overlay/src/OrchardCore.Modules/OrchardCore.Media/LocalResize/BoundedImageProcessingEngine.cs",
+      "sha256": "a804ddbeed476be4d4681e22f3567c127ba39a3368c47aaf5a7d903143c1c2dc"
+    },
+    {
+      "path": "reference/MediaSec2b-RC4/overlay/src/OrchardCore.Modules/OrchardCore.Media/LocalResize/IImageProcessingEngine.cs",
+      "sha256": "7ff2ed575a157971b4b35130b168d8d17ffb98cc62d1b36ad7feeebf65bdb6e7"
+    },
+    {
+      "path": "reference/MediaSec2b-RC4/overlay/src/OrchardCore.Modules/OrchardCore.Media/LocalResize/ImageProcessingCommands.cs",
+      "sha256": "d89d39f932caf1907f56374a5ab3d831561755e3e5b574f8a74f3829b615b689"
+    },
+    {
+      "path": "reference/MediaSec2b-RC4/overlay/src/OrchardCore.Modules/OrchardCore.Media/LocalResize/ImageProcessingResult.cs",
+      "sha256": "82da4e5e01b0a405f314921764b1545d98c5ecffefab01d636867aba484fd13d"
+    },
+    {
+      "path": "reference/MediaSec2b-RC4/overlay/src/OrchardCore.Modules/OrchardCore.Media/LocalResize/LocalMediaCommandParser.cs",
+      "sha256": "0ac20d9ca5344bd6fd1f960ac40e2a33eba8ee67029ec7335de8aa8a33e2bb05"
+    },
+    {
+      "path": "reference/MediaSec2b-RC4/overlay/src/OrchardCore.Modules/OrchardCore.Media/LocalResize/LocalMediaResizeMiddleware.cs",
+      "sha256": "339369f8422c56e7c97fd9cfd39c19ff4a3060d5cc48eaca7172b8a47924d95d"
+    },
+    {
+      "path": "reference/MediaSec2b-RC4/overlay/src/OrchardCore.Modules/OrchardCore.Media/LocalResize/MediaResizingConstants.cs",
+      "sha256": "be107115555b9678468d2fd40ab04a11b5bd8713d63e1dd6253dfd08e8194f1b"
+    },
+    {
+      "path": "reference/MediaSec2b-RC4/overlay/src/OrchardCore.Modules/OrchardCore.Media/LocalResize/PrivateResizeCache.cs",
+      "sha256": "d4483e2e756b66a379381d3db72995e5288835dc9189416f1ddc5daec47efea0"
+    },
+    {
+      "path": "reference/MediaSec2b-RC4/overlay/src/OrchardCore.Modules/OrchardCore.Media/LocalResize/VipsImageProcessingEngine.cs",
+      "sha256": "6650c81d23242aa4b9a4973512eb8d245902e604993e0872e13cb4d2d2b8da7f"
+    },
+    {
+      "path": "reference/MediaSec2b-RC4/overlay/src/OrchardCore.Modules/OrchardCore.Media/OrchardCore.Media.csproj",
+      "sha256": "38a19f04558e442e7f4119f377ed0246c30e7c828d1fd77eb1c18786a112bf7e"
+    },
+    {
+      "path": "reference/MediaSec2b-RC4/overlay/src/OrchardCore.Modules/OrchardCore.Media/Processing/MediaTokenService.cs",
+      "sha256": "c7439af013ec68dc8b86f5c0816069d28930ba3d79c6feaf7eeb7fc331a54347"
+    },
+    {
+      "path": "reference/MediaSec2b-RC4/overlay/src/OrchardCore.Modules/OrchardCore.Media/Services/ResizedMediaCacheBackgroundTask.cs",
+      "sha256": "b5ce30b7b004bfa9ca6ba1f8c414bc6629dfdc264fe4ea36edfff8fe2f77c74b"
+    },
+    {
+      "path": "reference/MediaSec2b-RC4/overlay/src/OrchardCore.Modules/OrchardCore.Media/Startup.cs",
+      "sha256": "590323faf6dbd55f405f1be2109c5cb673a4db930d9cc16f3d08d0ab0110aff8"
+    },
+    {
+      "path": "reference/MediaSec2b-RC4/overlay/test/AkibaQuiz.MediaSec2b.Qualification/AkibaQuiz.MediaSec2b.Qualification.csproj",
+      "sha256": "9d6c53f85d061261188dcf7eb6580c565b95ae5c5af3f414b153c3dbef57353c"
+    },
+    {
+      "path": "reference/MediaSec2b-RC4/overlay/test/AkibaQuiz.MediaSec2b.Qualification/Program.cs",
+      "sha256": "9737455ec8d3d7d0cb5d4b41ba0bc2b859b0453635216c3b5399f3b9e373f371"
+    },
+    {
+      "path": "reference/TestIceScream-F1.zip",
+      "sha256": "2fe75d99634853360ccbe2898d2ef33b9425108ebd0e47eb0873bd626c488ba8"
+    },
+    {
+      "path": "reference/TestIceScream-F2.3.zip",
+      "sha256": "aaabde6ca533e572c62bafe76394d4c5a2c518af21fb15c890ac703a31dd7759"
+    }
+  ],
+  "upstreamCommit": "b9c4b2f23e56ef11fbdbd28603c871d1b0fc9deb"
+}

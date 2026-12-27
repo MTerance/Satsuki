@@ -1,0 +1,103 @@
+@using AkibaQuiz.Api.Accounts
+@using AkibaQuiz.Api.Accounts.Registration
+@model RegistrationPage
+@{
+    var basePath = Context.Request.PathBase;
+    var registerPath = basePath + "/compte/inscription";
+    var resendPath = basePath + "/compte/inscription/renvoi";
+    var confirmPath = basePath + "/compte/activation";
+    var loginPath = Url.Content("~/Login");
+    var title = Model.Kind switch {
+        RegistrationPageKind.Form => "Créer mon compte",
+        RegistrationPageKind.Notice => "Vérifiez votre messagerie",
+        RegistrationPageKind.Confirm => "Confirmer mon compte",
+        RegistrationPageKind.Activated => "Vous pouvez vous connecter",
+        _ => "Lien non valide"
+    };
+    string ErrorMessage(RegistrationIssue issue) => issue switch {
+        RegistrationIssue.PseudoInvalid => "Choisissez un pseudo de 3 à 24 caractères : lettres non accentuées, chiffres, tiret ou underscore.",
+        RegistrationIssue.PseudoReserved => "Choisissez un autre pseudo.",
+        RegistrationIssue.EmailInvalid => "Vérifiez votre adresse e-mail.",
+        RegistrationIssue.PasswordLength => "Utilisez entre 15 et 128 caractères pour votre mot de passe.",
+        RegistrationIssue.PasswordInvalid => "Le mot de passe contient des caractères non valides.",
+        RegistrationIssue.TermsNotAccepted => "Veuillez accepter les conditions d’utilisation.",
+        RegistrationIssue.TermsVersionChanged => "Les conditions ont changé. Consultez-les de nouveau.",
+        _ => "Impossible de traiter la demande. Veuillez réessayer."
+    };
+}
+<link rel="stylesheet" href="@Url.Content("~/AkibaQuiz.Api/css/akiba-registration.css")" />
+<section class="aq-reg" aria-labelledby="aq-reg-title">
+    <div class="aq-reg-card">
+        <header class="aq-reg-header">
+            <p class="aq-reg-brand">Akiba Quiz Show</p>
+            <h1 id="aq-reg-title">@title</h1>
+        </header>
+        @if (Model.Kind == RegistrationPageKind.Form)
+        {
+            <p class="aq-reg-reika"><strong>Reika</strong> · Bienvenue. Il ne vous faut que trois informations pour rejoindre Akiba Quiz Show.</p>
+            @if (Model.InvalidForm || Model.Issues.Count > 0)
+            {
+                <div class="aq-reg-alert" role="alert">
+                    @if (Model.InvalidForm) { <p>Vérifiez les informations saisies.</p> }
+                    <ul>@foreach (var issue in Model.Issues) { <li>@ErrorMessage(issue)</li> }</ul>
+                </div>
+            }
+            <form method="post" action="@registerPath" class="aq-reg-form">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="DisplayedTermsVersion" value="@Model.TermsVersion" />
+                <label for="aq-pseudo">Pseudo</label>
+                <input id="aq-pseudo" name="Pseudo" value="@Model.Pseudo" required minlength="3" maxlength="24" autocomplete="username" aria-describedby="aq-pseudo-hint" />
+                <small id="aq-pseudo-hint">3 à 24 caractères : lettres, chiffres, - ou _.</small>
+                <label for="aq-email">Adresse e-mail</label>
+                <input id="aq-email" name="Email" value="@Model.Email" required type="email" maxlength="254" autocomplete="email" />
+                <label for="aq-password">Mot de passe</label>
+                <input id="aq-password" name="Password" required type="password" minlength="15" maxlength="256" autocomplete="new-password" aria-describedby="aq-password-hint" />
+                <small id="aq-password-hint">Au moins 15 caractères. Une phrase est bienvenue.</small>
+                <label class="aq-reg-consent"><input type="checkbox" name="TermsAccepted" value="true" required /><span>J’accepte les <a href="@Model.TermsUrl" target="_blank" rel="noopener noreferrer">conditions d’utilisation</a>.</span></label>
+                <button class="aq-reg-primary" type="submit">Créer mon compte</button>
+            </form>
+            <p class="aq-reg-secondary">Déjà inscrit ? <a href="@loginPath">Me connecter</a></p>
+        }
+        else if (Model.Kind == RegistrationPageKind.Confirm)
+        {
+            <p class="aq-reg-reika"><strong>Reika</strong> · Une dernière étape : confirmez votre adresse avant de vous connecter.</p>
+            <form method="post" action="@confirmPath" class="aq-reg-form">
+                @Html.AntiForgeryToken()
+                <div id="aq-confirm-code-wrap" class="aq-reg-code">
+                    <label for="aq-confirm-code">Code de confirmation</label>
+                    <input id="aq-confirm-code" type="password" name="code" required maxlength="4096" autocomplete="off" />
+                    <small>Si le lien n’a pas prérempli ce champ, copiez le code situé après #code= dans votre e-mail.</small>
+                </div>
+                <button class="aq-reg-primary" type="submit">Activer mon compte</button>
+            </form>
+            <script src="@Url.Content("~/AkibaQuiz.Api/js/akiba-confirm-registration.js")" defer></script>
+        }
+        else if (Model.Kind == RegistrationPageKind.Activated)
+        {
+            <p class="aq-reg-reika"><strong>Reika</strong> · Votre adresse e-mail a été confirmée et votre compte est actif. Vous pouvez maintenant vous identifier.</p>
+            <a class="aq-reg-primary" href="@loginPath">Me connecter</a>
+        }
+        else if (Model.Kind == RegistrationPageKind.Notice)
+        {
+            <p class="aq-reg-reika"><strong>Reika</strong> · Si votre demande est éligible, vous recevrez un lien de confirmation par e-mail, valable 24 heures.</p>
+            <p>Consultez aussi le dossier des courriers indésirables. Si le message n’arrive pas, vous pouvez demander un nouveau lien.</p>
+        }
+        else
+        {
+            <p class="aq-reg-reika"><strong>Reika</strong> · Ce lien n’est plus utilisable. Vous pouvez demander un nouveau lien ou vous connecter si votre compte a déjà été activé.</p>
+            <p><a href="@loginPath">Me connecter</a></p>
+        }
+        @if (Model.Kind is RegistrationPageKind.Form or RegistrationPageKind.Notice or RegistrationPageKind.InvalidActivation)
+        {
+            <details class="aq-reg-resend" open="@(Model.Kind == RegistrationPageKind.InvalidActivation ? "open" : null)">
+                <summary>Je n’ai pas reçu le lien</summary>
+                <form method="post" action="@resendPath" class="aq-reg-form">
+                    @Html.AntiForgeryToken()
+                    <label for="aq-resend-email">Adresse e-mail</label>
+                    <input id="aq-resend-email" type="email" name="email" required maxlength="254" autocomplete="email" />
+                    <button class="aq-reg-outline" type="submit">Renvoyer le lien</button>
+                </form>
+            </details>
+        }
+    </div>
+</section>

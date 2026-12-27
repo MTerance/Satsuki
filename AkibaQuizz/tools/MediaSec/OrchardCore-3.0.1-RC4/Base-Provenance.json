@@ -1,0 +1,175 @@
+{
+  "repository": "https://github.com/OrchardCMS/OrchardCore",
+  "ref": "v3.0.1",
+  "files": [
+    {
+      "path": "Directory.Packages.props",
+      "sha": "38681cf3dd54f0937171b5e383e770de25349dab",
+      "action": "replace",
+      "sha256": "cee73ebcd432ec0c415dbb9df949584b0f1e40c9b98f227fb84b7ad5b32138e8",
+      "lfSha256": "cee73ebcd432ec0c415dbb9df949584b0f1e40c9b98f227fb84b7ad5b32138e8"
+    },
+    {
+      "path": "src/OrchardCore.Modules/OrchardCore.Media/OrchardCore.Media.csproj",
+      "sha": "b94e6a1a4ed58bb9c760053a717809963aa1f649",
+      "action": "replace",
+      "sha256": "6bb3c9a5d13bea37186d4b1e5851ab99fd5a3ace09bb1eefc42ed1f519bfc223",
+      "lfSha256": "6bb3c9a5d13bea37186d4b1e5851ab99fd5a3ace09bb1eefc42ed1f519bfc223"
+    },
+    {
+      "path": "src/OrchardCore.Modules/OrchardCore.Media/Startup.cs",
+      "sha": "bc51125e5f4012427ead5025e92464885316d33a",
+      "action": "replace",
+      "sha256": "a86e7b7c76e5c16c396adcabad9a04a46a0cbffd477beb869d88540c59c5af4d",
+      "lfSha256": "a86e7b7c76e5c16c396adcabad9a04a46a0cbffd477beb869d88540c59c5af4d"
+    },
+    {
+      "path": "src/OrchardCore.Modules/OrchardCore.Media/Processing/MediaTokenService.cs",
+      "sha": "0dad3ed925f5ad28c5cc061f87017a5314bdb8d9",
+      "action": "replace",
+      "sha256": "36354a9bfecb81f4d941c0d570008b36279ccf4019dd80aef00894710b64b8a4",
+      "lfSha256": "36354a9bfecb81f4d941c0d570008b36279ccf4019dd80aef00894710b64b8a4"
+    },
+    {
+      "path": "src/OrchardCore.Modules/OrchardCore.Media/Services/ResizedMediaCacheBackgroundTask.cs",
+      "sha": "203b514e8fc706c4490bce9aa889d7b13938c78c",
+      "action": "replace",
+      "sha256": "12d957929e0888e3d37e4749ceeafa6874987a3fa98fc34c26fef22c27ffc2ff",
+      "lfSha256": "12d957929e0888e3d37e4749ceeafa6874987a3fa98fc34c26fef22c27ffc2ff"
+    },
+    {
+      "path": "src/OrchardCore.Modules/OrchardCore.Media/Processing/BackwardsCompatibleCacheKey.cs",
+      "sha": "a6bbb0e418edf802c3e12b70002ee77f1b662267",
+      "action": "delete",
+      "sha256": "95403e3ecf0a99872feb21706ba30d7e06ca454ac7d84255c4b631d80e8ba0e7",
+      "lfSha256": "95403e3ecf0a99872feb21706ba30d7e06ca454ac7d84255c4b631d80e8ba0e7"
+    },
+    {
+      "path": "src/OrchardCore.Modules/OrchardCore.Media/Processing/ImageVersionProcessor.cs",
+      "sha": "4b6928a2982643048874b12f6f6bbb992f1f21c1",
+      "action": "delete",
+      "sha256": "b761e523a056b394f4fbb9b5baaecacb887e1e964ff4838eeb49fef6657ba0f9",
+      "lfSha256": "b761e523a056b394f4fbb9b5baaecacb887e1e964ff4838eeb49fef6657ba0f9"
+    },
+    {
+      "path": "src/OrchardCore.Modules/OrchardCore.Media/Processing/MediaResizingFileProvider.cs",
+      "sha": "65d83833a8653229171ee45467a4aa8b9d25045a",
+      "action": "delete",
+      "sha256": "c3f113c1adee15945e577a85601bc8840a2c8153c340faed06fd39011d95a732",
+      "lfSha256": "c3f113c1adee15945e577a85601bc8840a2c8153c340faed06fd39011d95a732"
+    },
+    {
+      "path": "src/OrchardCore.Modules/OrchardCore.Media/Processing/MediaImageSharpConfiguration.cs",
+      "sha": "9d36ec881ad20dd3758f49b9c982989898792f3c",
+      "action": "delete",
+      "sha256": "3ffca6e242fec2f202e3e60df5ded9ea2f4bf47251e02befa7ca76577f8a55d0",
+      "lfSha256": "3ffca6e242fec2f202e3e60df5ded9ea2f4bf47251e02befa7ca76577f8a55d0"
+    },
+    {
+      "path": "src/OrchardCore.Modules/OrchardCore.Media/Processing/TokenCommandProcessor.cs",
+      "sha": "513f471fa5d16079acf5525deaeb891aff41d69e",
+      "action": "delete",
+      "sha256": "e17bf8ee528c4f098467ba854ef02aebebd8b32f364e1bbbaf4552b417ac5411",
+      "lfSha256": "e17bf8ee528c4f098467ba854ef02aebebd8b32f364e1bbbaf4552b417ac5411"
+    },
+    {
+      "path": "src/OrchardCore.Modules/OrchardCore.Media/Services/SecureMediaMiddleware.cs",
+      "sha": "bf29b2f7c93e1e9a1da50ed7d771dd8daab48caf",
+      "action": "verify",
+      "sha256": "f05566bea52d52d8450449d8002b78964b74f2dbc77e2111295d22a400f17709",
+      "lfSha256": "f05566bea52d52d8450449d8002b78964b74f2dbc77e2111295d22a400f17709"
+    },
+    {
+      "path": "src/OrchardCore.Modules/OrchardCore.Media/Services/ViewMediaFolderAuthorizationHandler.cs",
+      "sha": "6c8e88fe6f563855091f7166f5778a2773ed1e2e",
+      "action": "verify",
+      "sha256": "7690e5752f6d4af4aa8cbd451391dedecd55d3916ca3f9d608f0e8352807e1ee",
+      "lfSha256": "7690e5752f6d4af4aa8cbd451391dedecd55d3916ca3f9d608f0e8352807e1ee"
+    },
+    {
+      "path": "src/OrchardCore.Modules/OrchardCore.Media/Services/MediaFileProvider.cs",
+      "sha": "02f858190b439aec60833d7f65d121e79f169cb0",
+      "action": "verify",
+      "sha256": "750e576f4dd881edc724de0372e3a16f303fc5fa73adc28243ac4887fd020a5d",
+      "lfSha256": "750e576f4dd881edc724de0372e3a16f303fc5fa73adc28243ac4887fd020a5d"
+    },
+    {
+      "path": "src/OrchardCore.Modules/OrchardCore.Media/Processing/ImageSharpUrlFormatter.cs",
+      "sha": "3f51ee1fa4c76145d6e7284b9a24072e91bac558",
+      "action": "verify",
+      "sha256": "d82e0b7a35f8c8fa7c530885427918949a73dcfba303589871fa049ea15dc38e",
+      "lfSha256": "d82e0b7a35f8c8fa7c530885427918949a73dcfba303589871fa049ea15dc38e"
+    },
+    {
+      "path": "src/OrchardCore.Modules/OrchardCore.Media/Processing/MediaTokenOptions.cs",
+      "sha": "1053b393ac527841fb1206b0a1681ba0a4f517b5",
+      "action": "verify",
+      "sha256": "075f53bbbf08fcb109c7364b74daefb5eb30c8c3e4d5f426c7c77bc66f1ddcf4",
+      "lfSha256": "075f53bbbf08fcb109c7364b74daefb5eb30c8c3e4d5f426c7c77bc66f1ddcf4"
+    },
+    {
+      "path": "src/OrchardCore.Modules/OrchardCore.Media/Services/MediaOptionsConfiguration.cs",
+      "sha": "ccb693b900444a16d4d0eda45f2c2a34f78b997c",
+      "action": "verify",
+      "sha256": "cf86426cfcb956ba3207d5f4b613b4a2c2d3483151e9c9b0de08ef5ac5dc9b0f",
+      "lfSha256": "cf86426cfcb956ba3207d5f4b613b4a2c2d3483151e9c9b0de08ef5ac5dc9b0f"
+    },
+    {
+      "path": "src/OrchardCore.Modules/OrchardCore.Media/Controllers/MediaCacheController.cs",
+      "sha": "98e9c3df3dc6cb7a0b909f2875c04308013bf8ef",
+      "action": "verify",
+      "sha256": "9b9c3aa2fe9619d898d9df4ecf6d171398240c5f23f87c9629b19ac3be945f09",
+      "lfSha256": "9b9c3aa2fe9619d898d9df4ecf6d171398240c5f23f87c9629b19ac3be945f09"
+    },
+    {
+      "path": "src/OrchardCore/OrchardCore.Media.Abstractions/IMediaTokenService.cs",
+      "sha": "58da50fdf078048d6ecddcb48a788b43e14e3bbc",
+      "action": "verify",
+      "sha256": "813486cb3e84c7c5ccb90702c179534551912ffca8bbf1b1236dd0f0f114423f",
+      "lfSha256": "813486cb3e84c7c5ccb90702c179534551912ffca8bbf1b1236dd0f0f114423f"
+    },
+    {
+      "path": "src/OrchardCore/OrchardCore.Media.Core/Processing/Format.cs",
+      "sha": "33f91270d4c14ce88657a10a49c51c639e9947ae",
+      "action": "verify",
+      "sha256": "c4ef147e32d69c3a31829adf0754d3b4c4493a09462eb25af91827f46e7cb27d",
+      "lfSha256": "c4ef147e32d69c3a31829adf0754d3b4c4493a09462eb25af91827f46e7cb27d"
+    },
+    {
+      "path": "src/OrchardCore/OrchardCore.Media.Core/Processing/ResizeMode.cs",
+      "sha": "38a0e0a260d6b5bbaee7627bba318ac138a3d6b7",
+      "action": "verify",
+      "sha256": "1153b6c8fcb93832b911dd3c019de9995650e8291aa62a64dcc7115424673732",
+      "lfSha256": "1153b6c8fcb93832b911dd3c019de9995650e8291aa62a64dcc7115424673732"
+    },
+    {
+      "path": "src/OrchardCore.Modules/OrchardCore.Media/Manifest.cs",
+      "sha": "408ff3693e04090dd53ceedec27e6dd6bb8bb02a",
+      "action": "verify",
+      "sha256": "2b4cacc0c8dca0be1e5d1f0006a9ab8a8aebd50b4065e3ce4a30aa2b312a33f2",
+      "lfSha256": "2b4cacc0c8dca0be1e5d1f0006a9ab8a8aebd50b4065e3ce4a30aa2b312a33f2"
+    },
+    {
+      "path": "global.json",
+      "sha": "a2a61164335395817605a7af2c30f808d1aa950d",
+      "action": "verify",
+      "sha256": "4f85db7280309dca756be826bc0fd1faac319dc3ee85f7d59aab436812f46995",
+      "lfSha256": "4c9d06bc6a0b93bb68e05ac6d25dd65c3735f1a00d8f35f2d4e4d26a5ab8bb73"
+    },
+    {
+      "path": "Directory.Build.props",
+      "sha": "cfd5cd80b99c6358f02ef0480330cdc20b53ff71",
+      "action": "verify",
+      "sha256": "dcc2d43d78cbabd87c0b85e70e6c76d3f0ef1a7179d2303771c71c0e9e4abc0c",
+      "lfSha256": "dcc2d43d78cbabd87c0b85e70e6c76d3f0ef1a7179d2303771c71c0e9e4abc0c"
+    },
+    {
+      "path": "src/OrchardCore.Modules/Directory.Build.props",
+      "sha": "baae4bd6198c5d4cf0404d6c6b6d0d9ddb5b63f0",
+      "action": "verify",
+      "sha256": "e8c354229746f35c64d618a8e584ecd083a50de0275f64be60325817010e7559",
+      "lfSha256": "e8c354229746f35c64d618a8e584ecd083a50de0275f64be60325817010e7559"
+    }
+  ],
+  "commit": "b9c4b2f23e56ef11fbdbd28603c871d1b0fc9deb"
+}
